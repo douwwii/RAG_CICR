@@ -20,8 +20,8 @@ class IndexedPassage(BaseModel):
     text: NonBlankText
     start: int = Field(ge=0)
     end: int = Field(gt=0)
-    page_start: int = Field(ge=1)
-    page_end: int = Field(ge=1)
+    page_start: int | None = Field(ge=1)
+    page_end: int | None = Field(ge=1)
 
 
 def passage_id(document_id: str, start: int, end: int) -> str:

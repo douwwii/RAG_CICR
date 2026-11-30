@@ -21,10 +21,6 @@ from passage_index import PassageIndex
 from qdrant_store import QdrantVectorStore
 from schemas import DocumentMetadata
 from search import retrieve
-from lexical_search import rank_lexical, fuse_ranks
-from vector_store import VectorRecord
-from scope import validate_field_reference
-from passage_index import IndexedPassage
 from query_rewriting import rewrite_question
 from reranking import rerank, cache_key as reranking_key
 from web.jobs import JobRepository
@@ -132,6 +128,8 @@ class WebService(Management):
         if ocr and dossier_id != OCR_WORKSPACE:
             raise ValueError('Lancez la transcription depuis l’espace OCR indépendant.')
         self.require_dossier(dossier_id)
+        from text_extraction import import_kind
+        kind = import_kind(filename, content)
         digest = sha256(content).hexdigest()
         with self.lock:
             previous = self.jobs.duplicate(dossier_id, digest)
@@ -147,10 +145,10 @@ class WebService(Management):
                     raise ValueError('La source de cet import est absente du catalogue.')
             else:
                 job_id, document_id = str(uuid4()), 'DOC-' + str(uuid4())
-                path = self.data_path / (document_id + '.pdf')
+                path = self.data_path / (document_id + ('.pdf' if kind == 'pdf' else '.txt'))
                 path.write_bytes(content)
                 source = DocumentMetadata(document_id=document_id, dossier_id=dossier_id,
-                                          source_kind='pdf', source_path=str(path))
+                                          source_kind=kind, source_path=str(path))
                 with Catalog(self.catalog_path) as catalog:
                     catalog.register(documents=[source])
                 self.jobs.create(job_id, document_id, dossier_id, digest, filename)
@@ -268,21 +266,6 @@ class WebService(Management):
             raise ValueError('Document pas encore indexé.')
         return json.loads((self.artifact_path / (document_id + '.json')).read_text(encoding='utf-8'))
 
-    def _scoped_points(self, collection, dossier_id, document_ids):
-        if not document_ids or not self.client.collection_exists(collection):
-            return
-        offset = None
-        scope = models.Filter(must=[
-            models.FieldCondition(key='dossier_id', match=models.MatchValue(value=dossier_id)),
-            models.FieldCondition(key='document_id', match=models.MatchAny(any=list(document_ids))),
-        ])
-        while True:
-            points, offset = self.client.scroll(collection, scroll_filter=scope, limit=256,
-                                                offset=offset, with_payload=True, with_vectors=False)
-            yield from points
-            if offset is None:
-                break
-
     def _pdf_candidate(self, p, score, dossier_id, documents, ready):
         if p.dossier_id != dossier_id or p.document_id not in documents or p.document_id not in ready:
             raise ValueError('Source absente du dossier ou non publiée.')
@@ -293,7 +276,7 @@ class WebService(Management):
         return dict(passage_id=p.passage_id, parent_id=p.parent_id,
                     document_id=p.document_id, dossier_id=dossier_id, title=p.title,
                     text=p.text, score=score, page_start=p.page_start, page_end=p.page_end,
-                    name=ready[p.document_id]['filename'], kind='pdf')
+                    name=ready[p.document_id]['filename'], kind=documents[p.document_id].source_kind)
 
     @staticmethod
     def _field_candidate(p, score, dossier_id, persons):
@@ -304,19 +287,16 @@ class WebService(Management):
 
     def retrieve_candidates(self, dossier_id, question, candidate_k=30, *, mode='semantic', document_ids=None):
         self.require_dossier(dossier_id)
-        if mode not in {'semantic', 'hybrid', 'exact'}:
-            raise ValueError('Mode de recherche inconnu.')
+        if mode != 'semantic':
+            raise ValueError('Seule la recherche sémantique est disponible.')
         if not 1 <= candidate_k <= 30:
             raise ValueError('Entre 1 et 30 candidats sont requis.')
-        original = question
-        # La requête lexicale conserve toujours les termes originaux.
-        if mode != 'exact':
-            with self.lock:
-                embedder = self.encoder()
-            client = self.llm
-            if isinstance(client, OllamaClient):
-                client = OllamaClient(client.config.model_copy(update={'num_predict': 512, 'timeout_seconds': 45.0}))
-            question = rewrite_question(client, question, embedder, validation_lock=self.lock)
+        with self.lock:
+            embedder = self.encoder()
+        client = self.llm
+        if isinstance(client, OllamaClient):
+            client = OllamaClient(client.config.model_copy(update={'num_predict': 512, 'timeout_seconds': 45.0}))
+        question = rewrite_question(client, question, embedder, validation_lock=self.lock)
         with self.lock, Catalog(self.catalog_path, read_only=True) as catalog:
             documents = {d.document_id: d for d in catalog.list_documents(dossier_id)}
             if document_ids is not None:
@@ -329,41 +309,16 @@ class WebService(Management):
             ready = {k: j for k, j in self.jobs.documents(dossier_id).items()
                      if k in documents and j['status'] == 'done' and (self.artifact_path / (k + '.json')).exists()}
             dense = []
-            if mode != 'exact':
-                if self.client.collection_exists(self.index_config.fields.collection_name):
-                    for hit in retrieve(self.legacy, embedder, question, catalog=catalog,
-                                        dossier_id=dossier_id, top_k=candidate_k, document_ids=list(documents),
-                                        text_builder_version=self.index_config.text_builder_version):
-                        dense.append(self._field_candidate(hit.payload, hit.score, dossier_id, persons))
-                vector = embedder.embed_query(question)
-                for p, score in self.passages.search(vector, embedder, dossier_id, list(ready), candidate_k):
-                    dense.append(self._pdf_candidate(p, score, dossier_id, documents, ready))
-                dense = sorted(dense, key=lambda r: r['score'], reverse=True)[:candidate_k]
-            if mode == 'semantic':
-                return dense
-            lexical, records = [], {}
-            for point in self._scoped_points(self.index_config.fields.collection_name, dossier_id, documents):
-                p = VectorRecord.model_validate(point.payload)
-                if str(point.id) != str(p.id) or p.dossier_id != dossier_id or p.document_id not in documents:
-                    raise ValueError('Champ hors périmètre ou identifiant incohérent.')
-                validate_field_reference(p, documents[p.document_id], source_path=p.source_path, source_locator=p.source_locator)
-                candidate = self._field_candidate(p, 0., dossier_id, persons)
-                lexical.append(candidate)
-            for point in self._scoped_points(self.passages.collection, dossier_id, ready):
-                p = IndexedPassage.model_validate(point.payload)
-                if str(point.id) != p.passage_id or p.dossier_id != dossier_id or p.document_id not in ready:
-                    raise ValueError('Passage hors périmètre ou identifiant incohérent.')
-                records[p.passage_id] = p
-                lexical.append(dict(passage_id=p.passage_id, document_id=p.document_id, title=p.title,
-                                    text=p.text, name=ready[p.document_id]['filename']))
-            lexical = rank_lexical(original, lexical, candidate_k, exact=mode == 'exact')
-            # Seuls les passages retenus nécessitent la relecture des artefacts.
-            for i, candidate in enumerate(lexical):
-                p = records.get(candidate['passage_id'])
-                if p is not None:
-                    lexical[i] = dict(self._pdf_candidate(p, candidate['score'], dossier_id, documents, ready),
-                                      score_kind='lexical', exact_match=candidate['exact_match'])
-            return lexical if mode == 'exact' else fuse_ranks(dense, lexical, candidate_k)
+            if self.client.collection_exists(self.index_config.fields.collection_name):
+                for hit in retrieve(self.legacy, embedder, question, catalog=catalog,
+                                    dossier_id=dossier_id, top_k=candidate_k, document_ids=list(documents),
+                                    text_builder_version=self.index_config.text_builder_version):
+                    dense.append(self._field_candidate(hit.payload, hit.score, dossier_id, persons))
+            vector = embedder.embed_query(question)
+            for p, score in self.passages.search(vector, embedder, dossier_id, list(ready), candidate_k):
+                dense.append(self._pdf_candidate(p, score, dossier_id, documents, ready))
+            dense = sorted(dense, key=lambda r: r['score'], reverse=True)[:candidate_k]
+            return dense
 
     def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None):
         if not 1 <= top_k <= 5:
@@ -412,6 +367,12 @@ class WebService(Management):
             if not job or path != self.data_path / (document_id + '.pdf'):
                 raise FileNotFoundError('PDF indisponible.')
             return dict(kind='pdf', path=path, name=job['filename'])
+        if doc.source_kind == 'text':
+            job = self.jobs.documents(dossier_id).get(document_id)
+            if not job or path != self.data_path / (document_id + '.txt'):
+                raise FileNotFoundError('Texte importé indisponible.')
+            from text_extraction import decode_text
+            return dict(kind='text', text=decode_text(path.read_bytes()), name=job['filename'])
         if path.suffix == '.json':
             from data_loader import load_field_records
             records = load_field_records(path)

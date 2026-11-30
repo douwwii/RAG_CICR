@@ -67,12 +67,12 @@ def build_index(data_path, catalog_path, *, embedder=None, llm=None):
                 continue
             with Catalog(catalog_path, read_only=True) as catalog:
                 source = catalog.get_document(job['dossier_id'], job['document_id'])
-            if source is None or source.source_kind != 'pdf':
-                raise ValueError('Source PDF indexée introuvable dans le catalogue.')
+            if source is None or source.source_kind not in {'pdf', 'text'}:
+                raise ValueError('Source indexée introuvable dans le catalogue.')
             path = Path(source.source_path).resolve()
-            if path != data_path / (source.document_id + '.pdf') or sha256(path.read_bytes()).hexdigest() != job['digest']:
-                raise ValueError('Le PDF original ne correspond plus à son empreinte.')
-            print('Réindexation PDF :', job['filename'], flush=True)
+            if path != data_path / (source.document_id + ('.pdf' if source.source_kind == 'pdf' else '.txt')) or sha256(path.read_bytes()).hexdigest() != job['digest']:
+                raise ValueError('Le document original ne correspond plus à son empreinte.')
+            print('Réindexation :', job['filename'], flush=True)
             pages, passages, warning = ingest_pdf(path, source, llm, encoder, index,
                 config.artifact_path / (source.document_id + '.json'),
                 lambda stage: print('  ' + stage, flush=True), coherent=True)

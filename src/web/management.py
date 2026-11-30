@@ -138,7 +138,10 @@ class Management:
                 # Les sources JSON/TXT historiques peuvent être partagées : ne pas les effacer.
                 paths = [self.artifact_path / (doc.document_id+'.json'),
                          self.artifact_path / 'checkpoints' / doc.document_id]
-                if doc.source_kind == 'pdf' and Path(doc.source_path).resolve() == self.data_path / (doc.document_id+'.pdf'):
+                if (doc.document_id in self.jobs.documents(dossier_id)
+                        and doc.source_kind in {'pdf', 'text'}
+                        and Path(doc.source_path).resolve() == self.data_path /
+                        (doc.document_id + ('.pdf' if doc.source_kind == 'pdf' else '.txt'))):
                     paths.append(Path(doc.source_path))
                     paths.append(Path(doc.source_path).with_suffix('.ocr.json'))
                 for path in paths:

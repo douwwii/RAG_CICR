@@ -1,4 +1,4 @@
-"""Orchestration PDF : extraction, segmentation existante, provenance et indexation."""
+"""Orchestration documentaire : extraction, segmentation existante, provenance et indexation."""
 from dataclasses import asdict
 from contextlib import nullcontext
 import json
@@ -10,27 +10,39 @@ from segmentation import segment_document
 
 
 def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progress, *, model_lock=None, coherent=False):
+    # Les imports, y compris les reconstructions, n’ont pas de délai de réponse LLM.
+    from ollama_client import OllamaClient
+    if isinstance(client, OllamaClient):
+        client = OllamaClient(client.config.model_copy(update={'timeout_seconds': None}))
     progress('Extraction du texte')
     from ocr import sidecar, extracted as extract_ocr
-    extracted = extract_ocr(path) if sidecar(path).exists() else extract_pdf(path)
-    progress('Découpage thématique par Qwen')
-    root = Path(__file__).resolve().parents[1]
-    prompt_version = 'v4-multilingual' if coherent else 'v2-exemples'
-    prompt = (root / f'prompts/segmentation/{prompt_version}.txt').read_text(encoding='utf-8')
-    if len(extracted.text) > 8000:
-        from long_segmentation import segment_long_document
-        run = segment_long_document(
-            extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
-            checkpoint_dir=artifact_path.parent / 'checkpoints' / source.document_id,
-            progress=progress, coherent=coherent,
-        )
+    from text_extraction import ExtractedText, decode_text
+    is_text = source.source_kind == 'text'
+    extracted = (ExtractedText(decode_text(Path(path).read_bytes())) if is_text else
+                 extract_ocr(path) if sidecar(path).exists() else extract_pdf(path))
+    if is_text:
+        from local_segmentation import segment_text
+        progress('Découpage local du texte')
+        run = segment_text(extracted.text, source)
     else:
-        run = segment_document(
-            extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
-            restore_separators=True, coherent=coherent,
-        )
-    if any(a.error in {'connection', 'timeout', 'http', 'protocol', 'truncated'} for a in run.attempts):
-        raise ValueError('Qwen est indisponible ou sa réponse est incomplète. Vérifiez le tunnel SSH puis réessayez.')
+        progress('Découpage thématique par Qwen')
+        root = Path(__file__).resolve().parents[1]
+        prompt_version = 'v4-multilingual' if coherent else 'v2-exemples'
+        prompt = (root / f'prompts/segmentation/{prompt_version}.txt').read_text(encoding='utf-8')
+        if len(extracted.text) > 8000:
+            from long_segmentation import segment_long_document
+            run = segment_long_document(
+                extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
+                checkpoint_dir=artifact_path.parent / 'checkpoints' / source.document_id,
+                progress=progress, coherent=coherent,
+            )
+        else:
+            run = segment_document(
+                extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
+                restore_separators=True, coherent=coherent,
+            )
+        if any(a.error in {'connection', 'timeout', 'http', 'protocol', 'truncated'} for a in run.attempts):
+            raise ValueError('Qwen est indisponible ou sa réponse est incomplète. Vérifiez le tunnel SSH puis réessayez.')
     progress('Préparation des extraits indexables')
     passages = []
     for parent in run.document.passages:
@@ -49,8 +61,11 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     if not passages:
         raise ValueError('Aucun extrait indexable dans ce document.')
     # Source extraite et journal complet conservés avant publication dans l’index.
-    artifact = dict(pipeline=('context_coherent_v1' if coherent else 'strict_v1') + ('+windows-v1' if len(extracted.text) > 8000 else ''),
-                    extraction_kind='ocr' if sidecar(path).exists() else 'digital',
+    pipeline = ('local_text_v1' if is_text else
+                ('context_coherent_v1' if coherent else 'strict_v1') +
+                ('+windows-v1' if len(extracted.text) > 8000 else ''))
+    artifact = dict(pipeline=pipeline,
+                    extraction_kind='text' if is_text else 'ocr' if sidecar(path).exists() else 'digital',
                     text=extracted.text, pages=[asdict(p) for p in extracted.pages],
                     segmentation=run.model_dump(), passages=[p.model_dump() for p in passages])
     if sidecar(path).exists():

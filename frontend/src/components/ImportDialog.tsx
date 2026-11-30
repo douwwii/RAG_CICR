@@ -37,10 +37,6 @@ export function ImportDialog({
     setMessage("");
     setFile(null);
     if (!candidate) return;
-    if (!candidate.name.toLowerCase().endsWith(".pdf")) {
-      setError(t("Choisissez un fichier PDF."));
-      return;
-    }
     if (candidate.size > 20 * 1024 * 1024) {
       setError(t("Le fichier dépasse la limite de 20 Mo."));
       return;
@@ -97,7 +93,7 @@ export function ImportDialog({
       <h2 id="import-title">{t("Ajouter une pièce au dossier")}</h2>
       <p className="muted">
         {t(
-          "Le document sera extrait, découpé par Qwen puis indexé pour la recherche.",
+          "Le document sera extrait puis indexé. Découpage local pour les fichiers texte, thématique par Qwen pour les PDF.",
         )}
       </p>
       <div className="destination">
@@ -121,24 +117,23 @@ export function ImportDialog({
         }}
       >
         <Upload size={25} />
-        <strong>{file ? file.name : t("Déposez votre PDF ici")}</strong>
+        <strong>{file ? file.name : t("Déposez votre document ici")}</strong>
         <span>
           {file
             ? `${(file.size / 1024).toFixed(0)} KB · ${t("Prêt à envoyer")}`
             : t("ou cliquez pour choisir un fichier")}
         </span>
-        <small>{t("PDF avec texte numérique · 20 Mo maximum")}</small>
+        <small>{t("PDF ou fichier texte (TXT, MD, CSV…) · 20 Mo maximum")}</small>
       </button>
       <input
         ref={input}
         type="file"
-        accept="application/pdf,.pdf"
         hidden
         onChange={(e) => select(e.target.files?.[0])}
       />
       <p className="import-limit">
         {t(
-          "Jusqu’à 1 000 pages et 2 millions de caractères extraits. Les pages sans texte exploitable sont refusées.",
+          "Texte UTF-8 ou Unicode avec BOM, 2 millions de caractères maximum. PDF : 1 000 pages maximum, avec texte numérique.",
         )}
       </p>
       {error && (

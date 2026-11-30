@@ -14,9 +14,8 @@ Révisée le 26 novembre 2026 à partir du code et du manifeste web local. Réf�
 | Validation des champs et préparation du contexte | [data_loader.py](../src/data_loader.py), [catalog_index.py](../src/catalog_index.py) |
 | Embeddings et compatibilité | [embeddings.py](../src/embeddings.py), [qdrant_store.py](../src/qdrant_store.py) |
 | OCR Inkling, reprise et prompt | [ocr.py](../src/ocr.py), [prompt V1](../prompts/ocr/v1.txt), [guide OCR](../README-web.md#ocr-inkling) |
-| Extraction et ingestion PDF | [pdf_extraction.py](../src/pdf_extraction.py), [ingestion.py](../src/ingestion.py), [passage_index.py](../src/passage_index.py) |
+| Extraction et ingestion documentaire | [pdf_extraction.py](../src/pdf_extraction.py), [text_extraction.py](../src/text_extraction.py), [ingestion.py](../src/ingestion.py), [passage_index.py](../src/passage_index.py) |
 | Segmentation et documents longs | [segmentation.py](../src/segmentation.py), [coherent_segmentation.py](../src/coherent_segmentation.py), [long_segmentation.py](../src/long_segmentation.py) |
-| Classement lexical et fusion hybride | [lexical_search.py](../src/lexical_search.py) |
 | Reformulation, reranking et transport LLM | [query_rewriting.py](../src/query_rewriting.py), [reranking.py](../src/reranking.py), [ollama_client.py](../src/ollama_client.py) |
 | Interface React | [App.tsx](../frontend/src/App.tsx), [client API](../frontend/src/api/client.ts), [composants](../frontend/src/components), [i18n.tsx](../frontend/src/i18n.tsx) |
 
@@ -24,22 +23,20 @@ Révisée le 26 novembre 2026 à partir du code et du manifeste web local. Réf�
 
 ```text
 Navigateur React → API locale FastAPI → dossier explicite dans le catalogue
-  Import PDF → fichier reçu + tâche SQLite
-    → extraction pypdf et pages
-    → segmentation Qwen + contrôle d'alignement
+  Import PDF ou texte → fichier reçu + tâche SQLite
+    → extraction pypdf et pages, ou décodage texte sans pages
+    → segmentation Qwen pour les PDF, découpage local pour le texte + contrôle d'alignement
     → passages exacts + artefact/checkpoints
     → embeddings BGE-M3 → Qdrant → statut terminé
 
   Recherche → dossier et éventuelle sélection explicite de documents
     → sémantique : reformulation Qwen (ou question originale) → embedding BGE-M3
-    → hybride : voie sémantique + BM25 sur les termes originaux → fusion RRF
-    → exacte : suite de mots normalisée, sans reformulation ni embedding
     → 30 candidats maximum par défaut dans les champs et passages PDF publiés
     → contrôle des sources → reranking Qwen ou repli sur le classement choisi
     → cinq extraits maximum + pages + jugement de pertinence
 ```
 
-La voie lexicale parcourt les payloads Qdrant filtrés par dossier et documents, sans nouvel index persistant. Les imports, déplacements et suppressions restent ainsi reflétés immédiatement. Le classement lexical ne change ni les textes sources ni les contrats d’identité ; voir les [modes et limites](../README-web.md#recherche-exacte-et-hybride).
+La recherche est exclusivement [sémantique](../README-web.md#recherche-sémantique), filtrée par dossier et documents avant la limite de candidats. Les anciens modes hybride et exact sont refusés par l’API.
 
 Les nombres de candidats et les versions de prompts sont détaillés dans le [guide d'exploitation](../README-web.md). Le navigateur ne contacte pas le service LLM.
 
@@ -67,12 +64,16 @@ Les répertoires de données locaux, modèles, caches et sorties ne sont pas un 
 - **Champs JSON** : `FieldRecord` impose un identifiant entier unique entre 0 et `2**64 - 1` et six propriétés textuelles non vides : `document_id`, `person_id`, `field_name`, `field_label`, `value`, `source_kind`. Les types sont stricts, les propriétés inconnues refusées, les valeurs sources conservées. Le rattachement au catalogue est validé avant l'indexation.
 - **Contexte des champs** : la préparation web inclut la personne explicitement associée, sans inférer une identité depuis le texte. Les valeurs et identifiants d'origine restent conservés.
 - **Source PDF** : la référence visuelle est le PDF. Le texte indexé provient de pypdf pour les PDF numériques ou de la version OCR explicitement approuvée ; positions Python avec fin exclue et pages physiques à partir de 1. Les titres Qwen sont des propositions ; les corps des passages restent tirés du texte source.
-- **Segmentation** : l'ancrage cohérent restaure les frontières sur la source et conserve les zones omises. Une sortie invalide peut produire un repli technique signalé ; une panne de transport ou une sortie tronquée fait échouer l'import.
+- **Source texte importée** : `source_kind=text`, octets conservés sous `<document_id>.txt`, nom original dans la tâche. Décodage UTF-8 ou UTF-16/32 avec BOM sans transformation des retours à la ligne ; validation avant enregistrement. Artefact `extraction_kind=text`, `pages=[]`, pages des passages à `null`. Le texte structuré reste brut et suit la même publication et les mêmes mutations que le PDF. Les anciennes sources JSON/TXT restent distinctes et ne sont pas automatiquement ingérées.
+- **Segmentation texte** : [local_segmentation.py](../src/local_segmentation.py) découpe sans modèle, en privilégiant les paragraphes/phrases autour de 1 400 caractères, puis le tokenizer subdivise si nécessaire. Tous les séparateurs et offsets sont conservés. `pipeline=local_text_v1`, version `local-paragraph-v1`, aucune génération Qwen dans les tentatives. Ce parcours couvre les imports, reprises et reconstructions.
+- **Segmentation PDF** : l'ancrage cohérent restaure les frontières sur la source et conserve les zones omises. Une sortie invalide peut produire un repli technique signalé ; une panne de transport ou une sortie tronquée fait échouer l'import.
 - **Embeddings** : pas de troncature silencieuse. Les passages sont subdivisés selon le tokenizer actif. Le profil inclut modèle, révision, instructions, dimension, normalisation et versions pertinentes.
 - **Compatibilité** : une même dimension ne suffit pas. Profil, préparation des textes et version des métadonnées sont vérifiés ; une collection incompatible n'est pas convertie automatiquement.
 - **Publication** : seuls les documents aux tâches terminées et artefacts présents participent à la recherche PDF. Les extraits sont revérifiés contre la source avant restitution et consultation du cache du reranker.
 - **Mutations** : archivage réversible ; déplacement et suppression coordonnent catalogue, tâches, artefacts et index actif. Les générations antérieures ne sont pas synchronisées automatiquement.
 - **Restitution** : les jugements Qwen peuvent être erronés. Ni le score cosinus ni l'absence de preuve dans cinq candidats ne démontrent la vérité ou l'absence d'information dans tout le dossier.
+
+Les imports n’imposent pas de durée maximale locale : le transport Qwen de l’ingestion utilise un client sans timeout, distinct des clients de recherche. Le transport OCR et le rendu de page attendent également sans délai local. Voir les [limites de durée](../README-web.md#durée-des-imports).
 
 ## Frontières de configuration et validation
 

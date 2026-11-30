@@ -1,0 +1,2485 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Benchmark Mancha 4</title><style>body{font:16px system-ui;max-width:1350px;margin:36px auto;padding:24px;color:#193246}h1,h2{color:#155e75}table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:10px;border-bottom:1px solid #ccd;text-align:left}pre{white-space:pre-wrap}details{padding:10px;border-bottom:1px solid #ddd}.failure{background:#fff0e8;padding:20px;border-left:5px solid #b54c20}</style><h1>Mancha 4 — efficacité du pipeline réel</h1><div class="failure"><b>BENCHMARK PARTIEL, arrêté à la demande de l’utilisateur.</b> Seulement 8 recherches terminées sur 250 prévues, portant sur deux questions simples. Aucune conclusion générale sur la qualité, les contradictions, les absences de réponse ou le multilingue. Les variantes ne sont pas toutes évaluées sur les mêmes deux questions.</div><p>30 novembre 2026 — PDF original de 80 pages. 40 cas espagnols annotés et 10 traductions liées (XL), non indépendantes. 5 configurations, 250 recherches prévues.</p><div class="failure"><b>Parcours complet depuis le scan : échec.</b> L’OCR de production Inkling s’est arrêté sur la page 5, après quatre pages sauvegardées. Aucun succès d’import complet ne peut être annoncé. Le diagnostic ci-dessous conserve la reproduction isolée.</div><pre>{
+  &quot;seconds&quot;: 145.84354685400467,
+  &quot;done&quot;: true,
+  &quot;done_reason&quot;: &quot;length&quot;,
+  &quot;eval_count&quot;: 16384,
+  &quot;characters&quot;: 130347,
+  &quot;schema_valid&quot;: false,
+  &quot;error&quot;: &quot;1 validation error for OCRPage\n  Invalid JSON: EOF while parsing a string at line 1 column 130351 [type=json_invalid, input_value=&#x27;{\&quot;transcription\&quot;:\&quot;FGJ\\\\n...                       &#x27;, input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid&quot;
+}</pre><h2>Recherche aval depuis la transcription fournie</h2><p>Ces résultats utilisent une branche séparée : transcription existante → publication expérimentale → segmentation cohérente Qwen → subdivisions tokenizer BGE-M3 → index Qdrant isolé → service de recherche réel. Ils ne valident pas l’OCR. Les variantes brutes désactivent explicitement certaines étapes pour mesurer leur apport. Le mode exact sur des questions naturelles est un contrôle, pas son usage recommandé.</p><table><tr><th>Groupe</th><th>Variante</th><th>N</th><th>Hit@1</th><th>Rappel@30</th><th>Rappel@5</th><th>Couverture@5</th><th>MRR@5</th><th>Médiane s</th><th>P95 s</th><th>Replis</th><th>Cache</th></tr><tr><td>ES</td><td>exact_raw</td><td>1.000</td><td>0.000</td><td>0.000</td><td>0.000</td><td>0.000</td><td>0.000</td><td>0.032</td><td>0.032</td><td>0.000</td><td>0.000</td></tr><tr><td>ES</td><td>hybrid_full</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>128.106</td><td>128.106</td><td>0.000</td><td>0.000</td></tr><tr><td>ES</td><td>semantic_full</td><td>2.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>111.351</td><td>140.545</td><td>0.000</td><td>0.000</td></tr><tr><td>ES</td><td>semantic_raw</td><td>2.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>0.306</td><td>0.382</td><td>0.000</td><td>0.000</td></tr><tr><td>ES</td><td>semantic_rewrite</td><td>2.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>1.000</td><td>3.046</td><td>3.061</td><td>0.000</td><td>0.000</td></tr></table><p>Rappel = fraction des groupes d’ancres obligatoires retrouvés ; couverture = toutes les ancres requises. Le calcul final vérifie la citation sur la bonne page physique, y compris pour les passages couvrant plusieurs pages. Les questions sans réponse n’ont pas été exécutées avant l’arrêt.</p><h2>Segmentation observée</h2><p>12 fenêtres : six validées et six en repli technique après échec d’ancrage des propositions Qwen. 58 passages exacts conservés. 20 tentatives LLM, durée cumulée observée 808,52 secondes (hors embeddings). La segmentation n’est donc pas entièrement thématique.</p><h2>Comparaison OCR Qwen / lecture visuelle de Codex</h2><p>Quatre zones choisies avant consultation des sorties. Lecture visuelle imparfaite, sans vérité terrain certifiée. La présence de termes critiques n’est pas un taux d’exactitude global. Qwen utilise des rendus 1800 px ; Inkling utilise 2400 px. Les pages d’échantillon ne sont pas disponibles pour Inkling après l’échec initial. Qwen réussit les pages 7, 9 et 29 ; la sortie de la page 19 est tronquée et refusée.</p><h3>7 — Qwen</h3><p>Termes préservés : Margarita Ruiz Ahumada, 27 de diciembre, 2022, 10:00</p><p>Termes absents à la normalisation : </p><details><summary>Lecture visuelle et sortie OCR</summary><p>Yo Margarita Ruiz Ahumada es mi deseo manifestar que soy abuela del Ciudadano Axel Mauricio Martínez Mancha quien acudió a visitarme a mi domicilio el día 27 de diciembre del año 2022, eso fue a las 10:00 horas aproximadamente</p><pre>114
+114
+FGJ
+FISCALÍA GENERAL DE
+JUSTICIA DEL ESTADO
+DE TAMAULIPAS
+
+No. de identificación: NUC:28/381073/00067/2023
+
+Relato de la entrevista
+Yo Margarita Ruiz Ahumada es mi deseo manifestar que
+Soy abuela del Ciudadano Axel Mauricio Martínez Mancha
+quien acudio a visitarme a mi domicilio el día 27 de
+diciembre del año 2022, eso fue a las 10:00 horas aprox.
+madamante estaba almorzando y le invite de almorzar
+y estuvo platicando un rato, le pregunte que si se quedaria
+a pasar el año nuevo en Altamira, el me respondio que
+alomejor si se quedaria, me voy a ir a Mexico yo te aviso,
+yo le dije que cuando se fuera me hablara para despedirme,
+el me contesto si abuela, despues se despido y se
+retiro de la casa, eso fue toda lo que me dijo mi
+nieto ese día y solo estuvo en mi casa como una hora
+y media aproximadamente, ese día fue que lo vi por ultima
+vez a mi nieto; El día 28 de diciembre del año 2022 a las
+10:53 horas aproximadamente recibi un mensaje de la aplicación
+de Whatsapp por parte de mi nieto Axel, solo era una
+fotografia de la cual ya no cuento con esa foto, en dicha
+fotografia se podia ver un pasillo, un elevado que estaba
+abierto y una luz reflejada, posteriormente yo le escribi y
+eso que? y como mi nieto no me contesto le escribi donde
+estas? y nuevamente no me contesto despues le llame a mi
+nieto y no me contesto, los dias posteriores le estuve
+llamando a mi nieto Axel a su celular solo sonaba pero
+no contesto, pasaron más dias y le marque nuevamente
+y su celular ya mandaba a buzon directo, como yo trabajo
+hace muchos años en el hotel Montecarlo reconozco la
+
+Acta de entrevista
+Página de</pre></details><h3>9 — Qwen</h3><p>Termes préservés : en ningún momento, Paola Leyva, Montecarlo</p><p>Termes absents à la normalisation : </p><details><summary>Lecture visuelle et sortie OCR</summary><p>en ningún momento la Señorita que me atendió en el hotel Montecarlo me dio el nombre de Paola Leyva como la mujer que acompañaba a mi nieto</p><pre>FGJ
+FISCALÍA GENERAL DE
+JUSTICIA DEL ESTADO
+DE TAMPAULIPAS
+
+115 1/5
+
+No. de identificación: NUC: 28/381073/00067/2023.
+
+fotografía que me había mandado mi nieto Axel que eran
+Similar a los pasillos del hotel Montecarlo, por tal
+motivo yo acudí a las instalaciones de dicho hotel el
+día 1 de enero del año 2023, me atendió una señorita
+quien no me proporcionó su nombre, yo le pregunté si se
+encontraba registro a nombre de Axel Mauricio Martínez
+Mancha y le dije las características de mi nieto, la
+Señorita me comentó que sí estaba registrada una persona
+que cumplía con las características que yo le había dicho,
+pero que esa persona se había registrado con el nombre
+de Carlos pero no me refirió la fecha cuando se registró, solo
+me dijo que esa persona había llegado con una pareja
+femenina, bajita de pelo pintado como güero de la cual no
+me proporcionó nombre alguno eso fue todo lo que me dijo
+la señorita que me atendió, después yo le pregunté que
+debían de tener cámaras que sí me permitía verlas, la
+Señorita me respondió que sí tenían cámaras pero que las
+ggrabaciones se borraban a las tres días, después me retiré
+del hotel Montecarlo, después de esa fecha yo ya no
+pregunté más por el paradero de mi nieto Axel ya que
+desconozco quienes sean los amigos de él y también pensé
+que mi nieto se había regresado a México donde él vivía,
+quiero mencionar que se me puso a la vista una copia del
+perfil de facebook a nombre de &quot;Paola Leyva&quot; donde aparece
+una fotografía de una mujer la cual no conozco y jamás he
+visto y que quede claro en ningún momento la señorita
+que me atendió en el hotel Montecarlo me dio el nombre
+de Paola Leyva como la mujer que acompañaba a mi nieto
+además en la fotografía del perfil de facebook se observa
+una mujer de estatura alta y con el pelo largo y en color
+negro la cual no cumple con las características de la
+
+Acta de entrevista
+Página de</pre></details><h3>29 — Qwen</h3><p>Termes préservés : Guadalupe Victoria, 600, 27 de diciembre, 2022, 24 horas</p><p>Termes absents à la normalisation : </p><details><summary>Lecture visuelle et sortie OCR</summary><p>calle Guadalupe Victoria número 600, en la colonia Adolfo López Mateos en Altamira, Tamaulipas, videograbaciones de fecha 27 de diciembre del año 2022, en un horario comprendido de 24 horas.</p><pre>FGJ
+FISCALÍA GENERAL DE
+JUSTICIA DEL ESTADO
+DE TAMPAULIPAS
+
+Oficio: FGJ/FEIDDFP/UOERI/TAM/001989/2023.
+N.U.C.: 28/38/073/00067/2023.
+Ciudad Madero, Tamaulipas, 29 de junio del 2023.
+
+MTRO. ALEXANDRO ULISES CALDERON CADENGO
+DIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN
+DE COMANDO, CONTROL, COMUNICACIONES
+COMPUTO E INTELIGENCIA (C5-I)
+TAMPICO, TAMPAULIPAS.
+PRESENTE.
+
+Por este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las video grabaciones del sistema de vigilancia de C5I, de las cámaras cercanas al lugar ubicado en Calle Guadalupe victoria número 600, en la Colonia Adolfo López Mateos en Altamira, Tamaulipas, videograbaciones de fecha 27 de diciembre del año 2022, en un horario comprendido de 24 horas.
+
+Esto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda &quot;Fosyy&quot;, un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda &quot;rock&quot; y en la mano izquierda en los nudillos la leyenda &quot;surf&quot;, tiene un tatuaje de &quot;merlina&quot; de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda &quot;Altamira&quot;, se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancana.
+
+Lo anterior sobre los hechos que se investigan en relación a la carpeta de investigación N.U.C: 28/38/073/00067/2023, en virtud de que existe orden de investigación, girada por la Agente del Ministerio Público Adscrita a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas con sede en ciudad Madero, Tamaulipas, la Lic. Hoana Patricia García Mariño.
+
+Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público esta obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+ATENTAMENTE:
+
+FISCALÍA GENERAL DE
+JUSTICIA DEL ESTADO
+DE TAMPAULIPAS
+
+Ing. Emanuel Salvador Hernández.
+Agente Suboficial &quot;B&quot;
+Adscrito a la Fiscalía Especializada en la Investigación de los
+Delitos de Desaparición Forzada de Personas.
+
+RECIBIDO
+29/06/2023
+15:31
+
+CALLE FRANCISCO SARABIA, 1309, COLONIA 1° DE MAYO, C.P. 89450, CIUDAD MADERO,
+TAMPAULIPAS.</pre></details><h2>Limites et interprétation</h2><ul><li>Jeu diagnostique connu, non aveugle ; traductions dépendantes à lire séparément.</li><li>Une ancre retrouvée ne garantit pas toutes les réserves du corrigé. Aucun taux d’erreur critique ou d’hallucination humaine n’est inventé.</li><li>La transcription de contrôle contient aussi des commentaires français et du Markdown, absents du scan : le test entre langues est donc imparfait.</li><li>La transcription fournie comporte des erreurs : p. 7, « acudio a Víctima » diffère de la lecture visuelle « acudió a visitarme » ; p. 19, le commentaire « photographie du suspect » ne découle pas du bulletin de recherche. Ce texte de contrôle est une référence imparfaite.</li><li>Les réponses servies par le cache du reranker sont comptées séparément ; les données JSON donnent aussi la médiane sans cache.</li><li>Les latences sont celles d’un passage séquentiel sur un serveur partagé et un modèle progressivement réchauffé. Pas de test de charge ni d’intervalle de confiance.</li><li>Aucun dossier applicatif, index actif ou prompt de production n’a été modifié. Le chemin HTTP et le navigateur ne sont pas exercés : le banc appelle le service métier réel.</li></ul><h2>Extraits et résultats par question</h2><details><summary>ES01 / semantic_raw / Según el boletín de búsqueda, ¿en qué fecha y municipio fue visto por última vez Axel Mauricio Martínez Mancha?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: true,
+    &quot;anchor_recall5&quot;: 1.0,
+    &quot;coverage5&quot;: true,
+    &quot;mrr5&quot;: 1.0,
+    &quot;anchor_recall30&quot;: 1.0
+  },
+  &quot;seconds&quot;: 0.382,
+  &quot;reranking&quot;: null,
+  &quot;assessment&quot;: null
+}</pre><p><b>p. 19–19</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (le mot de tête est coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMAIFA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA. TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+</p><p> </p><p><b>p. 55–55</b> &gt; Por este conducto y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023 iniciada con motivo de la denuncia presentada por la C. CRISTINA ELIZABETH MANCHA RÚIZ por la no localización de su hijo el C. AXEL MAURICIO MARTINEZ MANCHA quien se encuentra en calidad de persona desaparecida desde el día 27 DE DICIEMBRE DEL 2022, es por lo que se le solicita que en caso de no existir inconveniente jurídico alguno, se gestione ante quien corresponda, se le proporcione apoyo integral (viáticos de alimentos y traslado) a la C. CRISTINA ELIZABETH MANCHA RUIZ a fin de que este en posibilidad de acudir a las oficinas de la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas ubicadas en BLVD. FIDEL VELAZQUEZ #1875 COL. DOCTORES C.P. 87024, CIUDAD VICTORIA, TAMAULIPAS los días 03 y 04 de Julio del presente año, a fin de verificar físicamente los álbumes y/o registros de cadáveres y/o restos de personas no identificadas.
+
+</p><p> </p><p><b>p. 63–63</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- NUC : `28/38/073/00067/2023.`
+- OFICIO NUMERO : `FGJET/FEIDDFP/7549/2023.`
+- ASUNTO : `EL QUE SE INDICA.`
+
+`En Cd. Madero, Tamps., a 30 de Junio del 2023.`
+
+&gt; LIC. VICTOR LUIS AGUILAR MORALES.
+&gt; DIRECTOR GENERAL DE TECNOLOGIA, INFORMACION
+&gt; Y TELECOMUNICACIONES DE LA FISCALIA
+&gt; GENERAL DE JUSTICIA DEL ESTADO
+&gt; CIUDAD VICTORIA, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; Por medio del presente y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023, solicito a usted tenga a bien realizar la difusión del boletín de búsqueda del C. AXEL MAURICO MARTINEZ MANCHA en la página web oficial de la FISCALIA GENERAL DE JUSTICIA DEL ESTADO, toda vez que el mismo se encuentra en calidad de persona no localizada desde el día 27 DE DICIEMBRE DEL 2022, lo anterior para facilitar su búsqueda y localización. Se adjunta el archivo pdf del boletín de búsqueda de la persona no localizada, y consentimiento informado firmado por la denunciante para difusión de boletín.
+
+&gt; Lo anterior con fundamento en lo dispuesto por los artículos 21 de la constitución general de la república en concordancia con lo que a su vez disponen los diversos 124 y 125 de la Constitución Política Vigente en esta Entidad Federativa, en relación con los numerales 127, 128, 129, 131, 212, 213, del Código Nacional De Procedimientos Penales, 70 de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición cometida por particulares y del Sistema Nacional de Búsqueda, 22, 28 y 37 de la Ley Orgánica de la Fiscalía General de Justicia del Estado de Tamaulipas.
+
+`Atentamente.` (signature + cachet)
+
+`LIC. HOANA PATRICIA GARCIA MARIÑO.`
+`AGENTE DEL MINISTERIO PUBLICO ADSCRITA A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS, CON SEDE EN CIUDAD MADERO, TAMAULIPAS.`
+
+`C.C.P. Lic. Elizabeth Almanza Avalos. Fiscal Especializada en la Investigación de los delitos de Desaparición Forzada de Personas.`
+
+`Francisco Sarabia #1309 entre Republica de Cuba y Sonora, Col. 1º de Mayo, Cd. Madero, Tamps.`
+`Teléfono: (833) 227 73 45.`
+`Correo Electrónico: agpnl2tampico@fgjtam.gob.mx`
+
+---
+
+
+
+
+</p><p> </p><p><b>p. 7–7</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Relato de la entrevista** (texte manuscrit) :
+
+&gt; Yo Margarita Ruiz Ahumada es mi deseo manifestar que soy abuela del Ciudadano Axel Mauricio Martínez Mancha quien acudio a Víctima a mi domicilio el día 27 de diciembre del año 2022, eso fue a las 10:00 horas aproximadamente estaba almorzando y le invite de almorzar y estuvo platicando un rato, le pregunte que si se quedaria a pasar el año nuevo en Altamira, el me respondio que alomejor si se quedaria, me voy a Mexico yo te aviso, Yo te dije que cuando se fuera me hablara para despedirme, el me contesto si abuela, despues se despidio y se retiro de la casa, eso fue todo lo que me dijo mi nieto ese día y solo estuvo en mi casa como una hora y media aproximadamente, ese día fue que lo vi por ultima vez a mi nieto; El dia 28 de diciembre del año 2022 a las 10:53 horas aproximadamente recibi un mensaje de la aplicacion de whatsapp por parte de mi nieto Axel, solo era una fotografia de la cual ya no cuento con esa foto, en dicha fotografia se podia ver un pasillo, un elevador que estaba abierto y una luz reflejada, posteriormente yo le escribí y eso que? </p><p> </p><p><b>p. 67–67</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- N.U.C : `28/38/073/00067/2023.`
+- OFICIO : `FGJET/FEIDDFP/7550/2023.`
+- ASUNTO : `EL QUE SE INDICA.`
+
+`En Cd. Madero, Tamps., a 30 de Junio del 2023.`
+
+&gt; LIC. ERNESTO ALFREDO TORRES FUENTES.
+&gt; C. ENCARGADO DE LA UNIDAD DE ANALISIS DE LA
+&gt; FISCALIA ESPECIALIZADA EN INVESTIGACION DE LOS
+&gt; DELITOS DE DESAPARICION FORZADA DE PERSONAS
+&gt; EN CIUDAD VICTORIA, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; En relación a la CARPETA DE INVESTIGACIÓN número 28/38/073/00067/2023, iniciado en virtud de los hechos expuestos por la C. CRISTINA ELIZABETH MANCHA RUIZ con motivo de la no localización del C. AXEL MAURICIO MARTINEZ MANCHA, solicito a usted que en auxilio a las labores de esta Fiscalía y de no existir inconveniente legal alguno tenga a bien realizar lo siguiente:
+
+&gt; A.- FICHA DE IDENTIDAD, CORRELACION FAMILIAR, ANTECEDENTES CRIMINALES Y BUSQUEDA DE INFORMACION EN FUENTES ABIERTAS, ello en relación al C. AXEL MAURICIO MARTINEZ MANCHA con fecha de nacimiento: 23/12/1994 Origínaro de: CIUDAD MADERO, TAMAULIPAS.
+
+&gt; Hecho lo anterior remita a la mayor brevedad posible el resultado correspondiente, toda vez que resulta necesario para la debida integración de la Carpeta de Investigación Número 28/38/073/00067/2023.
+
+&gt; Lo anterior con fundamento en lo dispuesto por los artículos 21 de la Constitución Política de los Estados Unidos Mexicanos, artículos 124 y 125 de la Constitución Política Local, artículos 131, 212, 213 del Código Nacional de Procedimientos Penales, así como lo establecido en el artículo 70 de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición cometida por Particulares y del Sistema Nacional de Búsqueda de Personas y artículos 28 y 37 de la Ley Orgánica de la Fiscalía General de Justicia del Estado de Tamaulipas.
+
+`Atentamente.` (signature + cachet)
+
+`LIC. HOANA PATRICIA GARCIA MARIÑO`
+`AGENTE DEL MINISTERIO PUBLICO ADSCRITA A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS.`
+
+`Francisco Sarabia #1309 entre República de Cuba y Sonora, Col. 1º de Mayo, Cd. Madero, Tamps.`
+`Teléfono: (833) 227 73 45.`
+`Correo Electrónico: agpnl2tampico@fgjtam.gob.mx`
+
+---
+
+
+
+
+</p><p> </p></details><details><summary>ES01 / semantic_rewrite / Según el boletín de búsqueda, ¿en qué fecha y municipio fue visto por última vez Axel Mauricio Martínez Mancha?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: true,
+    &quot;anchor_recall5&quot;: 1.0,
+    &quot;coverage5&quot;: true,
+    &quot;mrr5&quot;: 1.0,
+    &quot;anchor_recall30&quot;: 1.0
+  },
+  &quot;seconds&quot;: 3.061,
+  &quot;reranking&quot;: null,
+  &quot;assessment&quot;: null
+}</pre><p><b>p. 19–19</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (le mot de tête est coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMAIFA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA. TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+</p><p> </p><p><b>p. 55–55</b> &gt; Por este conducto y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023 iniciada con motivo de la denuncia presentada por la C. CRISTINA ELIZABETH MANCHA RÚIZ por la no localización de su hijo el C. AXEL MAURICIO MARTINEZ MANCHA quien se encuentra en calidad de persona desaparecida desde el día 27 DE DICIEMBRE DEL 2022, es por lo que se le solicita que en caso de no existir inconveniente jurídico alguno, se gestione ante quien corresponda, se le proporcione apoyo integral (viáticos de alimentos y traslado) a la C. CRISTINA ELIZABETH MANCHA RUIZ a fin de que este en posibilidad de acudir a las oficinas de la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas ubicadas en BLVD. FIDEL VELAZQUEZ #1875 COL. DOCTORES C.P. 87024, CIUDAD VICTORIA, TAMAULIPAS los días 03 y 04 de Julio del presente año, a fin de verificar físicamente los álbumes y/o registros de cadáveres y/o restos de personas no identificadas.
+
+</p><p> </p><p><b>p. 63–63</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- NUC : `28/38/073/00067/2023.`
+- OFICIO NUMERO : `FGJET/FEIDDFP/7549/2023.`
+- ASUNTO : `EL QUE SE INDICA.`
+
+`En Cd. Madero, Tamps., a 30 de Junio del 2023.`
+
+&gt; LIC. VICTOR LUIS AGUILAR MORALES.
+&gt; DIRECTOR GENERAL DE TECNOLOGIA, INFORMACION
+&gt; Y TELECOMUNICACIONES DE LA FISCALIA
+&gt; GENERAL DE JUSTICIA DEL ESTADO
+&gt; CIUDAD VICTORIA, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; Por medio del presente y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023, solicito a usted tenga a bien realizar la difusión del boletín de búsqueda del C. AXEL MAURICO MARTINEZ MANCHA en la página web oficial de la FISCALIA GENERAL DE JUSTICIA DEL ESTADO, toda vez que el mismo se encuentra en calidad de persona no localizada desde el día 27 DE DICIEMBRE DEL 2022, lo anterior para facilitar su búsqueda y localización. Se adjunta el archivo pdf del boletín de búsqueda de la persona no localizada, y consentimiento informado firmado por la denunciante para difusión de boletín.
+
+&gt; Lo anterior con fundamento en lo dispuesto por los artículos 21 de la constitución general de la república en concordancia con lo que a su vez disponen los diversos 124 y 125 de la Constitución Política Vigente en esta Entidad Federativa, en relación con los numerales 127, 128, 129, 131, 212, 213, del Código Nacional De Procedimientos Penales, 70 de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición cometida por particulares y del Sistema Nacional de Búsqueda, 22, 28 y 37 de la Ley Orgánica de la Fiscalía General de Justicia del Estado de Tamaulipas.
+
+`Atentamente.` (signature + cachet)
+
+`LIC. HOANA PATRICIA GARCIA MARIÑO.`
+`AGENTE DEL MINISTERIO PUBLICO ADSCRITA A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS, CON SEDE EN CIUDAD MADERO, TAMAULIPAS.`
+
+`C.C.P. Lic. Elizabeth Almanza Avalos. Fiscal Especializada en la Investigación de los delitos de Desaparición Forzada de Personas.`
+
+`Francisco Sarabia #1309 entre Republica de Cuba y Sonora, Col. 1º de Mayo, Cd. Madero, Tamps.`
+`Teléfono: (833) 227 73 45.`
+`Correo Electrónico: agpnl2tampico@fgjtam.gob.mx`
+
+---
+
+
+
+
+</p><p> </p><p><b>p. 7–7</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Relato de la entrevista** (texte manuscrit) :
+
+&gt; Yo Margarita Ruiz Ahumada es mi deseo manifestar que soy abuela del Ciudadano Axel Mauricio Martínez Mancha quien acudio a Víctima a mi domicilio el día 27 de diciembre del año 2022, eso fue a las 10:00 horas aproximadamente estaba almorzando y le invite de almorzar y estuvo platicando un rato, le pregunte que si se quedaria a pasar el año nuevo en Altamira, el me respondio que alomejor si se quedaria, me voy a Mexico yo te aviso, Yo te dije que cuando se fuera me hablara para despedirme, el me contesto si abuela, despues se despidio y se retiro de la casa, eso fue todo lo que me dijo mi nieto ese día y solo estuvo en mi casa como una hora y media aproximadamente, ese día fue que lo vi por ultima vez a mi nieto; El dia 28 de diciembre del año 2022 a las 10:53 horas aproximadamente recibi un mensaje de la aplicacion de whatsapp por parte de mi nieto Axel, solo era una fotografia de la cual ya no cuento con esa foto, en dicha fotografia se podia ver un pasillo, un elevador que estaba abierto y una luz reflejada, posteriormente yo le escribí y eso que? </p><p> </p><p><b>p. 67–67</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- N.U.C : `28/38/073/00067/2023.`
+- OFICIO : `FGJET/FEIDDFP/7550/2023.`
+- ASUNTO : `EL QUE SE INDICA.`
+
+`En Cd. Madero, Tamps., a 30 de Junio del 2023.`
+
+&gt; LIC. ERNESTO ALFREDO TORRES FUENTES.
+&gt; C. ENCARGADO DE LA UNIDAD DE ANALISIS DE LA
+&gt; FISCALIA ESPECIALIZADA EN INVESTIGACION DE LOS
+&gt; DELITOS DE DESAPARICION FORZADA DE PERSONAS
+&gt; EN CIUDAD VICTORIA, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; En relación a la CARPETA DE INVESTIGACIÓN número 28/38/073/00067/2023, iniciado en virtud de los hechos expuestos por la C. CRISTINA ELIZABETH MANCHA RUIZ con motivo de la no localización del C. AXEL MAURICIO MARTINEZ MANCHA, solicito a usted que en auxilio a las labores de esta Fiscalía y de no existir inconveniente legal alguno tenga a bien realizar lo siguiente:
+
+&gt; A.- FICHA DE IDENTIDAD, CORRELACION FAMILIAR, ANTECEDENTES CRIMINALES Y BUSQUEDA DE INFORMACION EN FUENTES ABIERTAS, ello en relación al C. AXEL MAURICIO MARTINEZ MANCHA con fecha de nacimiento: 23/12/1994 Origínaro de: CIUDAD MADERO, TAMAULIPAS.
+
+&gt; Hecho lo anterior remita a la mayor brevedad posible el resultado correspondiente, toda vez que resulta necesario para la debida integración de la Carpeta de Investigación Número 28/38/073/00067/2023.
+
+&gt; Lo anterior con fundamento en lo dispuesto por los artículos 21 de la Constitución Política de los Estados Unidos Mexicanos, artículos 124 y 125 de la Constitución Política Local, artículos 131, 212, 213 del Código Nacional de Procedimientos Penales, así como lo establecido en el artículo 70 de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición cometida por Particulares y del Sistema Nacional de Búsqueda de Personas y artículos 28 y 37 de la Ley Orgánica de la Fiscalía General de Justicia del Estado de Tamaulipas.
+
+`Atentamente.` (signature + cachet)
+
+`LIC. HOANA PATRICIA GARCIA MARIÑO`
+`AGENTE DEL MINISTERIO PUBLICO ADSCRITA A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS.`
+
+`Francisco Sarabia #1309 entre República de Cuba y Sonora, Col. 1º de Mayo, Cd. Madero, Tamps.`
+`Teléfono: (833) 227 73 45.`
+`Correo Electrónico: agpnl2tampico@fgjtam.gob.mx`
+
+---
+
+
+
+
+</p><p> </p></details><details><summary>ES01 / semantic_full / Según el boletín de búsqueda, ¿en qué fecha y municipio fue visto por última vez Axel Mauricio Martínez Mancha?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: true,
+    &quot;anchor_recall5&quot;: 1.0,
+    &quot;coverage5&quot;: true,
+    &quot;mrr5&quot;: 1.0,
+    &quot;anchor_recall30&quot;: 1.0
+  },
+  &quot;seconds&quot;: 140.545,
+  &quot;reranking&quot;: {
+    &quot;status&quot;: &quot;applied&quot;,
+    &quot;candidate_count&quot;: 30,
+    &quot;calls&quot;: 3,
+    &quot;duration_seconds&quot;: 139.274,
+    &quot;warning&quot;: null,
+    &quot;cached&quot;: false
+  },
+  &quot;assessment&quot;: {
+    &quot;coverage&quot;: &quot;direct&quot;,
+    &quot;summary&quot;: [
+      {
+        &quot;text&quot;: &quot;Selon Qwen, les passages sélectionnés permettent de répondre directement à la question.&quot;,
+        &quot;passage_ids&quot;: [
+          &quot;273871de-d9fd-50fc-bbac-35c8118dd27a&quot;,
+          &quot;793c1b24-4c1c-56ff-9051-7dbd0c2cc474&quot;,
+          &quot;ef895f16-af3c-55a0-92d6-187b4949dcd0&quot;
+        ]
+      },
+      {
+        &quot;text&quot;: &quot;Les extraits suivants apportent seulement du contexte ou une proximité thématique.&quot;,
+        &quot;passage_ids&quot;: [
+          &quot;6b8298e3-9ec0-52d3-bef7-eeca77cd494f&quot;,
+          &quot;3f3c1833-ff77-5c51-8246-da8d6c2c1bdf&quot;
+        ]
+      }
+    ],
+    &quot;summary_mode&quot;: &quot;relevance_only&quot;
+  }
+}</pre><p><b>p. 19–19</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (le mot de tête est coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMAIFA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA. TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+</p><p>direct Boletín de búsqueda con fecha y municipio exactos</p><p><b>p. 29–33</b> Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GE...`
+- `...JUSTICIA DE...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMARRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+(Page principalement blanche ; cachet violet partiellement visible (tronqué à droite) : `...SCALÍA GEN...` / `...JUSTICIA DEL...` / `...DE TAMAUL...` [illisible].)
+
+Pied de page (partiellement visible) :
+- `PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150`
+- `FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS` (ligne suivante coupée)
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- Oficio : `FGJ/FEIDDFP/UOERI/TAM/001991/2023.`
+- N.U.C. : `28/38/073/00067/2023.`
+- `Ciudad Madero, Tamaulipas, 29 de junio del 2023.`
+
+&gt; MTRO. ALEXANDRO ULISES CALDERON CADENGO.
+&gt; DIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN
+&gt; DE COMANDO, CONTROL, COMUNICACIONES
+&gt; COMPUTO E INTELIGENCIA CSI TAMPICO.
+&gt; PRESENTE:
+
+&gt; Por este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las videograbaciones del sistema de vigilancia de C5i, de las cámaras cercanas al lugar ubicado en calle General Cesar López de Lara 107-C, Zona Centro de Tampico, Tamaulipas, como referencia Hotel Montecarlo Tampico, videograbaciones de fecha 27, 28 y 29 de diciembre del año 2022, en un horario comprendido de 24 horas.
+
+&gt; Esto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda &quot;Fossy&quot;, un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda &quot;rock&quot; y en la mano izquierda en los nudillos la leyenda &quot;surf&quot;, tiene un tatuaje de &quot;merlina&quot; de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda &quot;Altamira&quot;, se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancha.
+
+</p><p>direct Boletín de búsqueda con datos de última vista</p><p><b>p. 33–43</b> &gt; Lo anterior sobre los hechos que se investigan en relación a la carpeta de investigación N.U.C. 28/38/073/00067/2023, en virtud de que existe orden de investigación, girada por la Agente del Ministerio Público Adscrita a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas con sede en ciudad Madero, Tamaulipas, la Lic. Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA C...`
+- `...JUSTICIA L...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;ALTAMIRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA G...`
+- `...JUSTICIA D...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`129`).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`130`). Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`131`).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues, des poteaux électriques avec des affiches et des intérieurs. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 3 photographies en noir et blanc (1 photo en haut, 2 photo au milieu, 1 photo en bas) montrant un restaurant (enseigne partiellement lisible « Restaurant … ») et des intérieurs. Contenu des photos [illisible]. Une petite inscription en haut à droite (`132`). </p><p>direct Boletín de búsqueda confirmando fecha y lugar</p><p><b>p. 7–7</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Relato de la entrevista** (texte manuscrit) :
+
+&gt; Yo Margarita Ruiz Ahumada es mi deseo manifestar que soy abuela del Ciudadano Axel Mauricio Martínez Mancha quien acudio a Víctima a mi domicilio el día 27 de diciembre del año 2022, eso fue a las 10:00 horas aproximadamente estaba almorzando y le invite de almorzar y estuvo platicando un rato, le pregunte que si se quedaria a pasar el año nuevo en Altamira, el me respondio que alomejor si se quedaria, me voy a Mexico yo te aviso, Yo te dije que cuando se fuera me hablara para despedirme, el me contesto si abuela, despues se despidio y se retiro de la casa, eso fue todo lo que me dijo mi nieto ese día y solo estuvo en mi casa como una hora y media aproximadamente, ese día fue que lo vi por ultima vez a mi nieto; El dia 28 de diciembre del año 2022 a las 10:53 horas aproximadamente recibi un mensaje de la aplicacion de whatsapp por parte de mi nieto Axel, solo era una fotografia de la cual ya no cuento con esa foto, en dicha fotografia se podia ver un pasillo, un elevador que estaba abierto y una luz reflejada, posteriormente yo le escribí y eso que? </p><p>context Entrevista de abuela detallando la última vez que lo vio</p><p><b>p. 7–17</b> y como mi nieto no me contesto despues le llame a mi nieto y no me contesto, los dias posteriores le estuve llamando a mi nieto Axel a su celular solo sonaba pero no contesto, pasaron más días y le marque nuevamente y Su celular ya mandaba a buzón directo, como yo trabaje hace muchas años en el hotel Montecarlo reconoci la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL I...`
+- `...DE TAMAUL...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit, début de page) :
+
+&gt; fotografia que me habia mandado mi nieto Axel que eran Similar a los pasillos del hotel Montecarlo, por tal motivo yo acudía las instalaciones de dicho hotel el dia 1 de enero del año 2023, me atendio una Señorita quien no me propicio su nombre, yo le pregunte si se encontraba registro a nombre de Axel Mauricio Martinez Mancha y le dije las caracteristicas de mi nieto, la Señorita me comento que si estaba registrada una persona que cumplia con las caracteristicas que yo le habia dicho, pero que esa persona se habia registrado con el nombre de Carlos pero no me refirio la fecha cuando se registro, solo me dijo que esa persona habia llegado con una pareja femenina, bajita de pelo pintado como guiero de la cual no me propicio nombre alguno eso fue todo lo que me dijo la señorita que me atendio, despues yo le pregunte que debrían de tener camaras que si me permitía verlas, la Señorita me respondio que si tenían camaras pero que las grabaciones se borian a las tres dias, despues me irie del hotel Montecarlo, despues de esa fecha yo ya no pregunte mas por el paradero de mi nieto Axel ya que desconozco quienes sean los amigos de el y tambien pense que mi nieto se habia regresado a Mexico donde el vivia, quiero mencionar que se me puso a la vista una copia del perfil de facebook a nombre de &quot;Paola Leyva&quot; donde aparece una fotografia de una mujer la cual no conozco y jamas he visto y que quede Clairo en ningun momento la Señorita que me atendio en el hotel Montecarlo me dio el nombre de Paola Leyva como la mojael que acompanaba a mi nieto ademas en la fotografia del perfil de facebook se observa una mujer de estatoria alta y con el pelo largo y en color negro la cual no cumple con las caracteristicas de la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit) :
+
+&gt; mujer que acompanaba a mi nieto Axel, siendo esta descrita por la Señorita del hotel Montecarlo como una mujer bajita de pelo pintado en color guero. Quiero mencionar que esto es toda la información con la que cuento en relacion a la no localizacion de mi nieto Axel Mauricio Martínez Mancha y por favor no quiero Sei mai molestada en mi domicilio y en ningun lugar por este tema
+
+`Siendo todo lo que deseo manifestar.`
+
+(Page barrée d&#x27;une grande ligne diagonale ; cachet violet partiellement visible sur la gauche, [illisible])
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA G...`
+- `...JUSTICIA D...`
+- `...DE TAMU...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Observaciones**
+&gt; Se anexa copia del INE de la C. Margarita Ruiz Ahumada
+
+(Cachet rond `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS` partiellement visible au centre, [illisible])
+
+Signatures :
+- `Margarita Ruiz A.` (signature) / `Margarita Ruiz Ahumada` — `Nombre y firma del(a) entrevistado(a)`
+- `Ing. Emanuel Salgado Hernández` (signature) / `Agente Suboficial B` — `Nombre, grado y firma del(a) policía`
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche, avec quelques traces manuscrites très pâles/illisibles ([illisible]). Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL...`
+- `...DE TAMAUL...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+Copie d&#x27;une pièce d&#x27;identité : `INSTITUTO NACIONAL ELECTORAL — MEXICO — CREDENCIAL PARA VOTAR`
+
+- NOMBRE : `RUIZ AHUMADA MARGARITA`
+- DOMICILIO : `C EMILIANO ZAPATA 8100 / COL ADOLFO LOPEZ MATEOS / ALTAMIRA, TAMAULIPAS`
+- CLAVE DE ELECTOR : `RZAHMR54101728M000` (partiellement lisible ; la partie basse du champ est masquée par un cachet/flou)
+- CURP : `RUAM541017MAZS...` (fin [illisible])
+- ESTADO : `28`  |  MUNICIPIO : `005`  |  SECCION : `[illisible]`  |  LOCALIDAD : `0001`
+- EMISION : `2016`  |  VIGENCIA : `2026` (partiellement lisible)
+- Grande écriture manuscrite sur la bande magnétique : `21295186`
+- Bande MRZ (en bas) : `IDMEX1439388020&lt;00135039278755 / 5410178M2612317MEX&lt;04&lt;&lt;05095&lt;7 / RUIZ&lt;AHUMADA&lt;MARGARITA&lt;&lt;&lt;&lt;`
+- Photographie (portrait) — contenu [illisible]
+
+(La photographie et le cachet en bas à droite ne sont pas lisibles — [illisible].)
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...`
+- `...JUSTICIA...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- AGENCIA : `FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS`
+- OFICIO : `FGJ/FEIDDFP/UOERI/TAM/01975/2023.`
+- N.U.I.C : `28/38/073/00067/2023.`
+
+`Ciudad Madero, Tamaulipas, a 27 de junio del 2023.`
+
+</p><p>context Continuación de la entrevista con detalles posteriores a la desaparición</p></details><details><summary>ES01 / hybrid_full / Según el boletín de búsqueda, ¿en qué fecha y municipio fue visto por última vez Axel Mauricio Martínez Mancha?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: true,
+    &quot;anchor_recall5&quot;: 1.0,
+    &quot;coverage5&quot;: true,
+    &quot;mrr5&quot;: 1.0,
+    &quot;anchor_recall30&quot;: 1.0
+  },
+  &quot;seconds&quot;: 128.106,
+  &quot;reranking&quot;: {
+    &quot;status&quot;: &quot;applied&quot;,
+    &quot;candidate_count&quot;: 30,
+    &quot;calls&quot;: 3,
+    &quot;duration_seconds&quot;: 126.819,
+    &quot;warning&quot;: null,
+    &quot;cached&quot;: false
+  },
+  &quot;assessment&quot;: {
+    &quot;coverage&quot;: &quot;direct&quot;,
+    &quot;summary&quot;: [
+      {
+        &quot;text&quot;: &quot;Selon Qwen, les passages sélectionnés permettent de répondre directement à la question.&quot;,
+        &quot;passage_ids&quot;: [
+          &quot;273871de-d9fd-50fc-bbac-35c8118dd27a&quot;,
+          &quot;793c1b24-4c1c-56ff-9051-7dbd0c2cc474&quot;,
+          &quot;ef895f16-af3c-55a0-92d6-187b4949dcd0&quot;
+        ]
+      },
+      {
+        &quot;text&quot;: &quot;Les extraits suivants apportent seulement du contexte ou une proximité thématique.&quot;,
+        &quot;passage_ids&quot;: [
+          &quot;6b8298e3-9ec0-52d3-bef7-eeca77cd494f&quot;,
+          &quot;5302da8f-ff6b-50ca-9b57-22c91c526cb8&quot;
+        ]
+      }
+    ],
+    &quot;summary_mode&quot;: &quot;relevance_only&quot;
+  }
+}</pre><p><b>p. 19–19</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (le mot de tête est coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMAIFA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA. TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+</p><p>direct Boletín de búsqueda con fecha y municipio exactos</p><p><b>p. 29–33</b> Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GE...`
+- `...JUSTICIA DE...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMARRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+(Page principalement blanche ; cachet violet partiellement visible (tronqué à droite) : `...SCALÍA GEN...` / `...JUSTICIA DEL...` / `...DE TAMAUL...` [illisible].)
+
+Pied de page (partiellement visible) :
+- `PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150`
+- `FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS` (ligne suivante coupée)
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- Oficio : `FGJ/FEIDDFP/UOERI/TAM/001991/2023.`
+- N.U.C. : `28/38/073/00067/2023.`
+- `Ciudad Madero, Tamaulipas, 29 de junio del 2023.`
+
+&gt; MTRO. ALEXANDRO ULISES CALDERON CADENGO.
+&gt; DIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN
+&gt; DE COMANDO, CONTROL, COMUNICACIONES
+&gt; COMPUTO E INTELIGENCIA CSI TAMPICO.
+&gt; PRESENTE:
+
+&gt; Por este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las videograbaciones del sistema de vigilancia de C5i, de las cámaras cercanas al lugar ubicado en calle General Cesar López de Lara 107-C, Zona Centro de Tampico, Tamaulipas, como referencia Hotel Montecarlo Tampico, videograbaciones de fecha 27, 28 y 29 de diciembre del año 2022, en un horario comprendido de 24 horas.
+
+&gt; Esto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda &quot;Fossy&quot;, un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda &quot;rock&quot; y en la mano izquierda en los nudillos la leyenda &quot;surf&quot;, tiene un tatuaje de &quot;merlina&quot; de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda &quot;Altamira&quot;, se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancha.
+
+</p><p>direct Boletín de búsqueda confirmando los datos solicitados</p><p><b>p. 33–43</b> &gt; Lo anterior sobre los hechos que se investigan en relación a la carpeta de investigación N.U.C. 28/38/073/00067/2023, en virtud de que existe orden de investigación, girada por la Agente del Ministerio Público Adscrita a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas con sede en ciudad Madero, Tamaulipas, la Lic. Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA C...`
+- `...JUSTICIA L...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;ALTAMIRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA G...`
+- `...JUSTICIA D...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`129`).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`130`). Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`131`).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues, des poteaux électriques avec des affiches et des intérieurs. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 3 photographies en noir et blanc (1 photo en haut, 2 photo au milieu, 1 photo en bas) montrant un restaurant (enseigne partiellement lisible « Restaurant … ») et des intérieurs. Contenu des photos [illisible]. Une petite inscription en haut à droite (`132`). </p><p>direct Boletín de búsqueda con la información requerida</p><p><b>p. 7–7</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Relato de la entrevista** (texte manuscrit) :
+
+&gt; Yo Margarita Ruiz Ahumada es mi deseo manifestar que soy abuela del Ciudadano Axel Mauricio Martínez Mancha quien acudio a Víctima a mi domicilio el día 27 de diciembre del año 2022, eso fue a las 10:00 horas aproximadamente estaba almorzando y le invite de almorzar y estuvo platicando un rato, le pregunte que si se quedaria a pasar el año nuevo en Altamira, el me respondio que alomejor si se quedaria, me voy a Mexico yo te aviso, Yo te dije que cuando se fuera me hablara para despedirme, el me contesto si abuela, despues se despidio y se retiro de la casa, eso fue todo lo que me dijo mi nieto ese día y solo estuvo en mi casa como una hora y media aproximadamente, ese día fue que lo vi por ultima vez a mi nieto; El dia 28 de diciembre del año 2022 a las 10:53 horas aproximadamente recibi un mensaje de la aplicacion de whatsapp por parte de mi nieto Axel, solo era una fotografia de la cual ya no cuento con esa foto, en dicha fotografia se podia ver un pasillo, un elevador que estaba abierto y una luz reflejada, posteriormente yo le escribí y eso que? </p><p>context Entrevista de la abuela sobre la última vez que lo vio</p><p><b>p. 63–63</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- NUC : `28/38/073/00067/2023.`
+- OFICIO NUMERO : `FGJET/FEIDDFP/7549/2023.`
+- ASUNTO : `EL QUE SE INDICA.`
+
+`En Cd. Madero, Tamps., a 30 de Junio del 2023.`
+
+&gt; LIC. VICTOR LUIS AGUILAR MORALES.
+&gt; DIRECTOR GENERAL DE TECNOLOGIA, INFORMACION
+&gt; Y TELECOMUNICACIONES DE LA FISCALIA
+&gt; GENERAL DE JUSTICIA DEL ESTADO
+&gt; CIUDAD VICTORIA, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; Por medio del presente y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023, solicito a usted tenga a bien realizar la difusión del boletín de búsqueda del C. AXEL MAURICO MARTINEZ MANCHA en la página web oficial de la FISCALIA GENERAL DE JUSTICIA DEL ESTADO, toda vez que el mismo se encuentra en calidad de persona no localizada desde el día 27 DE DICIEMBRE DEL 2022, lo anterior para facilitar su búsqueda y localización. Se adjunta el archivo pdf del boletín de búsqueda de la persona no localizada, y consentimiento informado firmado por la denunciante para difusión de boletín.
+
+&gt; Lo anterior con fundamento en lo dispuesto por los artículos 21 de la constitución general de la república en concordancia con lo que a su vez disponen los diversos 124 y 125 de la Constitución Política Vigente en esta Entidad Federativa, en relación con los numerales 127, 128, 129, 131, 212, 213, del Código Nacional De Procedimientos Penales, 70 de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición cometida por particulares y del Sistema Nacional de Búsqueda, 22, 28 y 37 de la Ley Orgánica de la Fiscalía General de Justicia del Estado de Tamaulipas.
+
+`Atentamente.` (signature + cachet)
+
+`LIC. HOANA PATRICIA GARCIA MARIÑO.`
+`AGENTE DEL MINISTERIO PUBLICO ADSCRITA A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS, CON SEDE EN CIUDAD MADERO, TAMAULIPAS.`
+
+`C.C.P. Lic. Elizabeth Almanza Avalos. Fiscal Especializada en la Investigación de los delitos de Desaparición Forzada de Personas.`
+
+`Francisco Sarabia #1309 entre Republica de Cuba y Sonora, Col. 1º de Mayo, Cd. Madero, Tamps.`
+`Teléfono: (833) 227 73 45.`
+`Correo Electrónico: agpnl2tampico@fgjtam.gob.mx`
+
+---
+
+
+
+
+</p><p>context Oficio de difusión del boletín de búsqueda</p></details><details><summary>ES01 / exact_raw / Según el boletín de búsqueda, ¿en qué fecha y municipio fue visto por última vez Axel Mauricio Martínez Mancha?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: false,
+    &quot;anchor_recall5&quot;: 0.0,
+    &quot;coverage5&quot;: false,
+    &quot;mrr5&quot;: 0,
+    &quot;anchor_recall30&quot;: 0.0
+  },
+  &quot;seconds&quot;: 0.032,
+  &quot;reranking&quot;: null,
+  &quot;assessment&quot;: null
+}</pre></details><details><summary>ES02 / semantic_raw / ¿Qué estatura y peso indica el boletín de búsqueda de Axel?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: true,
+    &quot;anchor_recall5&quot;: 1.0,
+    &quot;coverage5&quot;: true,
+    &quot;mrr5&quot;: 1.0,
+    &quot;anchor_recall30&quot;: 1.0
+  },
+  &quot;seconds&quot;: 0.23,
+  &quot;reranking&quot;: null,
+  &quot;assessment&quot;: null
+}</pre><p><b>p. 19–19</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (le mot de tête est coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMAIFA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA. TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+</p><p> </p><p><b>p. 7–17</b> y como mi nieto no me contesto despues le llame a mi nieto y no me contesto, los dias posteriores le estuve llamando a mi nieto Axel a su celular solo sonaba pero no contesto, pasaron más días y le marque nuevamente y Su celular ya mandaba a buzón directo, como yo trabaje hace muchas años en el hotel Montecarlo reconoci la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL I...`
+- `...DE TAMAUL...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit, début de page) :
+
+&gt; fotografia que me habia mandado mi nieto Axel que eran Similar a los pasillos del hotel Montecarlo, por tal motivo yo acudía las instalaciones de dicho hotel el dia 1 de enero del año 2023, me atendio una Señorita quien no me propicio su nombre, yo le pregunte si se encontraba registro a nombre de Axel Mauricio Martinez Mancha y le dije las caracteristicas de mi nieto, la Señorita me comento que si estaba registrada una persona que cumplia con las caracteristicas que yo le habia dicho, pero que esa persona se habia registrado con el nombre de Carlos pero no me refirio la fecha cuando se registro, solo me dijo que esa persona habia llegado con una pareja femenina, bajita de pelo pintado como guiero de la cual no me propicio nombre alguno eso fue todo lo que me dijo la señorita que me atendio, despues yo le pregunte que debrían de tener camaras que si me permitía verlas, la Señorita me respondio que si tenían camaras pero que las grabaciones se borian a las tres dias, despues me irie del hotel Montecarlo, despues de esa fecha yo ya no pregunte mas por el paradero de mi nieto Axel ya que desconozco quienes sean los amigos de el y tambien pense que mi nieto se habia regresado a Mexico donde el vivia, quiero mencionar que se me puso a la vista una copia del perfil de facebook a nombre de &quot;Paola Leyva&quot; donde aparece una fotografia de una mujer la cual no conozco y jamas he visto y que quede Clairo en ningun momento la Señorita que me atendio en el hotel Montecarlo me dio el nombre de Paola Leyva como la mojael que acompanaba a mi nieto ademas en la fotografia del perfil de facebook se observa una mujer de estatoria alta y con el pelo largo y en color negro la cual no cumple con las caracteristicas de la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit) :
+
+&gt; mujer que acompanaba a mi nieto Axel, siendo esta descrita por la Señorita del hotel Montecarlo como una mujer bajita de pelo pintado en color guero. Quiero mencionar que esto es toda la información con la que cuento en relacion a la no localizacion de mi nieto Axel Mauricio Martínez Mancha y por favor no quiero Sei mai molestada en mi domicilio y en ningun lugar por este tema
+
+`Siendo todo lo que deseo manifestar.`
+
+(Page barrée d&#x27;une grande ligne diagonale ; cachet violet partiellement visible sur la gauche, [illisible])
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA G...`
+- `...JUSTICIA D...`
+- `...DE TAMU...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Observaciones**
+&gt; Se anexa copia del INE de la C. Margarita Ruiz Ahumada
+
+(Cachet rond `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS` partiellement visible au centre, [illisible])
+
+Signatures :
+- `Margarita Ruiz A.` (signature) / `Margarita Ruiz Ahumada` — `Nombre y firma del(a) entrevistado(a)`
+- `Ing. Emanuel Salgado Hernández` (signature) / `Agente Suboficial B` — `Nombre, grado y firma del(a) policía`
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche, avec quelques traces manuscrites très pâles/illisibles ([illisible]). Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL...`
+- `...DE TAMAUL...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+Copie d&#x27;une pièce d&#x27;identité : `INSTITUTO NACIONAL ELECTORAL — MEXICO — CREDENCIAL PARA VOTAR`
+
+- NOMBRE : `RUIZ AHUMADA MARGARITA`
+- DOMICILIO : `C EMILIANO ZAPATA 8100 / COL ADOLFO LOPEZ MATEOS / ALTAMIRA, TAMAULIPAS`
+- CLAVE DE ELECTOR : `RZAHMR54101728M000` (partiellement lisible ; la partie basse du champ est masquée par un cachet/flou)
+- CURP : `RUAM541017MAZS...` (fin [illisible])
+- ESTADO : `28`  |  MUNICIPIO : `005`  |  SECCION : `[illisible]`  |  LOCALIDAD : `0001`
+- EMISION : `2016`  |  VIGENCIA : `2026` (partiellement lisible)
+- Grande écriture manuscrite sur la bande magnétique : `21295186`
+- Bande MRZ (en bas) : `IDMEX1439388020&lt;00135039278755 / 5410178M2612317MEX&lt;04&lt;&lt;05095&lt;7 / RUIZ&lt;AHUMADA&lt;MARGARITA&lt;&lt;&lt;&lt;`
+- Photographie (portrait) — contenu [illisible]
+
+(La photographie et le cachet en bas à droite ne sont pas lisibles — [illisible].)
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...`
+- `...JUSTICIA...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- AGENCIA : `FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS`
+- OFICIO : `FGJ/FEIDDFP/UOERI/TAM/01975/2023.`
+- N.U.I.C : `28/38/073/00067/2023.`
+
+`Ciudad Madero, Tamaulipas, a 27 de junio del 2023.`
+
+</p><p> </p><p><b>p. 55–55</b> &gt; Por este conducto y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023 iniciada con motivo de la denuncia presentada por la C. CRISTINA ELIZABETH MANCHA RÚIZ por la no localización de su hijo el C. AXEL MAURICIO MARTINEZ MANCHA quien se encuentra en calidad de persona desaparecida desde el día 27 DE DICIEMBRE DEL 2022, es por lo que se le solicita que en caso de no existir inconveniente jurídico alguno, se gestione ante quien corresponda, se le proporcione apoyo integral (viáticos de alimentos y traslado) a la C. CRISTINA ELIZABETH MANCHA RUIZ a fin de que este en posibilidad de acudir a las oficinas de la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas ubicadas en BLVD. FIDEL VELAZQUEZ #1875 COL. DOCTORES C.P. 87024, CIUDAD VICTORIA, TAMAULIPAS los días 03 y 04 de Julio del presente año, a fin de verificar físicamente los álbumes y/o registros de cadáveres y/o restos de personas no identificadas.
+
+</p><p> </p><p><b>p. 29–33</b> Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GE...`
+- `...JUSTICIA DE...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMARRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+(Page principalement blanche ; cachet violet partiellement visible (tronqué à droite) : `...SCALÍA GEN...` / `...JUSTICIA DEL...` / `...DE TAMAUL...` [illisible].)
+
+Pied de page (partiellement visible) :
+- `PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150`
+- `FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS` (ligne suivante coupée)
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- Oficio : `FGJ/FEIDDFP/UOERI/TAM/001991/2023.`
+- N.U.C. : `28/38/073/00067/2023.`
+- `Ciudad Madero, Tamaulipas, 29 de junio del 2023.`
+
+&gt; MTRO. ALEXANDRO ULISES CALDERON CADENGO.
+&gt; DIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN
+&gt; DE COMANDO, CONTROL, COMUNICACIONES
+&gt; COMPUTO E INTELIGENCIA CSI TAMPICO.
+&gt; PRESENTE:
+
+&gt; Por este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las videograbaciones del sistema de vigilancia de C5i, de las cámaras cercanas al lugar ubicado en calle General Cesar López de Lara 107-C, Zona Centro de Tampico, Tamaulipas, como referencia Hotel Montecarlo Tampico, videograbaciones de fecha 27, 28 y 29 de diciembre del año 2022, en un horario comprendido de 24 horas.
+
+&gt; Esto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda &quot;Fossy&quot;, un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda &quot;rock&quot; y en la mano izquierda en los nudillos la leyenda &quot;surf&quot;, tiene un tatuaje de &quot;merlina&quot; de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda &quot;Altamira&quot;, se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancha.
+
+</p><p> </p><p><b>p. 63–63</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- NUC : `28/38/073/00067/2023.`
+- OFICIO NUMERO : `FGJET/FEIDDFP/7549/2023.`
+- ASUNTO : `EL QUE SE INDICA.`
+
+`En Cd. Madero, Tamps., a 30 de Junio del 2023.`
+
+&gt; LIC. VICTOR LUIS AGUILAR MORALES.
+&gt; DIRECTOR GENERAL DE TECNOLOGIA, INFORMACION
+&gt; Y TELECOMUNICACIONES DE LA FISCALIA
+&gt; GENERAL DE JUSTICIA DEL ESTADO
+&gt; CIUDAD VICTORIA, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; Por medio del presente y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023, solicito a usted tenga a bien realizar la difusión del boletín de búsqueda del C. AXEL MAURICO MARTINEZ MANCHA en la página web oficial de la FISCALIA GENERAL DE JUSTICIA DEL ESTADO, toda vez que el mismo se encuentra en calidad de persona no localizada desde el día 27 DE DICIEMBRE DEL 2022, lo anterior para facilitar su búsqueda y localización. Se adjunta el archivo pdf del boletín de búsqueda de la persona no localizada, y consentimiento informado firmado por la denunciante para difusión de boletín.
+
+&gt; Lo anterior con fundamento en lo dispuesto por los artículos 21 de la constitución general de la república en concordancia con lo que a su vez disponen los diversos 124 y 125 de la Constitución Política Vigente en esta Entidad Federativa, en relación con los numerales 127, 128, 129, 131, 212, 213, del Código Nacional De Procedimientos Penales, 70 de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición cometida por particulares y del Sistema Nacional de Búsqueda, 22, 28 y 37 de la Ley Orgánica de la Fiscalía General de Justicia del Estado de Tamaulipas.
+
+`Atentamente.` (signature + cachet)
+
+`LIC. HOANA PATRICIA GARCIA MARIÑO.`
+`AGENTE DEL MINISTERIO PUBLICO ADSCRITA A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS, CON SEDE EN CIUDAD MADERO, TAMAULIPAS.`
+
+`C.C.P. Lic. Elizabeth Almanza Avalos. Fiscal Especializada en la Investigación de los delitos de Desaparición Forzada de Personas.`
+
+`Francisco Sarabia #1309 entre Republica de Cuba y Sonora, Col. 1º de Mayo, Cd. Madero, Tamps.`
+`Teléfono: (833) 227 73 45.`
+`Correo Electrónico: agpnl2tampico@fgjtam.gob.mx`
+
+---
+
+
+
+
+</p><p> </p></details><details><summary>ES02 / semantic_rewrite / ¿Qué estatura y peso indica el boletín de búsqueda de Axel?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: true,
+    &quot;anchor_recall5&quot;: 1.0,
+    &quot;coverage5&quot;: true,
+    &quot;mrr5&quot;: 1.0,
+    &quot;anchor_recall30&quot;: 1.0
+  },
+  &quot;seconds&quot;: 3.031,
+  &quot;reranking&quot;: null,
+  &quot;assessment&quot;: null
+}</pre><p><b>p. 19–19</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (le mot de tête est coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMAIFA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA. TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+</p><p> </p><p><b>p. 7–17</b> y como mi nieto no me contesto despues le llame a mi nieto y no me contesto, los dias posteriores le estuve llamando a mi nieto Axel a su celular solo sonaba pero no contesto, pasaron más días y le marque nuevamente y Su celular ya mandaba a buzón directo, como yo trabaje hace muchas años en el hotel Montecarlo reconoci la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL I...`
+- `...DE TAMAUL...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit, début de page) :
+
+&gt; fotografia que me habia mandado mi nieto Axel que eran Similar a los pasillos del hotel Montecarlo, por tal motivo yo acudía las instalaciones de dicho hotel el dia 1 de enero del año 2023, me atendio una Señorita quien no me propicio su nombre, yo le pregunte si se encontraba registro a nombre de Axel Mauricio Martinez Mancha y le dije las caracteristicas de mi nieto, la Señorita me comento que si estaba registrada una persona que cumplia con las caracteristicas que yo le habia dicho, pero que esa persona se habia registrado con el nombre de Carlos pero no me refirio la fecha cuando se registro, solo me dijo que esa persona habia llegado con una pareja femenina, bajita de pelo pintado como guiero de la cual no me propicio nombre alguno eso fue todo lo que me dijo la señorita que me atendio, despues yo le pregunte que debrían de tener camaras que si me permitía verlas, la Señorita me respondio que si tenían camaras pero que las grabaciones se borian a las tres dias, despues me irie del hotel Montecarlo, despues de esa fecha yo ya no pregunte mas por el paradero de mi nieto Axel ya que desconozco quienes sean los amigos de el y tambien pense que mi nieto se habia regresado a Mexico donde el vivia, quiero mencionar que se me puso a la vista una copia del perfil de facebook a nombre de &quot;Paola Leyva&quot; donde aparece una fotografia de una mujer la cual no conozco y jamas he visto y que quede Clairo en ningun momento la Señorita que me atendio en el hotel Montecarlo me dio el nombre de Paola Leyva como la mojael que acompanaba a mi nieto ademas en la fotografia del perfil de facebook se observa una mujer de estatoria alta y con el pelo largo y en color negro la cual no cumple con las caracteristicas de la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit) :
+
+&gt; mujer que acompanaba a mi nieto Axel, siendo esta descrita por la Señorita del hotel Montecarlo como una mujer bajita de pelo pintado en color guero. Quiero mencionar que esto es toda la información con la que cuento en relacion a la no localizacion de mi nieto Axel Mauricio Martínez Mancha y por favor no quiero Sei mai molestada en mi domicilio y en ningun lugar por este tema
+
+`Siendo todo lo que deseo manifestar.`
+
+(Page barrée d&#x27;une grande ligne diagonale ; cachet violet partiellement visible sur la gauche, [illisible])
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA G...`
+- `...JUSTICIA D...`
+- `...DE TAMU...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Observaciones**
+&gt; Se anexa copia del INE de la C. Margarita Ruiz Ahumada
+
+(Cachet rond `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS` partiellement visible au centre, [illisible])
+
+Signatures :
+- `Margarita Ruiz A.` (signature) / `Margarita Ruiz Ahumada` — `Nombre y firma del(a) entrevistado(a)`
+- `Ing. Emanuel Salgado Hernández` (signature) / `Agente Suboficial B` — `Nombre, grado y firma del(a) policía`
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche, avec quelques traces manuscrites très pâles/illisibles ([illisible]). Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL...`
+- `...DE TAMAUL...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+Copie d&#x27;une pièce d&#x27;identité : `INSTITUTO NACIONAL ELECTORAL — MEXICO — CREDENCIAL PARA VOTAR`
+
+- NOMBRE : `RUIZ AHUMADA MARGARITA`
+- DOMICILIO : `C EMILIANO ZAPATA 8100 / COL ADOLFO LOPEZ MATEOS / ALTAMIRA, TAMAULIPAS`
+- CLAVE DE ELECTOR : `RZAHMR54101728M000` (partiellement lisible ; la partie basse du champ est masquée par un cachet/flou)
+- CURP : `RUAM541017MAZS...` (fin [illisible])
+- ESTADO : `28`  |  MUNICIPIO : `005`  |  SECCION : `[illisible]`  |  LOCALIDAD : `0001`
+- EMISION : `2016`  |  VIGENCIA : `2026` (partiellement lisible)
+- Grande écriture manuscrite sur la bande magnétique : `21295186`
+- Bande MRZ (en bas) : `IDMEX1439388020&lt;00135039278755 / 5410178M2612317MEX&lt;04&lt;&lt;05095&lt;7 / RUIZ&lt;AHUMADA&lt;MARGARITA&lt;&lt;&lt;&lt;`
+- Photographie (portrait) — contenu [illisible]
+
+(La photographie et le cachet en bas à droite ne sont pas lisibles — [illisible].)
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...`
+- `...JUSTICIA...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- AGENCIA : `FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS`
+- OFICIO : `FGJ/FEIDDFP/UOERI/TAM/01975/2023.`
+- N.U.I.C : `28/38/073/00067/2023.`
+
+`Ciudad Madero, Tamaulipas, a 27 de junio del 2023.`
+
+</p><p> </p><p><b>p. 55–55</b> &gt; Por este conducto y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023 iniciada con motivo de la denuncia presentada por la C. CRISTINA ELIZABETH MANCHA RÚIZ por la no localización de su hijo el C. AXEL MAURICIO MARTINEZ MANCHA quien se encuentra en calidad de persona desaparecida desde el día 27 DE DICIEMBRE DEL 2022, es por lo que se le solicita que en caso de no existir inconveniente jurídico alguno, se gestione ante quien corresponda, se le proporcione apoyo integral (viáticos de alimentos y traslado) a la C. CRISTINA ELIZABETH MANCHA RUIZ a fin de que este en posibilidad de acudir a las oficinas de la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas ubicadas en BLVD. FIDEL VELAZQUEZ #1875 COL. DOCTORES C.P. 87024, CIUDAD VICTORIA, TAMAULIPAS los días 03 y 04 de Julio del presente año, a fin de verificar físicamente los álbumes y/o registros de cadáveres y/o restos de personas no identificadas.
+
+</p><p> </p><p><b>p. 29–33</b> Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GE...`
+- `...JUSTICIA DE...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMARRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+(Page principalement blanche ; cachet violet partiellement visible (tronqué à droite) : `...SCALÍA GEN...` / `...JUSTICIA DEL...` / `...DE TAMAUL...` [illisible].)
+
+Pied de page (partiellement visible) :
+- `PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150`
+- `FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS` (ligne suivante coupée)
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- Oficio : `FGJ/FEIDDFP/UOERI/TAM/001991/2023.`
+- N.U.C. : `28/38/073/00067/2023.`
+- `Ciudad Madero, Tamaulipas, 29 de junio del 2023.`
+
+&gt; MTRO. ALEXANDRO ULISES CALDERON CADENGO.
+&gt; DIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN
+&gt; DE COMANDO, CONTROL, COMUNICACIONES
+&gt; COMPUTO E INTELIGENCIA CSI TAMPICO.
+&gt; PRESENTE:
+
+&gt; Por este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las videograbaciones del sistema de vigilancia de C5i, de las cámaras cercanas al lugar ubicado en calle General Cesar López de Lara 107-C, Zona Centro de Tampico, Tamaulipas, como referencia Hotel Montecarlo Tampico, videograbaciones de fecha 27, 28 y 29 de diciembre del año 2022, en un horario comprendido de 24 horas.
+
+&gt; Esto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda &quot;Fossy&quot;, un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda &quot;rock&quot; y en la mano izquierda en los nudillos la leyenda &quot;surf&quot;, tiene un tatuaje de &quot;merlina&quot; de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda &quot;Altamira&quot;, se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancha.
+
+</p><p> </p><p><b>p. 63–63</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- NUC : `28/38/073/00067/2023.`
+- OFICIO NUMERO : `FGJET/FEIDDFP/7549/2023.`
+- ASUNTO : `EL QUE SE INDICA.`
+
+`En Cd. Madero, Tamps., a 30 de Junio del 2023.`
+
+&gt; LIC. VICTOR LUIS AGUILAR MORALES.
+&gt; DIRECTOR GENERAL DE TECNOLOGIA, INFORMACION
+&gt; Y TELECOMUNICACIONES DE LA FISCALIA
+&gt; GENERAL DE JUSTICIA DEL ESTADO
+&gt; CIUDAD VICTORIA, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; Por medio del presente y en relación a la CARPETA DE INVESTIGACIÓN NÚMERO 28/38/073/00067/2023, solicito a usted tenga a bien realizar la difusión del boletín de búsqueda del C. AXEL MAURICO MARTINEZ MANCHA en la página web oficial de la FISCALIA GENERAL DE JUSTICIA DEL ESTADO, toda vez que el mismo se encuentra en calidad de persona no localizada desde el día 27 DE DICIEMBRE DEL 2022, lo anterior para facilitar su búsqueda y localización. Se adjunta el archivo pdf del boletín de búsqueda de la persona no localizada, y consentimiento informado firmado por la denunciante para difusión de boletín.
+
+&gt; Lo anterior con fundamento en lo dispuesto por los artículos 21 de la constitución general de la república en concordancia con lo que a su vez disponen los diversos 124 y 125 de la Constitución Política Vigente en esta Entidad Federativa, en relación con los numerales 127, 128, 129, 131, 212, 213, del Código Nacional De Procedimientos Penales, 70 de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición cometida por particulares y del Sistema Nacional de Búsqueda, 22, 28 y 37 de la Ley Orgánica de la Fiscalía General de Justicia del Estado de Tamaulipas.
+
+`Atentamente.` (signature + cachet)
+
+`LIC. HOANA PATRICIA GARCIA MARIÑO.`
+`AGENTE DEL MINISTERIO PUBLICO ADSCRITA A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS, CON SEDE EN CIUDAD MADERO, TAMAULIPAS.`
+
+`C.C.P. Lic. Elizabeth Almanza Avalos. Fiscal Especializada en la Investigación de los delitos de Desaparición Forzada de Personas.`
+
+`Francisco Sarabia #1309 entre Republica de Cuba y Sonora, Col. 1º de Mayo, Cd. Madero, Tamps.`
+`Teléfono: (833) 227 73 45.`
+`Correo Electrónico: agpnl2tampico@fgjtam.gob.mx`
+
+---
+
+
+
+
+</p><p> </p></details><details><summary>ES02 / semantic_full / ¿Qué estatura y peso indica el boletín de búsqueda de Axel?</summary><pre>{
+  &quot;metrics&quot;: {
+    &quot;hit1&quot;: true,
+    &quot;anchor_recall5&quot;: 1.0,
+    &quot;coverage5&quot;: true,
+    &quot;mrr5&quot;: 1.0,
+    &quot;anchor_recall30&quot;: 1.0
+  },
+  &quot;seconds&quot;: 82.157,
+  &quot;reranking&quot;: {
+    &quot;status&quot;: &quot;applied&quot;,
+    &quot;candidate_count&quot;: 30,
+    &quot;calls&quot;: 1,
+    &quot;duration_seconds&quot;: 81.121,
+    &quot;warning&quot;: null,
+    &quot;cached&quot;: false
+  },
+  &quot;assessment&quot;: {
+    &quot;coverage&quot;: &quot;direct&quot;,
+    &quot;summary&quot;: [
+      {
+        &quot;text&quot;: &quot;Selon Qwen, les passages sélectionnés permettent de répondre directement à la question.&quot;,
+        &quot;passage_ids&quot;: [
+          &quot;273871de-d9fd-50fc-bbac-35c8118dd27a&quot;,
+          &quot;793c1b24-4c1c-56ff-9051-7dbd0c2cc474&quot;,
+          &quot;ef895f16-af3c-55a0-92d6-187b4949dcd0&quot;,
+          &quot;8a12dd11-6777-50f6-b0dc-a2479a408589&quot;
+        ]
+      },
+      {
+        &quot;text&quot;: &quot;Certains passages répondent explicitement, les autres ne couvrent qu’une partie de la demande.&quot;,
+        &quot;passage_ids&quot;: [
+          &quot;273871de-d9fd-50fc-bbac-35c8118dd27a&quot;,
+          &quot;793c1b24-4c1c-56ff-9051-7dbd0c2cc474&quot;,
+          &quot;ef895f16-af3c-55a0-92d6-187b4949dcd0&quot;,
+          &quot;8a12dd11-6777-50f6-b0dc-a2479a408589&quot;
+        ]
+      },
+      {
+        &quot;text&quot;: &quot;Les extraits suivants apportent seulement du contexte ou une proximité thématique.&quot;,
+        &quot;passage_ids&quot;: [
+          &quot;3f3c1833-ff77-5c51-8246-da8d6c2c1bdf&quot;
+        ]
+      }
+    ],
+    &quot;summary_mode&quot;: &quot;relevance_only&quot;
+  }
+}</pre><p><b>p. 19–19</b> En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (le mot de tête est coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMAIFA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA. TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+</p><p>direct Boletín de búsqueda con estatura y peso exactos.</p><p><b>p. 29–33</b> Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GE...`
+- `...JUSTICIA DE...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;AL TAMARRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+(Page principalement blanche ; cachet violet partiellement visible (tronqué à droite) : `...SCALÍA GEN...` / `...JUSTICIA DEL...` / `...DE TAMAUL...` [illisible].)
+
+Pied de page (partiellement visible) :
+- `PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150`
+- `FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS` (ligne suivante coupée)
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- Oficio : `FGJ/FEIDDFP/UOERI/TAM/001991/2023.`
+- N.U.C. : `28/38/073/00067/2023.`
+- `Ciudad Madero, Tamaulipas, 29 de junio del 2023.`
+
+&gt; MTRO. ALEXANDRO ULISES CALDERON CADENGO.
+&gt; DIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN
+&gt; DE COMANDO, CONTROL, COMUNICACIONES
+&gt; COMPUTO E INTELIGENCIA CSI TAMPICO.
+&gt; PRESENTE:
+
+&gt; Por este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las videograbaciones del sistema de vigilancia de C5i, de las cámaras cercanas al lugar ubicado en calle General Cesar López de Lara 107-C, Zona Centro de Tampico, Tamaulipas, como referencia Hotel Montecarlo Tampico, videograbaciones de fecha 27, 28 y 29 de diciembre del año 2022, en un horario comprendido de 24 horas.
+
+&gt; Esto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda &quot;Fossy&quot;, un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda &quot;rock&quot; y en la mano izquierda en los nudillos la leyenda &quot;surf&quot;, tiene un tatuaje de &quot;merlina&quot; de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda &quot;Altamira&quot;, se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancha.
+
+</p><p>direct Boletín de búsqueda con estatura y peso exactos.</p><p><b>p. 33–43</b> &gt; Lo anterior sobre los hechos que se investigan en relación a la carpeta de investigación N.U.C. 28/38/073/00067/2023, en virtud de que existe orden de investigación, girada por la Agente del Ministerio Público Adscrita a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas con sede en ciudad Madero, Tamaulipas, la Lic. Hoana Patricia García Mariño.
+
+&gt; Lo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público está obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.
+
+`ATENTAMENTE:` (signature)
+
+`Ing. Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+
+`CALLE FRANCISCO SARABIA, 1309, COLONIA 1º DE MAYO, C.P. 89450, CIUDAD MADERO, TAMAULIPAS.`
+
+(Cachet « RECIBIDO 29/06/2023 » + cachet « ALAMATAMERGENCIA » — partiellement [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA C...`
+- `...JUSTICIA L...`
+- `...DE TAMA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+**BOLETÍN DE BÚSQUEDA / IAYUDANOS A ENCONTRARLOS!**
+
+**AXEL MAURICIO MARTINEZ MANCHA**
+
+(Photographie du suspect — contenu [illisible])
+
+- SEXO : `MASCULINO`
+- EDAD AL DESAPARECER : `28 AÑOS`
+- ESTATURA : `190 CM.`
+- PESO : `90 KG.`
+- LUGAR DE EXTRAVÍO : `ALTAMIRA, TAMAULIPAS`
+- FECHA DE AUSENCIA : `27/12/2022`
+- FECHA DE NACIMIENTO : `23/12/1994` (mot de tête coupé à gauche : « CHA DE. / NACIMIENTO: »)
+- COMPLEXIÓN : `REGULAR`
+- CARA : `OVALADA`
+- BELLO : `ABUNDANTE CASTAÑO OSCURO LACIO`
+- OJOS : `CAFÉ CLARO REDONDOS REGULARES`
+- BOCA : `PEQUEÑA SIMÉTRICAS`
+- MENTÓN : `OVAL VERTICAL`
+- SEÑAS PARTICULARES : `UN TATUAJE EN LA FRENTE DE LADO DERECHO, CON LA PALABRA&#x27;FOSSY&#x27;, UN TATUAJE CON FORMA DE DIAMANTE EN LA FRENTE DE LADO DERECHO, UN TATUAJE CON LA FIGURA DE UNA ESPADA EN LA MEJILLA DE LADO DERECHO, UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO, UN TATUAJE CON LA IMAGEN DE UNA TORTA DE LA BARDA EN LA PANTORRILLA DERECHA, UN TATUAJE EN EL PECHO CON LA PALABRA&#x27;ALTAMIRA&#x27;, UN TATUAJE CON LA FIGURA DE UNA CALAVERA Y EL NÚMERO 833 EN LA GARGANTA, TATUAJE CON LA FIGURA DE UN MAPACHE EN LA PIERNA IZQUIERDA, UN TATUAJE EN LOS NUDILLOS DE LA MANO DERECHA CON LA PALABRA&#x27;ROCK&#x27;, UN TATUAJE EN LOS NUDILLOS DE LA MANO IZQUIERDA CON LA PALABRA&#x27;SURF&#x27;, UN TATUAJE EN FIGURA DE DEMONIO CON ALAS EN LA ESPALDA, TIENE UNA EXPANSIÓN EN EL LÓBULO LADO DERECHO`
+- VESTIMENTA Y CALZADO : `SIN DATO`
+- TEZ : `BLANCO`
+- FRENTE : `GRANDE INTERMEDIA GRANDE`
+- CEJAS : `HORIZONTAL SEPARADAS RECTILINEAS DELGADAS`
+- NARIZ : `MEDIANA RECTO`
+- LABIOS : `DELGADOS`
+- PÓMULOS : `ALTOS`
+- BARBA : `[illisible]`
+- BIGOTE : `[illisible]`
+- RESUMEN DE HECHOS : `EL DÍA 27/12/2022, AXEL MAURICIO MARTINEZ MANCHA FUE VISTO(A) POR ULTIMA VEZ EN EL MUNICIPIO DE ALTAMIRA, TAMAULIPAS, SIN QUE HASTA EL MOMENTO SE TENGA NOTICIA DE SU PARADERO, POR LO QUE SE CONSIDERA QUE PUEDE SER VICTIMA DE UN DELITO.`
+
+**PARA MAYORES INFORMES, COMUNICARSE A LOS TELÉFONOS 911 / 8343186150**
+
+**FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS**
+`Bivd. Fidel Velázquez # 1875, Col. Doctores C.P. 87024, Ciudad Victoria, Tamaulipas, México`
+
+(QR code — contenu [illisible])
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA G...`
+- `...JUSTICIA D...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`129`).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`130`). Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues et des poteaux électriques avec des affiches. Contenu des photos [illisible]. Une petite inscription en haut à droite (`131`).
+
+---
+
+
+
+
+Page composée de 6 photographies en noir et blanc (2 rangées × 3 colonnes) montrant des rues, des poteaux électriques avec des affiches et des intérieurs. Contenu des photos [illisible]. Cachet violet partiellement visible à droite ([illisible]).
+
+---
+
+
+
+
+Page composée de 3 photographies en noir et blanc (1 photo en haut, 2 photo au milieu, 1 photo en bas) montrant un restaurant (enseigne partiellement lisible « Restaurant … ») et des intérieurs. Contenu des photos [illisible]. Une petite inscription en haut à droite (`132`). </p><p>direct Boletín de búsqueda con estatura y peso exactos.</p><p><b>p. 25–29</b> Emanuel Salvador Hernández.`
+`Agente Suboficial &quot;B&quot;`
+`Adscrito a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas.`
+`Correo: emanuel.salvadorh@fgjtam.gob.mx`
+
+`CALLE FRANCISCO SARABIA 1309, ENTRE CALLE REPUBLICA DE CUBA Y SONORA, COLONIA PRIMERO DE MAYO, CIUDAD MADERO, TAMAULIPAS.`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...`
+- `...JUSTICIA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- AGENCIA : `FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS`
+- OFICIO : `FGJ/FEIDDFP/UOERI/TAM/01984/2023.`
+- N.U.C. : `28/38/073/00067/2023.`
+
+`Ciudad Madero, Tamaulipas, a 28 de junio del 2023.`
+
+&gt; A QUIEN CORRESPONDA, REPRESENTANTE LEGAL, GERENTE GENERAL Y/O ENCARGADO DEL HOTEL MAEVA MIRANAR.
+&gt; BOULEVARD COSTERO SIN NÚMERO,
+&gt; CIUDAD MADERO, TAMAULIPAS.
+&gt; PRESENTE:
+
+(Cachet manuscrit « Recibi Oficio » + signature + date « 08/06/23 » + note — partiellement [illisible])
+
+&gt; POR ESTE CONDUCTO, DANDO CUMPLIMIENTO A LA ORDEN DE INVESTIGACIÓN CON OFICIO NÚMERO: 437/2023, DE FECHA 26 DE JUNIO DEL 2023, DERIVADO DE LA CARPETA DE INVESTIGACIÓN SEÑALADA AL RUBRO, EMITIDO POR LA C. LIC. HOANA PATRICIA GARCÍA MARIÑO, AGENTE DEL MINISTERIO PÚBLICO, ADSCRITO A LA FISCALÍA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS, CON SEDE EN CIUDAD MADERO, TAMAULIPAS, EN RELACIÓN CON LOS HECHOS DELICTUOSOS QUE ESTA FISCALÍA ESPECIALIZADA TUVO CONOCIMIENTO mediante denuncia por hechos de (PERSONA NO LOCALIZADA), le solicito de no tener inconveniente legal alguno proporcione los siguientes datos: SI SE ENCUENTRA TRABAJANDO O LABORO EN DICHO HOTEL LA PERSONA PAOLA MAGDALENA LEYVA PÉREZ, EN CASO POSITIVO proporcione el domicilio particular completo, algún número de teléfono donde pueda ser contactada, así mismo el expediente laboral y todas informacion con la que cuente en sus bases de datos de las persona antes mencionada.
+
+&gt; EN CASO DE CONTAR CON DICHA INFORMACIÓN DEBERÁ REMITIR EN ATENCIÓN AL SUSCRITO AGENTE SUBOFICIAL &quot;B&quot; ADSCRITO A LA FISCALIA ESPECIALIZADA EN LA INVESTIGACIÓN DE LOS DELITOS DE DESAPARICIÓN FORZADA DE PERSONAS, CON SEDE EN CIUDAD MADERO, TAMAULIPAS, UBICADA EN CALLE FRANCISCO SARABIA #1309 ENTRE REPUBLICA DE CUBA Y SONORA DE LA COLONIA PRIMERO DE MAYO EN CIUDAD MADERO, TAMAULIPAS. LO ANTERIOR CON LA FINALIDAD DE LA INTEGRACIÓN DE LA DEBIDA CARPETA DE INVESTIGACIÓN SEÑALADA AL RUBRO.
+
+&gt; LO ANTERIOR CON FUNDAMENTO EN LO ESTABLECIDO POR EL ARTÍCULO 21 DE LA CONSTITUCIÓN POLÍTICA DE LOS ESTADOS UNIDOS MEXICANOS, ARTÍCULOS 1, 2, 51, 132, 213, 214, 215 OBLIGACIÓN DE SUMINISTRAR INFORMACIÓN; TODA PERSONA O SERVIDOR PÚBLICO ESTÁ OBLIGADO A PROPORCIONAR OPORTUNAMENTE LA INFORMACIÓN QUE REQUIERAN EL MINISTERIO PÚBLICO Y LA POLICÍA EN EL EJERCICIO DE SUS FUNCIONES DE INVESTIGACIÓN DE UN HECHO DELICTIVO CONCRETO…Y 217 DEL CÓDIGO NACIONAL DE PROCEDIMIENTOS PENALES, ARTÍCULO 103 DEL CÓDIGO DE PROCEDIMIENTOS PENALES DEL ESTADO DE TAMAULIPAS, ARTÍCULOS 1, 2, 68, 69 Y 70 DE LA LEY GENERAL EN MATERIA DE DESAPARICIÓN FORZADA DE PERSONAS, DESAPARICIÓN COMETIDA POR PARTICULARES Y DEL SISTEMA NACIONAL DE BÚSQUEDA DE PERSONAS, ARTÍCULOS 1, 2 Y 41 DE LA LEY ORGÁNICA DE LA FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS, ARTÍCULOS 40, 41, 75, 76 Y 77 DE LA LEY GENERAL DE SISTEMA NACIONAL DE SEGURIDAD PUBLICA.
+
+Pied de page :
+- `NOMBRE DEL AGENTE :` `ING. EMANUEL SALVADOR HERNÁNDEZ.` (signature + cachet)
+- `F.E.I.D.D.F.P.`
+- `50463`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GE...`
+- `...JUSTICIA DE...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- Oficio : `FGJ/FEIDDFP/UOERI/TAM/001989/2023.`
+- N.U.C. : `28/38/073/00067/2023.`
+- `Ciudad Madero, Tamaulipas, 29 de junio del 2023.`
+
+&gt; MTRO. ALEXANDRO ULISES CALDERON CADENGO.
+&gt; DIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN
+&gt; DE COMANDO, CONTROL, COMUNICACIONES
+&gt; COMPUTO E INTELIGENCIA (C5-I)
+&gt; TAMPICO, TAMAULIPAS.
+&gt; PRESENTE:
+
+&gt; Por este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las videograbaciones del sistema de vigilancia de C5i, de las cámaras cercanas al lugar ubicado en Calle Guadalupe victoria número 600, en la Colonia Adolfo López Mateos en Altamira, Tamaulipas, videograbaciones de fecha 27 de diciembre del año 2022, en un horario comprendido de 24 horas.
+
+&gt; Esto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda &quot;Fossy&quot;, un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda &quot;rock&quot; y en la mano izquierda en los nudillos la leyenda &quot;surf&quot;, tiene un tatuaje de &quot;merlina&quot; de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda &quot;Altamira&quot;, se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancha.
+
+&gt; Lo anterior sobre los hechos que se investigan en relación a la carpeta de investigación N.U.C.: 28/38/073/00067/2023, en virtud de que existe orden de investigación girada por la Agente del Ministerio Público Adscrita a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas con sede en ciudad Madero, Tamaulipas, la Lic. </p><p>partial Menciona estatura aproximada en oficio de investigación.</p><p><b>p. 7–17</b> y como mi nieto no me contesto despues le llame a mi nieto y no me contesto, los dias posteriores le estuve llamando a mi nieto Axel a su celular solo sonaba pero no contesto, pasaron más días y le marque nuevamente y Su celular ya mandaba a buzón directo, como yo trabaje hace muchas años en el hotel Montecarlo reconoci la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL I...`
+- `...DE TAMAUL...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit, début de page) :
+
+&gt; fotografia que me habia mandado mi nieto Axel que eran Similar a los pasillos del hotel Montecarlo, por tal motivo yo acudía las instalaciones de dicho hotel el dia 1 de enero del año 2023, me atendio una Señorita quien no me propicio su nombre, yo le pregunte si se encontraba registro a nombre de Axel Mauricio Martinez Mancha y le dije las caracteristicas de mi nieto, la Señorita me comento que si estaba registrada una persona que cumplia con las caracteristicas que yo le habia dicho, pero que esa persona se habia registrado con el nombre de Carlos pero no me refirio la fecha cuando se registro, solo me dijo que esa persona habia llegado con una pareja femenina, bajita de pelo pintado como guiero de la cual no me propicio nombre alguno eso fue todo lo que me dijo la señorita que me atendio, despues yo le pregunte que debrían de tener camaras que si me permitía verlas, la Señorita me respondio que si tenían camaras pero que las grabaciones se borian a las tres dias, despues me irie del hotel Montecarlo, despues de esa fecha yo ya no pregunte mas por el paradero de mi nieto Axel ya que desconozco quienes sean los amigos de el y tambien pense que mi nieto se habia regresado a Mexico donde el vivia, quiero mencionar que se me puso a la vista una copia del perfil de facebook a nombre de &quot;Paola Leyva&quot; donde aparece una fotografia de una mujer la cual no conozco y jamas he visto y que quede Clairo en ningun momento la Señorita que me atendio en el hotel Montecarlo me dio el nombre de Paola Leyva como la mojael que acompanaba a mi nieto ademas en la fotografia del perfil de facebook se observa una mujer de estatoria alta y con el pelo largo y en color negro la cual no cumple con las caracteristicas de la
+
+(fin de page [illisible] — texte coupé en bas de page)
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+(suite du texte manuscrit) :
+
+&gt; mujer que acompanaba a mi nieto Axel, siendo esta descrita por la Señorita del hotel Montecarlo como una mujer bajita de pelo pintado en color guero. Quiero mencionar que esto es toda la información con la que cuento en relacion a la no localizacion de mi nieto Axel Mauricio Martínez Mancha y por favor no quiero Sei mai molestada en mi domicilio y en ningun lugar por este tema
+
+`Siendo todo lo que deseo manifestar.`
+
+(Page barrée d&#x27;une grande ligne diagonale ; cachet violet partiellement visible sur la gauche, [illisible])
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA G...`
+- `...JUSTICIA D...`
+- `...DE TAMU...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+No. de identificación : `Nuc: 28138/073/000067/2023`
+
+**Observaciones**
+&gt; Se anexa copia del INE de la C. Margarita Ruiz Ahumada
+
+(Cachet rond `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS` partiellement visible au centre, [illisible])
+
+Signatures :
+- `Margarita Ruiz A.` (signature) / `Margarita Ruiz Ahumada` — `Nombre y firma del(a) entrevistado(a)`
+- `Ing. Emanuel Salgado Hernández` (signature) / `Agente Suboficial B` — `Nombre, grado y firma del(a) policía`
+
+Pied de page : `Acta de entrevista`   `Página ___ de ___`
+
+---
+
+
+
+
+Page quasi blanche, avec quelques traces manuscrites très pâles/illisibles ([illisible]). Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA GENE...`
+- `...JUSTICIA DEL...`
+- `...DE TAMAUL...` (reste [illisible])
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+Copie d&#x27;une pièce d&#x27;identité : `INSTITUTO NACIONAL ELECTORAL — MEXICO — CREDENCIAL PARA VOTAR`
+
+- NOMBRE : `RUIZ AHUMADA MARGARITA`
+- DOMICILIO : `C EMILIANO ZAPATA 8100 / COL ADOLFO LOPEZ MATEOS / ALTAMIRA, TAMAULIPAS`
+- CLAVE DE ELECTOR : `RZAHMR54101728M000` (partiellement lisible ; la partie basse du champ est masquée par un cachet/flou)
+- CURP : `RUAM541017MAZS...` (fin [illisible])
+- ESTADO : `28`  |  MUNICIPIO : `005`  |  SECCION : `[illisible]`  |  LOCALIDAD : `0001`
+- EMISION : `2016`  |  VIGENCIA : `2026` (partiellement lisible)
+- Grande écriture manuscrite sur la bande magnétique : `21295186`
+- Bande MRZ (en bas) : `IDMEX1439388020&lt;00135039278755 / 5410178M2612317MEX&lt;04&lt;&lt;05095&lt;7 / RUIZ&lt;AHUMADA&lt;MARGARITA&lt;&lt;&lt;&lt;`
+- Photographie (portrait) — contenu [illisible]
+
+(La photographie et le cachet en bas à droite ne sont pas lisibles — [illisible].)
+
+---
+
+
+
+
+Page quasi blanche. Cachet violet partiellement visible (tronqué à droite) :
+- `...SCALÍA...`
+- `...JUSTICIA...`
+- `...DE TAMA...` (reste [illisible])
+
+
+---
+
+
+
+
+En-tête : logo `FGJ` — `FISCALÍA GENERAL DE JUSTICIA DEL ESTADO DE TAMAULIPAS`
+
+- AGENCIA : `FISCALIA ESPECIALIZADA EN LA INVESTIGACION DE LOS DELITOS DE DESAPARICION FORZADA DE PERSONAS`
+- OFICIO : `FGJ/FEIDDFP/UOERI/TAM/01975/2023.`
+- N.U.I.C : `28/38/073/00067/2023.`
+
+`Ciudad Madero, Tamaulipas, a 27 de junio del 2023.`
+
+</p><p>context Entrevista de familiar sobre desaparición de Axel.</p></details></html>

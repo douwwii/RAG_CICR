@@ -21,7 +21,7 @@ import { SourceViewer } from "./components/SourceViewer";
 import { SearchAssessment } from "./components/SearchAssessment";
 import { ManageDialog } from "./components/ManageDialog";
 import type { ManagementAction } from "./components/ManageDialog";
-import type { Dossier, Hit, SearchResponse, SearchMode, Selection } from "./types";
+import type { Dossier, Hit, SearchResponse, Selection } from "./types";
 export default function App() {
   const { t } = useLanguage();
   const ocrWorkspace = "__ocr_workspace__";
@@ -33,7 +33,6 @@ export default function App() {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
-  const [searchMode, setSearchMode] = useState<SearchMode>("semantic");
   const [searchDocuments, setSearchDocuments] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState("");
   const [analysis, setAnalysis] = useState<SearchResponse | null>(null);
@@ -107,7 +106,7 @@ export default function App() {
     setError("");
     setSubmitted(question.trim());
     try {
-      const result = await api.search(dossier, question.trim(), request.signal, searchMode, searchDocuments.length ? searchDocuments : null);
+      const result = await api.search(dossier, question.trim(), request.signal, searchDocuments.length ? searchDocuments : null);
       if (!request.signal.aborted) setAnalysis(result);
     } catch (e) {
       if (!request.signal.aborted) setError((e as Error).message);
@@ -276,7 +275,7 @@ export default function App() {
                           >
                             {t("Déplacer")}
                           </button>
-                          {doc.has_pdf &&
+                          {doc.job &&
                             ["error", "not_indexed"].includes(doc.status) && (
                               <button
                                 onClick={() => {
@@ -399,15 +398,6 @@ export default function App() {
               disabled={!active || active.archived}
             />
             <div className="search-options">
-              <label htmlFor="search-mode">{t("Mode de recherche")}</label>
-              <select id="search-mode" value={searchMode}
-                disabled={searching || !active || active.archived}
-                onChange={(e) => setSearchMode(e.target.value as SearchMode)}>
-                <option value="semantic">{t("Sémantique")}</option>
-                <option value="hybrid">{t("Hybride")}</option>
-                <option value="exact">{t("Exacte")}</option>
-              </select>
-              <p className="muted">{t("Hybride : sens et mots précis. Exacte : suite de mots, sans distinction de casse ni d’accents.")}</p>
               <details>
                 <summary>{t("Limiter aux documents sélectionnés")} ({searchDocuments.length})</summary>
                 <p className="muted">{t("Sans sélection, tout le dossier est recherché.")}</p>
@@ -530,7 +520,7 @@ export default function App() {
                   <details>
                     <summary>{t("Détails de la recherche")}</summary>
                     <p>
-                      {hit.score_kind === "rrf" ? t("Score hybride") : hit.score_kind === "lexical" ? t("Score lexical") : t("Similarité")} : {hit.score.toFixed(3)}
+                      {t("Similarité")} : {hit.score.toFixed(3)}
                     </p>
                     <p dir="auto">{hit.relevance_reason}</p>
                   </details>

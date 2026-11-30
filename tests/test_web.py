@@ -76,6 +76,86 @@ class WebTests(unittest.TestCase):
             time.sleep(.02)
         self.fail('Import non terminé dans le délai de test.')
 
+    def test_search_rejects_removed_modes(self):
+        for mode in ('exact', 'hybrid', 'other'):
+            response = self.client.post('/api/dossiers/A/search', json=dict(question='Lina', mode=mode))
+            self.assertEqual(response.status_code, 422)
+            with self.assertRaises(ValueError):
+                self.service.retrieve_candidates('A', 'Lina', mode=mode)
+
+    def test_text_import_search_source_retry_move_and_delete(self):
+        text = '# Témoignage\r\n\r\nLina a été vue près du hangar. هو نص أصلي.\n'
+        for extension in ('txt', 'md', 'csv', 'json', 'py', 'custom', ''):
+            with self.subTest(extension=extension):
+                name = 'rapport' + ('.' + extension if extension else '')
+                content = (text + extension).encode('utf-8')
+                response = self.client.post('/api/dossiers/A/imports', files={'file': (name, content)})
+                self.assertEqual(response.status_code, 202, response.text)
+                job = self.wait(response.json()['job'])
+                self.assertEqual(job['status'], 'done', job)
+                self.assertEqual(job['page_count'], 0)
+                doc = job['document_id']
+                url = f'/api/dossiers/A/documents/{doc}'
+                source = self.client.get(url + '/source').json()
+                self.assertEqual(source, dict(kind='text', name=name, text=text + extension))
+                artifact = self.service.artifact('A', doc)
+                self.assertEqual(artifact['pages'], [])
+                for mode in ('semantic',):
+                    hits = self.service.retrieve_candidates('A', 'Lina', mode=mode, document_ids=[doc])
+                    self.assertTrue(hits)
+                    self.assertEqual(hits[0]['kind'], 'text')
+                    self.assertIsNone(hits[0]['page_start'])
+                    self.assertIn(hits[0]['text'], text + extension)
+                duplicate = self.client.post('/api/dossiers/A/imports', files={'file': (name, content)})
+                self.assertTrue(duplicate.json()['duplicate'])
+                self.service.jobs.update(job['job_id'], status='error')
+                retried = self.wait(self.client.post(url + '/retry').json()['job'])
+                self.assertEqual(retried['status'], 'done', retried)
+                self.assertEqual(self.client.post(url + '/move', json={'destination': 'B'}).status_code, 200)
+                self.assertEqual(self.client.get(url + '/source').status_code, 404)
+                url = f'/api/dossiers/B/documents/{doc}'
+                self.assertEqual(self.client.get(url + '/source').json(), source)
+                self.assertEqual(self.client.delete(url + '?confirmed=true').status_code, 200)
+                self.assertFalse((self.service.data_path / (doc + '.txt')).exists())
+
+    def test_text_upload_does_not_depend_on_qwen(self):
+        for text in ('# Note\nUn témoignage exact.', ('# Note\nUn témoignage exact.\n\n' * 3000)):
+            with self.subTest(length=len(text)):
+                with patch.object(self.service.llm, 'generate', side_effect=AssertionError('Qwen ne doit pas être appelé')):
+                    response = self.client.post('/api/dossiers/A/imports',
+                        files={'file': ('transcription.md', text.encode('utf-8'), 'text/markdown')})
+                    job = self.wait(response.json()['job'])
+                self.assertEqual(job['status'], 'done', job)
+                artifact = self.service.artifact('A', job['document_id'])
+                self.assertEqual(artifact['pipeline'], 'local_text_v1')
+                parents = artifact['segmentation']['document']['passages']
+                self.assertEqual(''.join(p['text'] for p in parents), text)
+                self.assertEqual(artifact['segmentation']['prompt_version'], 'local-paragraph-v1')
+                for passage in artifact['passages']:
+                    self.assertEqual(passage['text'], text[passage['start']:passage['end']])
+                hits = self.service.retrieve_candidates('A', 'témoignage', mode='semantic',
+                    document_ids=[job['document_id']])
+                self.assertTrue(hits)
+
+    def test_text_import_encodings_and_rejections(self):
+        from text_extraction import decode_text
+        text = 'Élodie — témoignage عربي\r\n'
+        for encoding in ('utf-8', 'utf-8-sig', 'utf-16', 'utf-32'):
+            with self.subTest(encoding=encoding):
+                content = text.encode(encoding)
+                self.assertEqual(decode_text(content), text)
+                response = self.client.post('/api/dossiers/A/imports', files={'file': ('note.md', content)})
+                job = self.wait(response.json()['job'])
+                self.assertEqual(job['status'], 'done', job)
+                source = self.client.get(f"/api/dossiers/A/documents/{job['document_id']}/source").json()
+                self.assertEqual(source['text'], text)
+        for content in (b'', b' \n', b'PK\x03\x04binary', b'abc\x00def', b'\xff', b'abc\x7f'):
+            with self.subTest(content=content):
+                response = self.client.post('/api/dossiers/A/imports', files={'file': ('note.txt', content)})
+                self.assertEqual(response.status_code, 415, response.text)
+        with self.assertRaises(ValueError):
+            decode_text(b'abcdef', max_characters=5)
+
     def test_move_person_references_and_rollback_do_not_leak_associations(self):
         from schemas import Person, DocumentMetadata
         job=self.wait(self.upload().json()['job'])
@@ -232,45 +312,31 @@ class WebTests(unittest.TestCase):
         self.assertNotEqual(other['document_id'], document_id)
         self.assertNotIn(str(self.root), json.dumps(self.client.get('/api/dossiers/A/documents').json()))
 
-    def test_exact_and_hybrid_use_original_terms_and_document_scope(self):
+    def test_semantic_search_preserves_document_scope_and_original_question(self):
         from test_reranking import proposal
         first = self.wait(self.upload(content=pdf_bytes('Elodie Martin reference AB-2026/0012.')).json()['job'])
         second = self.wait(self.upload(content=pdf_bytes('Un autre temoignage sur le hangar.')).json()['job'])
-        foreign = self.wait(self.upload('B', pdf_bytes('Elodie Martin reference AB-2026/0012.')).json()['job'])
+        foreign = self.wait(self.upload('B', pdf_bytes('Autre dossier.')).json()['job'])
         selected = first['document_id']
-        with patch('web.service.rewrite_question') as rewrite, patch.object(self.service, 'encoder') as encoder:
-            hits = self.service.retrieve_candidates('A', 'AB-2026/0012', mode='exact')
-            self.assertEqual({c['document_id'] for c in hits}, {selected})
-            rewrite.assert_not_called()
-            encoder.assert_not_called()
         with patch('web.service.rewrite_question', return_value='Le hangar') as rewrite:
-            hits = self.service.retrieve_candidates('A', 'AB-2026/0012', mode='hybrid', candidate_k=2)
-            self.assertIn(selected, {c['document_id'] for c in hits})
-            self.assertTrue(all(c['score_kind'] == 'rrf' for c in hits))
-        self.assertEqual(self.service.retrieve_candidates('A', 'AB-2026/0012', mode='exact',
-                                                         document_ids=[second['document_id']]), [])
-        self.assertEqual(self.service.retrieve_candidates('A', 'AB-2026/0012', mode='exact', document_ids=[]), [])
-        for mode in ('semantic', 'hybrid', 'exact'):
-            with self.subTest(mode=mode):
-                source = self.service.retrieve_candidates('A', 'hangar', mode=mode, document_ids=[second['document_id']])
-                self.assertEqual({c['document_id'] for c in source}, {second['document_id']})
-                bad = self.client.post('/api/dossiers/A/search', json=dict(question='AB-2026/0012',
-                                       mode=mode, document_ids=[foreign['document_id']]))
-                self.assertEqual(bad.status_code, 400)
-        # Qwen reçoit uniquement les candidats lexicaux vérifiés et la question originale.
+            hits = self.service.retrieve_candidates('A', 'AB-2026/0012', document_ids=[selected])
+        rewrite.assert_called_once()
+        self.assertEqual({c['document_id'] for c in hits}, {selected})
+        self.assertEqual(self.service.retrieve_candidates('A', 'Lina', document_ids=[]), [])
+        response = self.client.post('/api/dossiers/A/search', json=dict(question='Lina', document_ids=[foreign['document_id']]))
+        self.assertEqual(response.status_code, 400)
         def generate(system, text, schema):
             payload = json.loads(text)
             self.assertEqual(payload['question'], 'AB-2026/0012')
-            self.assertEqual(len(payload['candidates']), 1)
+            self.assertEqual({c['passage_id'] for c in payload['candidates']}, {c['passage_id'] for c in hits})
             return Generation(content=json.dumps(proposal(payload['candidates'])))
-        with patch.object(self.service.llm, 'generate', side_effect=generate):
-            response = self.client.post('/api/dossiers/A/search', json=dict(question='AB-2026/0012', mode='exact'))
+        with patch('web.service.rewrite_question', return_value='Le hangar'), patch.object(self.service.llm, 'generate', side_effect=generate):
+            response = self.client.post('/api/dossiers/A/search', json=dict(question='AB-2026/0012', document_ids=[selected]))
         self.assertEqual(response.status_code, 200, response.text)
-        self.assertEqual(response.json()['retrieval']['mode'], 'exact')
+        self.assertEqual(response.json()['retrieval']['mode'], 'semantic')
         self.assertEqual(response.json()['reranking']['status'], 'applied')
-        self.assertEqual(self.client.post('/api/dossiers/A/search', json=dict(question='a', mode='other')).status_code, 422)
 
-    def test_lexical_fields_preserve_person_context_and_scope(self):
+    def test_semantic_fields_preserve_person_context_and_scope(self):
         from test_vector_store import make_record
         from schemas import Person, DocumentMetadata
         record = make_record().model_copy(update={'dossier_id': 'C', 'value': 'Reference ZX-0012', 'embedding_text': 'Reference ZX-0012'})
@@ -284,31 +350,30 @@ class WebTests(unittest.TestCase):
                                    profile=self.encoder.profile,
                                    text_builder_version=self.service.index_config.text_builder_version)
         for question in ('ZX-0012', 'ELODIE MARTIN', record.document_id):
-            hits = self.service.retrieve_candidates('C', question, mode='exact')
+            hits = self.service.retrieve_candidates('C', question, mode='semantic')
             self.assertEqual(len(hits), 1)
             self.assertEqual(hits[0]['text'], record.value)
             self.assertEqual(hits[0]['passage_id'], str(record.id))
-        self.assertEqual(self.service.retrieve_candidates('B', 'ZX-0012', mode='exact'), [])
+        self.assertEqual(self.service.retrieve_candidates('B', 'ZX-0012', mode='semantic'), [])
         # Le filtre s'applique également au stockage dense avant sa limite.
-        hits = self.service.retrieve_candidates('C', 'Reference', mode='hybrid', document_ids=[record.document_id])
+        hits = self.service.retrieve_candidates('C', 'Reference', mode='semantic', document_ids=[record.document_id])
         self.assertEqual(len(hits), 1)
-        self.assertEqual(hits[0]['score_kind'], 'rrf')
 
-    def test_lexical_excludes_unpublished_and_checks_source_before_reranking(self):
+    def test_semantic_excludes_unpublished_and_checks_source_before_reranking(self):
         job = self.wait(self.upload(content=pdf_bytes('Reference AB-0012.')).json()['job'])
         path = self.service.artifact_path / (job['document_id'] + '.json')
         artifact = json.loads(path.read_text())
         artifact['text'] = 'Texte remplace.'
         path.write_text(json.dumps(artifact))
-        with patch.object(self.service.llm, 'generate') as generate:
+        with patch('web.service.rewrite_question', return_value='AB-0012'), patch.object(self.service.llm, 'generate') as generate:
             with self.assertRaisesRegex(ValueError, 'texte source'):
-                self.service.search_analysis('A', 'AB-0012', mode='exact')
+                self.service.search_analysis('A', 'AB-0012', mode='semantic')
             generate.assert_not_called()
         path.unlink()
-        self.assertEqual(self.service.retrieve_candidates('A', 'AB-0012', mode='exact'), [])
+        self.assertEqual(self.service.retrieve_candidates('A', 'AB-0012', mode='semantic'), [])
         self.service.jobs.update(job['job_id'], status='review')
         path.write_text(json.dumps(artifact))
-        self.assertEqual(self.service.retrieve_candidates('A', 'AB-0012', mode='exact'), [])
+        self.assertEqual(self.service.retrieve_candidates('A', 'AB-0012', mode='semantic'), [])
 
     def test_http_returns_qwen_ranking_and_assessment(self):
         from test_reranking import candidates, proposal

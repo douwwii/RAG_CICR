@@ -34,7 +34,7 @@ def client():
     return OllamaClient(OllamaConfig(
         base_url=os.environ.get('SPOC_OCR_URL', 'http://127.0.0.1:11435'),
         model_name=os.environ.get('SPOC_OCR_MODEL', 'inkling-2-mini:26b-a5b-nvfp4'),
-        timeout_seconds=600.0, num_predict=16384, think=False))
+        timeout_seconds=None, num_predict=16384, think=False))
 
 
 def transcribe(pdf, progress, *, transport=None, renderer=None):
@@ -76,7 +76,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
             else:
                 subprocess.run(['pdftoppm', '-f', str(number), '-l', str(number), '-r', '200',
                     '-scale-to', '2400', '-singlefile', '-png', str(pdf), str(target)],
-                    check=True, timeout=120, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 image = target.with_suffix('.png').read_bytes()
             response = llm._request('/api/chat', dict(model=llm.config.model_name,
                 stream=False, think=False, format=OCRPage.model_json_schema(),

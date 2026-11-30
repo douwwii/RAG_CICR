@@ -27,7 +27,6 @@ export interface SourceDocument {
   has_pdf: boolean;
   ocr?: boolean;
 }
-export type SearchMode = "semantic" | "hybrid" | "exact";
 export interface Hit {
   passage_id: string;
   document_id: string;
@@ -35,7 +34,6 @@ export interface Hit {
   title: string;
   text: string;
   score: number;
-  score_kind?: "lexical" | "rrf";
   relevance?: "direct" | "partial" | "context" | "unrelated";
   relevance_reason?: string;
   evidence_quote?: string;
@@ -58,7 +56,7 @@ export interface Source {
 }
 
 export interface SearchResponse {
-  retrieval: {mode: SearchMode; document_ids: string[] | null};
+  retrieval: {mode: "semantic"; document_ids: string[] | null};
   results: Hit[];
   assessment: {
     coverage: "direct" | "partial" | "context" | "none" | "contradictory";

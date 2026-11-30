@@ -1,0 +1,227 @@
+{
+  "status": "partial",
+  "completed_searches": 8,
+  "planned_searches": 250,
+  "variants": [
+    {
+      "cohort": "ES",
+      "variant": "exact_raw",
+      "n": 1,
+      "scored": 1,
+      "hit1": 0.0,
+      "anchor_recall5": 0.0,
+      "coverage5": 0.0,
+      "mrr5": 0.0,
+      "anchor_recall30": 0.0,
+      "median_seconds": 0.032,
+      "p95_seconds": 0.032,
+      "fallbacks": 0,
+      "cached": 0,
+      "median_uncached_seconds": 0.032
+    },
+    {
+      "cohort": "ES",
+      "variant": "hybrid_full",
+      "n": 1,
+      "scored": 1,
+      "hit1": 1.0,
+      "anchor_recall5": 1.0,
+      "coverage5": 1.0,
+      "mrr5": 1.0,
+      "anchor_recall30": 1.0,
+      "median_seconds": 128.106,
+      "p95_seconds": 128.106,
+      "fallbacks": 0,
+      "cached": 0,
+      "median_uncached_seconds": 128.106
+    },
+    {
+      "cohort": "ES",
+      "variant": "semantic_full",
+      "n": 2,
+      "scored": 2,
+      "hit1": 1.0,
+      "anchor_recall5": 1.0,
+      "coverage5": 1.0,
+      "mrr5": 1.0,
+      "anchor_recall30": 1.0,
+      "median_seconds": 111.351,
+      "p95_seconds": 140.545,
+      "fallbacks": 0,
+      "cached": 0,
+      "median_uncached_seconds": 111.351
+    },
+    {
+      "cohort": "ES",
+      "variant": "semantic_raw",
+      "n": 2,
+      "scored": 2,
+      "hit1": 1.0,
+      "anchor_recall5": 1.0,
+      "coverage5": 1.0,
+      "mrr5": 1.0,
+      "anchor_recall30": 1.0,
+      "median_seconds": 0.306,
+      "p95_seconds": 0.382,
+      "fallbacks": 0,
+      "cached": 0,
+      "median_uncached_seconds": 0.306
+    },
+    {
+      "cohort": "ES",
+      "variant": "semantic_rewrite",
+      "n": 2,
+      "scored": 2,
+      "hit1": 1.0,
+      "anchor_recall5": 1.0,
+      "coverage5": 1.0,
+      "mrr5": 1.0,
+      "anchor_recall30": 1.0,
+      "median_seconds": 3.0460000000000003,
+      "p95_seconds": 3.061,
+      "fallbacks": 0,
+      "cached": 0,
+      "median_uncached_seconds": 3.0460000000000003
+    }
+  ],
+  "ocr_diagnostic": {
+    "seconds": 145.84354685400467,
+    "done": true,
+    "done_reason": "length",
+    "eval_count": 16384,
+    "characters": 130347,
+    "schema_valid": false,
+    "error": "1 validation error for OCRPage\n  Invalid JSON: EOF while parsing a string at line 1 column 130351 [type=json_invalid, input_value='{\"transcription\":\"FGJ\\\\n...                       ', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid"
+  },
+  "ocr_comparison": {
+    "reference": "Codex, lecture visuelle ciblée imparfaite ; pas de CER/WER global légitime sur quatre zones.",
+    "rows": [
+      {
+        "page": 7,
+        "model": "Qwen",
+        "zone": "Début du récit, jusqu’à la première heure",
+        "critical_preserved": [
+          "Margarita Ruiz Ahumada",
+          "27 de diciembre",
+          "2022",
+          "10:00"
+        ],
+        "critical_missing": [],
+        "reference": "Yo Margarita Ruiz Ahumada es mi deseo manifestar que soy abuela del Ciudadano Axel Mauricio Martínez Mancha quien acudió a visitarme a mi domicilio el día 27 de diciembre del año 2022, eso fue a las 10:00 horas aproximadamente",
+        "full_output": "114\n114\nFGJ\nFISCALÍA GENERAL DE\nJUSTICIA DEL ESTADO\nDE TAMAULIPAS\n\nNo. de identificación: NUC:28/381073/00067/2023\n\nRelato de la entrevista\nYo Margarita Ruiz Ahumada es mi deseo manifestar que\nSoy abuela del Ciudadano Axel Mauricio Martínez Mancha\nquien acudio a visitarme a mi domicilio el día 27 de\ndiciembre del año 2022, eso fue a las 10:00 horas aprox.\nmadamante estaba almorzando y le invite de almorzar\ny estuvo platicando un rato, le pregunte que si se quedaria\na pasar el año nuevo en Altamira, el me respondio que\nalomejor si se quedaria, me voy a ir a Mexico yo te aviso,\nyo le dije que cuando se fuera me hablara para despedirme,\nel me contesto si abuela, despues se despido y se\nretiro de la casa, eso fue toda lo que me dijo mi\nnieto ese día y solo estuvo en mi casa como una hora\ny media aproximadamente, ese día fue que lo vi por ultima\nvez a mi nieto; El día 28 de diciembre del año 2022 a las\n10:53 horas aproximadamente recibi un mensaje de la aplicación\nde Whatsapp por parte de mi nieto Axel, solo era una\nfotografia de la cual ya no cuento con esa foto, en dicha\nfotografia se podia ver un pasillo, un elevado que estaba\nabierto y una luz reflejada, posteriormente yo le escribi y\neso que? y como mi nieto no me contesto le escribi donde\nestas? y nuevamente no me contesto despues le llame a mi\nnieto y no me contesto, los dias posteriores le estuve\nllamando a mi nieto Axel a su celular solo sonaba pero\nno contesto, pasaron más dias y le marque nuevamente\ny su celular ya mandaba a buzon directo, como yo trabajo\nhace muchos años en el hotel Montecarlo reconozco la\n\nActa de entrevista\nPágina de"
+      },
+      {
+        "page": 9,
+        "model": "Qwen",
+        "zone": "Réserve en bas de page sur le profil Facebook",
+        "critical_preserved": [
+          "en ningún momento",
+          "Paola Leyva",
+          "Montecarlo"
+        ],
+        "critical_missing": [],
+        "reference": "en ningún momento la Señorita que me atendió en el hotel Montecarlo me dio el nombre de Paola Leyva como la mujer que acompañaba a mi nieto",
+        "full_output": "FGJ\nFISCALÍA GENERAL DE\nJUSTICIA DEL ESTADO\nDE TAMPAULIPAS\n\n115 1/5\n\nNo. de identificación: NUC: 28/381073/00067/2023.\n\nfotografía que me había mandado mi nieto Axel que eran\nSimilar a los pasillos del hotel Montecarlo, por tal\nmotivo yo acudí a las instalaciones de dicho hotel el\ndía 1 de enero del año 2023, me atendió una señorita\nquien no me proporcionó su nombre, yo le pregunté si se\nencontraba registro a nombre de Axel Mauricio Martínez\nMancha y le dije las características de mi nieto, la\nSeñorita me comentó que sí estaba registrada una persona\nque cumplía con las características que yo le había dicho,\npero que esa persona se había registrado con el nombre\nde Carlos pero no me refirió la fecha cuando se registró, solo\nme dijo que esa persona había llegado con una pareja\nfemenina, bajita de pelo pintado como güero de la cual no\nme proporcionó nombre alguno eso fue todo lo que me dijo\nla señorita que me atendió, después yo le pregunté que\ndebían de tener cámaras que sí me permitía verlas, la\nSeñorita me respondió que sí tenían cámaras pero que las\nggrabaciones se borraban a las tres días, después me retiré\ndel hotel Montecarlo, después de esa fecha yo ya no\npregunté más por el paradero de mi nieto Axel ya que\ndesconozco quienes sean los amigos de él y también pensé\nque mi nieto se había regresado a México donde él vivía,\nquiero mencionar que se me puso a la vista una copia del\nperfil de facebook a nombre de \"Paola Leyva\" donde aparece\nuna fotografía de una mujer la cual no conozco y jamás he\nvisto y que quede claro en ningún momento la señorita\nque me atendió en el hotel Montecarlo me dio el nombre\nde Paola Leyva como la mujer que acompañaba a mi nieto\nademás en la fotografía del perfil de facebook se observa\nuna mujer de estatura alta y con el pelo largo y en color\nnegro la cual no cumple con las características de la\n\nActa de entrevista\nPágina de"
+      },
+      {
+        "page": 29,
+        "model": "Qwen",
+        "zone": "Premier paragraphe : périmètre de la demande vidéo",
+        "critical_preserved": [
+          "Guadalupe Victoria",
+          "600",
+          "27 de diciembre",
+          "2022",
+          "24 horas"
+        ],
+        "critical_missing": [],
+        "reference": "calle Guadalupe Victoria número 600, en la colonia Adolfo López Mateos en Altamira, Tamaulipas, videograbaciones de fecha 27 de diciembre del año 2022, en un horario comprendido de 24 horas.",
+        "full_output": "FGJ\nFISCALÍA GENERAL DE\nJUSTICIA DEL ESTADO\nDE TAMPAULIPAS\n\nOficio: FGJ/FEIDDFP/UOERI/TAM/001989/2023.\nN.U.C.: 28/38/073/00067/2023.\nCiudad Madero, Tamaulipas, 29 de junio del 2023.\n\nMTRO. ALEXANDRO ULISES CALDERON CADENGO\nDIRECTOR DEL CENTRO GENERAL DE COORDINACIÓN\nDE COMANDO, CONTROL, COMUNICACIONES\nCOMPUTO E INTELIGENCIA (C5-I)\nTAMPICO, TAMPAULIPAS.\nPRESENTE.\n\nPor este conducto, solicito a usted, de no existir inconveniente legal alguno, proporcione la visualización con la debida cadena de custodia, video, fotografía, seguimiento y retroceso en su caso la reproducción en disco compacto de las video grabaciones del sistema de vigilancia de C5I, de las cámaras cercanas al lugar ubicado en Calle Guadalupe victoria número 600, en la Colonia Adolfo López Mateos en Altamira, Tamaulipas, videograbaciones de fecha 27 de diciembre del año 2022, en un horario comprendido de 24 horas.\n\nEsto para la visualización, búsqueda y seguimiento de una persona del sexo masculino de 28 años de edad, de tez blanca, estatura aproximada de 1.90 metros, pelo lacio pero corto en laterales y largo en la parte de arriba, no tiene barba ni bigote, como seña particular es que tiene muchos tatuajes, en el cuello tiene una calavera, pegado al pelo del lado derecho un tatuaje con la leyenda \"Fosyy\", un signo de pesos cerca del pómulo izquierdo, tiene un tatuaje de una torta de la barda en la pantorrilla derecha, tiene un mapache con una pistola de Star Wars en pantorrilla derecha, en los nudillos de la mano derecha tiene la leyenda \"rock\" y en la mano izquierda en los nudillos la leyenda \"surf\", tiene un tatuaje de \"merlina\" de los Locos Adams en el brazo derecho, tiene un tatuaje de un demonio tocando una guitarra en la espalda, en el pecho tiene un tatuaje con la leyenda \"Altamira\", se anexa copia simple del boletín de búsqueda a nombre de Axel Mauricio Martínez Mancana.\n\nLo anterior sobre los hechos que se investigan en relación a la carpeta de investigación N.U.C: 28/38/073/00067/2023, en virtud de que existe orden de investigación, girada por la Agente del Ministerio Público Adscrita a la Fiscalía Especializada en la Investigación de los Delitos de Desaparición Forzada de Personas con sede en ciudad Madero, Tamaulipas, la Lic. Hoana Patricia García Mariño.\n\nLo anterior con apoyo y fundamento en lo establecido por el Artículo 21 de la Constitución Política de los Estados Unidos Mexicanos, los Artículos 132 Fracción V, IX Y XI, Artículo 41 Fracción III de la Ley General del Sistema Nacional de Seguridad Pública, Artículo 214, el Artículo 215 del Código Nacional de Procedimientos Penales Vigente, Obligación de suministrar información; toda persona o servidor público esta obligado a proporcionar oportunamente la información que requieran el Ministerio Público y la Policía en el ejercicio de sus funciones de investigación de un hecho delictivo concreto y Artículo 42 y 43 dentro del Capítulo Sexto referente a las responsabilidades administrativas de la Ley General en Materia de Desaparición Forzada de Personas, Desaparición Cometida por Particulares y del Sistema Nacional de Búsqueda de Personas.\n\nATENTAMENTE:\n\nFISCALÍA GENERAL DE\nJUSTICIA DEL ESTADO\nDE TAMPAULIPAS\n\nIng. Emanuel Salvador Hernández.\nAgente Suboficial \"B\"\nAdscrito a la Fiscalía Especializada en la Investigación de los\nDelitos de Desaparición Forzada de Personas.\n\nRECIBIDO\n29/06/2023\n15:31\n\nCALLE FRANCISCO SARABIA, 1309, COLONIA 1° DE MAYO, C.P. 89450, CIUDAD MADERO,\nTAMPAULIPAS."
+      }
+    ]
+  },
+  "segmentation": {
+    "window_status": {
+      "validated": 6,
+      "fallback": 6
+    },
+    "passages": 58,
+    "llm_attempts": 20,
+    "llm_seconds": 808.5172490940022,
+    "document_status": "fallback"
+  },
+  "ingestion": {
+    "job_id": "reference-import",
+    "document_id": "MANCHA4-REFERENCE",
+    "dossier_id": "MANCHA4-FULL",
+    "digest": "04c61e8ef5b9f56b5a281e9d3ef46131d03dd14fb10cef76805f4923548baccc",
+    "filename": "Mancha 4.pdf",
+    "status": "done",
+    "stage": "Terminé",
+    "error": null,
+    "warning": "Découpage thématique indisponible : extraits techniques du texte original.",
+    "page_count": 80,
+    "passage_count": 58,
+    "created_at": "2026-11-30T08:47:10Z",
+    "elapsed_seconds_approx": 989.0,
+    "elapsed_note": "Durée observée avec reprise du banc pour métadonnées manquantes ; pas mesure pure de production."
+  },
+  "failed_ingestion": {
+    "job_id": "dc61cbd1-0170-42e0-969d-fbf3948edf6b",
+    "document_id": "DOC-f4342cb7-785c-48cb-9642-00dcef8a4441",
+    "dossier_id": "__ocr_workspace__",
+    "digest": "04c61e8ef5b9f56b5a281e9d3ef46131d03dd14fb10cef76805f4923548baccc",
+    "filename": "Mancha 4.pdf",
+    "status": "error",
+    "stage": "Erreur OCR",
+    "error": "OCR interrompu. Vérifiez Inkling, le tunnel et Poppler puis réessayez.",
+    "warning": null,
+    "page_count": null,
+    "passage_count": null,
+    "created_at": "2026-11-30T08:32:32Z"
+  },
+  "ocr_failures": {
+    "page": 19,
+    "status": "failed",
+    "message": "OCR Qwen tronqué (garde applicative done / done_reason). Réponse brute non conservée lors de cet appel ; nombre de tokens non vérifié.",
+    "page29": "réussie, sortie conservée"
+  },
+  "provenance": {
+    "models": {
+      "inkling-2-mini:26b-a5b-nvfp4": "d183b1321cb57f018c738d2a826d70f575656fbcb7cec67f333d15b0f6a3d178",
+      "qwen3.8:27b-mlx": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e"
+    },
+    "git_head": "fa8d28854e60134325306d5bec68c7ad18d8fb80",
+    "prompt_sha256": {
+      "prompts/ocr/v1.txt": "7b649dd249c3289efbae2826b197e2c9ff88b9a07eeea814758e74509b4a34e0",
+      "prompts/reranking/v1.txt": "51c8651ea1c214ff893e105195c9c3cbed03b420ca22f43717ec4128e67a800d",
+      "prompts/reranking/v2.txt": "881e917a9b4e75680b35e058d7017e778c8bcee64304812fae17fe805d8d8890",
+      "prompts/reranking/v3-multilingual.txt": "f77d778fc7d7a0c5933647c14ba5cd2d421eb8b2b6b2656bd87f546583047d91",
+      "prompts/query_rewriting/v2.txt": "6f60a2f74f229b3a0da1f59b30b1c6458dd7d76e2d5f941d7587443888950a60",
+      "prompts/query_rewriting/v3.txt": "d5beeee4f0a1b3aa599154878c23892a1a28ef95efe9b70e8e3f9fad5e14ac4c",
+      "prompts/query_rewriting/v1.txt": "d185e91b40f83b08fc7eecbc3487bfd97d345ca1a10b5fb729cbfcd6ccd3eb80",
+      "prompts/query_rewriting/v4.txt": "0f70e799d6a75eea2498e4743b11bb095bc0ec51c9aaa239d4284a22db99cfaf",
+      "prompts/query_rewriting/v5-multilingual.txt": "4df04fac368ed231b6ef8fd5b3738f788c39a05c1d1a9d782d214f99a9189038",
+      "prompts/segmentation/v1.txt": "ecfc04092c7cca5e52bedff94df909093f39209b4405c57ef35197c882325005",
+      "prompts/segmentation/v2-exemples.txt": "85d2b3746031c199667f220fcd7f973261e161aab0dbd16584c093246402d0e0",
+      "prompts/segmentation/v0-historique.txt": "432e679be5b1db81c4a3708e4491822b025b487493d37176407d580d891c6aec",
+      "prompts/segmentation/v3-coherent.txt": "cc13af649d9d92b9bf24c774d65ce8fb45825f5599e3e69d269a068f1d102aa7",
+      "prompts/segmentation/v4-multilingual.txt": "07515276279df4bd36fe73fb063cf6390abd022d9790966881a88ebae9b63804"
+    },
+    "packages": {
+      "qdrant-client": "1.19.1",
+      "sentence-transformers": "6.1.0",
+      "torch": "2.14.1",
+      "pydantic": "2.14.1"
+    },
+    "reference_sha256": "fff5ff64fccf603d87072094fb168caa27971afaf6c2eaac8ccf2b9f8a9c2f47",
+    "benchmark_scripts_sha256": {
+      "experiments/mancha4/summarize_qwen.py": "9c9595a7a9c9e6e9db1751aa5f4c021c1c1e5bfb92b863f0ab7f9c02b8576912",
+      "experiments/mancha4/full_pipeline.py": "c34b04fc6322c59eff019556e28ca1ed78f81d7446fae992a844e579de9bd3ef",
+      "experiments/mancha4/compare_ocr.py": "2110e0f356d6789cdb7a6c72d097681aa912777f64450dbeca721f081ccb43db",
+      "experiments/mancha4/probe_ocr.py": "1338e543a19bcc2bb9645a72a5596fd1c07a9ae7ab93d0e997c414b60a3c7906",
+      "experiments/mancha4/finalize_full.py": "f44743090ae2f4ab8f1d7521d5ac267dbc6f83f257776f7359d559374d96d57e",
+      "experiments/mancha4/pdf_full.py": "59cafb2be847b5f0e1fd9c0d9cdc688523921fcdd4b5a80acaaeab42746feb69"
+    }
+  }
+}

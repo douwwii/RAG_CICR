@@ -30,7 +30,7 @@ class OCREdit(BaseModel):
 class SearchRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     top_k: int = Field(default=5, ge=1, le=5)
-    mode: Literal['semantic', 'hybrid', 'exact'] = 'semantic'
+    mode: Literal['semantic'] = 'semantic'
     document_ids: list[str] | None = Field(default=None, max_length=200)
 
     @field_validator('question')
@@ -194,10 +194,13 @@ def create_app(factory=WebService):
             content = await file.read(MAX_UPLOAD + 1)
             name = Path((file.filename or '').replace('\\', '/')).name
             name = ''.join(c for c in name if c.isprintable())[:160]
-            if not name.lower().endswith('.pdf') or not content.startswith(b'%PDF-'):
-                raise HTTPException(415, 'Sélectionnez un véritable fichier PDF.')
             if len(content) > MAX_UPLOAD:
-                raise HTTPException(413, 'Le PDF dépasse la limite de 20 Mo.')
+                raise HTTPException(413, 'Le fichier dépasse la limite de 20 Mo.')
+            from text_extraction import import_kind
+            try:
+                import_kind(name, content)
+            except ValueError as exc:
+                raise HTTPException(415, str(exc)) from exc
             # L’écriture et l’enregistrement ne bloquent pas la boucle HTTP.
             from starlette.concurrency import run_in_threadpool
             result = await run_in_threadpool(request.app.state.service.submit, dossier_id, name, content)
@@ -212,9 +215,12 @@ def create_app(factory=WebService):
         service = request.app.state.service
         service.require_dossier(dossier_id)
         source = service.source(dossier_id, document_id)
-        if source['kind'] != 'pdf':
-            raise HTTPException(415, 'Seuls les PDF importés peuvent être retraités.')
-        return service.submit(dossier_id, source['name'], source['path'].read_bytes())
+        from catalog import Catalog
+        with Catalog(service.catalog_path, read_only=True) as catalog:
+            document = catalog.get_document(dossier_id, document_id)
+        if document_id not in service.jobs.documents(dossier_id):
+            raise HTTPException(415, 'Seuls les documents importés peuvent être retraités.')
+        return service.submit(dossier_id, source['name'], Path(document.source_path).read_bytes())
 
     @app.get('/api/jobs/{job_id}')
     def job(job_id: str, request: Request):

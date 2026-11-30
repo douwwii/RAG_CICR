@@ -61,6 +61,33 @@ class MigrationTests(unittest.TestCase):
             with self.assertRaises(ValueError):build_index(data,self.catalog,embedder=self.encoder,llm=ExactLLM())
         self.assertEqual((data/'active_index.json').read_text(),content)
 
+    def test_rebuild_preserves_imported_text_without_pages(self):
+        from qdrant_client import QdrantClient
+        data = self.path / 'data'
+        service = WebService(catalog_path=self.catalog, data_path=data,
+                             embedder=self.encoder, llm=ExactLLM(), qdrant=QdrantClient(':memory:'))
+        text = '# Note\r\nLe témoignage de Lina reste incertain.\n'
+        try:
+            job = service.submit('DOS001', 'note.md', text.encode('utf-8'))['job']
+        finally:
+            service.close()  # Attend la fin de la file avant reconstruction.
+        with patch('web.migrate_index.load_field_records', return_value=self.records):
+            config, report, old = build_index(data, self.catalog, embedder=self.encoder, llm=ExactLLM())
+        activate_index(data, config, report, old)
+        service = WebService(catalog_path=self.catalog, data_path=data,
+                             embedder=self.encoder, llm=ExactLLM())
+        try:
+            artifact = service.artifact('DOS001', job['document_id'])
+            self.assertEqual(artifact['text'], text)
+            self.assertEqual(artifact['pages'], [])
+            hits = service.retrieve_candidates('DOS001', 'Lina', mode='semantic',
+                                               document_ids=[job['document_id']])
+            self.assertTrue(hits)
+            self.assertEqual(hits[0]['kind'], 'text')
+            self.assertIsNone(hits[0]['page_start'])
+        finally:
+            service.close()
+
     def test_person_context_does_not_rewrite_source_or_identifiers(self):
         with Catalog(self.catalog,read_only=True) as catalog:
             records=prepare_index_records(self.records,catalog,DATA_FILE,include_person_context=True)

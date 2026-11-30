@@ -1,7 +1,6 @@
 import type {
   OCRState,
   SearchResponse,
-  SearchMode,
   Dossier,
   Job,
   Source,
@@ -89,11 +88,11 @@ export const api = {
   dossiers: () => request<Dossier[]>("/dossiers"),
   documents: (id: string) =>
     request<SourceDocument[]>(scope(id) + "/documents"),
-  search: (id: string, question: string, signal: AbortSignal, mode: SearchMode, document_ids: string[] | null) =>
+  search: (id: string, question: string, signal: AbortSignal, document_ids: string[] | null) =>
     request<SearchResponse>(scope(id) + "/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, top_k: 5, mode, document_ids }),
+      body: JSON.stringify({ question, top_k: 5, document_ids }),
       signal,
     }),
   upload: (id: string, file: File) => {

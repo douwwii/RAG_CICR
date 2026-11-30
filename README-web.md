@@ -1,6 +1,6 @@
 # Sillage — guide BGE-M3
 
-Application locale du prototype SPOC : dossiers du catalogue, recherche BGE-M3 dans Qdrant, ingestion de PDF numériques par Qwen et consultation des sources. Les cartes affichent uniquement des extraits du texte source ; Qwen intervient pour préparer la recherche et juger la pertinence, sans génération de réponse factuelle.
+Application locale du prototype SPOC : dossiers du catalogue, recherche BGE-M3 dans Qdrant, ingestion de PDF numériques et de fichiers texte par Qwen et consultation des sources. Les cartes affichent uniquement des extraits du texte source ; Qwen intervient pour préparer la recherche et juger la pertinence, sans génération de réponse factuelle.
 
 [Présentation](README.md) · [Architecture](wiki/Architecture.md) · [Sources et évaluations](wiki/Sources.md) · [Historique](wiki/history/README.md)
 
@@ -85,7 +85,7 @@ Variables facultatives à définir **avant** de démarrer :
 
 - `SPOC_OLLAMA_URL` : URL locale du tunnel.
 - `SPOC_OLLAMA_MODEL` : modèle installé sur la machine, par défaut `qwen3.8:27b-mlx`.
-- `SPOC_WEB_DATA` : répertoire des PDF, textes extraits et journal des traitements, par défaut `web_data/`.
+- `SPOC_WEB_DATA` : répertoire des fichiers importés, textes extraits et journal des traitements, par défaut `web_data/`.
 - `SPOC_RERANK_CANDIDATES` : nombre total de candidats, entre 20 et 30, par défaut 30.
 
 Ne pas changer `SPOC_WEB_DATA` pour une session déjà alimentée sans déplacer les fichiers et leur catalogue de façon cohérente.
@@ -106,15 +106,18 @@ Les anciennes sources JSON et TXT s'ouvrent comme texte ; aucune page PDF n'est 
 
 ## Fonctionnement et limites explicites
 
+- Fichiers texte : `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, code source et toute autre extension (ou sans extension), si le contenu est du texte UTF-8, avec ou sans BOM, ou UTF-16/UTF-32 avec BOM. Limites : 20 Mo et 2 millions de caractères. Les fichiers vides, binaires et les encodages non reconnus sont refusés ; exporter en UTF-8 si nécessaire. Les conteneurs Word, Excel, ODT, EPUB et archives ne sont pas extraits.
+- Le texte est conservé sans normalisation des retours à la ligne ; Markdown, HTML et formats structurés sont indexés et affichés comme texte brut, sans exécution ni rendu. Les sources texte utilisent un découpage local déterministe par paragraphes et phrases, visant 1 400 caractères, puis les mêmes embeddings, recherche, reprise, gestion et reconstruction que les PDF, sans pages artificielles (`page_count=0`, pages des passages à `null`). Le nom et les octets du fichier reçu sont conservés ; le stockage interne utilise une extension `.txt`.
+- L’import des fichiers texte ne contacte pas Qwen et ne dépend pas du tunnel SSH. Les frontières sont techniques, sans prétention thématique ; les réserves doivent être lues dans le contexte source. La provenance `pipeline=local_text_v1` et `prompt_version=local-paragraph-v1` distingue ce mode du découpage Qwen.
 - PDF de 20 Mo maximum, 1 000 pages et 2 millions de caractères extraits. Les PDF protégés, illisibles et pages sans texte sont refusés. Pas d'OCR ; les documents mixtes contenant des pages sans texte sont également refusés.
 - Extraction `pypdf`, page par page. Le texte et ses positions sont persistés avant indexation. « Texte original » signifie texte numérique extrait du PDF ; la disposition visuelle, les ligatures et l'ordre de lecture de tableaux peuvent différer de l'affichage. Le PDF reste la référence visuelle.
-- Qwen reçoit le texte brut, par fenêtres pour les documents longs. L’ancrage cohérent projette les frontières proposées sur la source et conserve le contenu omis par le modèle ; les textes affichés restent ceux de la source.
-- Si la segmentation est invalide, le document est indexé en extraits techniques exacts, avec avertissement explicite. Un échec réseau, délai ou sortie tronquée produit une erreur à réessayer, sans succès artificiel.
+- Pour les PDF, Qwen reçoit le texte brut, par fenêtres pour les documents longs. L’ancrage cohérent projette les frontières proposées sur la source et conserve le contenu omis par le modèle ; les textes affichés restent ceux de la source.
+- Pour les PDF, si la segmentation est invalide, le document est indexé en extraits techniques exacts, avec avertissement explicite. Un échec réseau, délai ou sortie tronquée produit une erreur à réessayer, sans succès artificiel.
 - Les passages trop longs sont divisés avec le tokenizer réel de BGE-M3, sans troncature ; chaque extrait conserve son titre parent, ses positions et ses pages. Ce découpage technique peut séparer une réserve du début de son passage parent : lire le contexte dans la source reste nécessaire. Aucun surlignage approximatif n'est présenté.
 - Une file d'ingestion séquentielle, journalisée dans `web_data/jobs.sqlite`. Les imports interrompus deviennent des erreurs au redémarrage. Réimporter le même fichier après erreur relance la même tâche et conserve le même document ; un doublon déjà en attente/indexé renvoie vers l'existant. Un même fichier dans deux dossiers obtient deux références distinctes.
 - Collections de la génération BGE-M3 : `cicr_fields_bge_context_v1` et `spoc_pdf_bge_coherent_v1`, avec profil d'embedding vérifié. Les points PDF ne deviennent recherchables qu'après publication du statut terminé ; un échec partiel reste exclu des recherches.
 - Le backend vérifie dossier, document et texte source ; les routes fichiers n'acceptent aucun chemin système. Le lecteur et le moteur PDF.js sont servis localement.
-- Sans coordonnées fiables, affichage de la page et du passage exact côte à côte. Les scores indiquent le cosinus, le classement lexical ou la fusion selon le mode ; jamais une probabilité de vérité.
+- Sans coordonnées fiables, affichage de la page et du passage exact côte à côte. Les scores indiquent la similarité cosinus, jamais une probabilité de vérité.
 
 ## Vérifications
 
@@ -131,29 +134,14 @@ Pour régénérer les PDF de démonstration : `.venv/bin/python scripts/create_d
 
 ## Préparation des questions
 
-En mode sémantique ou hybride, la recherche envoie d’abord la question à Qwen pour obtenir une phrase de recherche concise, sans réponse ni ajout de faits. BGE-M3 encode ensuite cette formulation et Qdrant classe les candidats par similarité cosinus dans le dossier sélectionné. Le reranking décrit plus bas sélectionne les cinq résultats affichés. Une panne Qwen ou une formulation invalide/trop longue fait utiliser la question originale. Cette étape de reformulation ne garantit pas à elle seule une amélioration de pertinence.
+La recherche envoie d’abord la question à Qwen pour obtenir une phrase de recherche concise, sans réponse ni ajout de faits. BGE-M3 encode ensuite cette formulation et Qdrant classe les candidats par similarité cosinus dans le dossier sélectionné. Le reranking décrit plus bas sélectionne les cinq résultats affichés. Une panne Qwen ou une formulation invalide/trop longue fait utiliser la question originale. Cette étape de reformulation ne garantit pas à elle seule une amélioration de pertinence.
 
 La reformulation utilise le prompt multilingue V5, avec contrôles conservateurs des noms, nombres, mois et négations. Le [banc de reformulation](experiments/query_rewriting/README.md) précise pourquoi ses anciennes mesures ne constituent pas une évaluation de la configuration BGE-M3 actuelle.
 
 
-## Recherche exacte et hybride
+## Recherche sémantique
 
-Le sélecteur **Mode de recherche** permet de comparer, sur la même question et le même dossier :
-
-- **Sémantique** (défaut conservé) : reformulation V5 et classement cosinus actuels.
-- **Hybride** : candidats sémantiques et candidats lexicaux BM25 sur la question originale, fusionnés par rangs réciproques (RRF, constante 60, poids égaux). La liste dédoublonnée reste limitée à 30 candidats avant Qwen.
-- **Exacte** : tous les mots saisis doivent apparaître dans le même ordre, contigus dans un même champ. Aucun embedding ni reformulation ; Qwen classe ensuite les correspondances vérifiées.
-
-Pour rechercher une personne, saisir son nom ; en mode exact, saisir directement `Élodie Martin` ou `AB-2026/0012`, plutôt qu’une question complète. La casse et les accents sont ignorés, les séparateurs sont normalisés et les mots restent entiers (`0012` ne correspond pas à `00123`). Ce n’est pas une égalité caractère par caractère. Les correspondances portent sur le texte, le titre, le nom affiché ou l’identifiant du document ; pour les champs structurés, le nom de la personne explicitement associée est inclus. Une correspondance de nom ne constitue jamais une résolution d’identité.
-
-**Limiter aux documents sélectionnés** restreint les trois modes avant leur limite de candidats. Sans sélection, le dossier entier est recherché. Le filtre n’infère pas de lien entre documents ou personnes. Les documents OCR en révision, en traitement ou sans artefact publié restent exclus.
-
-API : `POST /api/dossiers/{dossier_id}/search` accepte `mode` (`semantic`, `hybrid`, `exact`, défaut `semantic`) et `document_ids` (liste d’identifiants du dossier, maximum 200 ; `null` = tout le dossier, `[]` = aucun document). La réponse ajoute `retrieval` et, pour les résultats lexicaux ou hybrides, `score_kind` (`lexical` ou `rrf`). Ces scores ne sont pas des cosinus. En cas de panne du reranker, l’ordre du mode choisi est conservé sans bilan Qwen.
-
-La voie lexicale parcourt les métadonnées Qdrant du périmètre en mémoire, sans dépendance supplémentaire, migration ni reconstruction. Cette première version privilégie la cohérence immédiate avec les imports, déplacements et suppressions ; son coût augmente avec le nombre de passages et elle partage le verrou de recherche. Un index lexical persistant pourra être envisagé après mesure sur des dossiers plus volumineux.
-
-Les tests utilisent des modèles simulés : ils vérifient les contrats et l’apport de candidats lexicaux, pas un gain de pertinence réel. Comparer les trois modes sur les mêmes questions, documents et limites avant de changer le défaut ; aucun benchmark distant n’est lancé automatiquement.
-
+La recherche utilise uniquement les embeddings BGE-M3, avec reformulation Qwen puis reranking des candidats. Le filtrage par dossier et par documents sélectionnés reste disponible. L’API accepte uniquement `mode=semantic` (valeur par défaut) ; les anciens modes `exact` et `hybrid` sont refusés. Les scores affichés sont des similarités, pas des probabilités de vérité.
 
 ## Prompts actifs
 
@@ -202,9 +190,9 @@ Le retour arrière change uniquement l’index consulté : les PDF importés dep
 
 ## Reranking Qwen et bilan de pertinence
 
-La recherche récupère **30 candidats** au total selon le mode choisi (cosinus, hybride ou exact), vérifie leurs sources, puis demande à Qwen d’en classer cinq. Les modes sémantique et hybride préparent la question avec Qwen pour la voie dense. Le nombre de candidats est configurable entre 20 et 30 via `SPOC_RERANK_CANDIDATES` avant le démarrage. Il ne s’agit pas de 30 candidats par collection après fusion : les champs et passages PDF sont réunis puis limités au nombre demandé.
+La recherche récupère **30 candidats** au total par similarité cosinus, vérifie leurs sources, puis demande à Qwen d’en classer cinq. La recherche prépare la question avec Qwen avant son encodage. Le nombre de candidats est configurable entre 20 et 30 via `SPOC_RERANK_CANDIDATES` avant le démarrage. Il ne s’agit pas de 30 candidats par collection : les champs et passages PDF sont réunis puis limités au nombre demandé.
 
-Le reranker juge la question originale, pas uniquement sa reformulation. Il ne reçoit pas les scores cosinus et renvoie des identifiants existants, une catégorie (`direct`, `partial`, `context`, `unrelated`), une justification courte et un diagnostic global. Le backend reprend les textes originaux, sans copier une version générée par le modèle. Le score affiché dépend du mode (cosinus, lexical ou RRF) ; il ne détermine plus l’ordre final et n’est pas une probabilité de vérité.
+Le reranker juge la question originale, pas uniquement sa reformulation. Il ne reçoit pas les scores cosinus et renvoie des identifiants existants, une catégorie (`direct`, `partial`, `context`, `unrelated`), une justification courte et un diagnostic global. Le backend reprend les textes originaux, sans copier une version générée par le modèle. Le score affiché est la similarité cosinus ; il ne détermine pas l’ordre final et n’est pas une probabilité de vérité.
 
 Le bilan affiché décrit la pertinence et les limites des extraits à partir des catégories de Qwen, avec des liens vers les passages. Il n’est pas une synthèse factuelle libre : les premiers essais ont montré une perte possible de conditionnel dans une telle synthèse. Les faits et leurs réserves restent lisibles dans les passages exacts. Les catégories et justifications demeurent des jugements du modèle, à vérifier.
 
@@ -216,6 +204,12 @@ Le [banc de classement](experiments/reranking/README.md) utilise les sources fic
 
 Le [rapport historique du 24 novembre](wiki/history/reranking-resultats-2026-11-24.md) compare cosinus seul, dédoublonnage et reranking sur 24 questions fictives, avec calibration et validation séparées. Le classement y retrouve mieux les preuves attendues ; le diagnostic global de contradiction reste insuffisant même lorsque les deux témoignages sont sélectionnés. Ces mesures portent sur les prompts de cette série, pas sur une nouvelle évaluation des versions multilingues actuelles.
 
+
+## Durée des imports
+
+Aucun délai maximal local n’est imposé à une tâche d’import. Les appels de segmentation Qwen (PDF courts et longs, y compris les reconstructions) utilisent un client dédié avec `timeout_seconds=None`, sans modifier les délais des recherches interactives. L’OCR attend également sans délai de réponse local et son rendu de page ne comporte plus de limite de durée. Les fichiers texte restent découpés localement sans appel Qwen.
+
+Le navigateur envoie le document puis suit la tâche en arrière-plan ; aucun minuteur n’annule le suivi. Une panne de connexion, un arrêt du processus ou une limite imposée par le serveur distant peut toujours interrompre le traitement. Les limites de taille, de pages et de longueur de génération restent distinctes de la durée et continuent de s’appliquer.
 
 ## Documents longs
 
@@ -247,7 +241,7 @@ Le bouton « Nouveau dossier » crée un dossier nommé. L’action « Gérer le
 
 « Déplacer » transfère le document vers un autre dossier actif, avec ses associations de personnes, son journal d’import, ses passages sources et les périmètres Qdrant. Les imports en cours et doublons dans la destination sont refusés. Le cache du reranker est vidé. Un journal local `document-move.json` permet de restaurer le dossier d’origine après une erreur ou une interruption du serveur. Si cette restauration échoue, le journal est conservé et le démarrage refuse de poursuivre tant que la cohérence n’est pas rétablie. Ce mécanisme concerne l’index web actif ; une ancienne génération d’index ne doit pas être réactivée après réorganisation sans reconstruction.
 
-Pour les PDF importés en échec ou absents de l’index actif, « Réessayer » réutilise le fichier déjà reçu. Les fenêtres de découpage compatibles sont réutilisées. Les sources JSON/TXT du catalogue restent consultables. La reconstruction BGE-M3 reprend les champs JSON ; les rapports TXT ne sont pas automatiquement ingérés.
+Pour les documents importés en échec ou absents de l’index actif, « Réessayer » réutilise le fichier déjà reçu. Les fenêtres de découpage compatibles sont réutilisées. Les sources JSON/TXT du catalogue restent consultables. La reconstruction BGE-M3 reprend les champs JSON ; les rapports TXT ne sont pas automatiquement ingérés.
 
 API : `POST /api/dossiers`, `PATCH /api/dossiers/{id}` (`title`, `archived`), `POST /api/dossiers/{id}/documents/{document}/move` (`destination`), `POST /api/dossiers/{id}/documents/{document}/retry`. Les identifiants restent stables lors d’un renommage et d’un déplacement. Les écritures restent soumises au contrôle d’origine local existant.
 
@@ -258,7 +252,7 @@ Le bouton « Supprimer » de chaque document et « Supprimer le dossier » dans 
 
 La confirmation vérifie les traitements du dossier et désactive la suppression tant qu’un import ou OCR est en attente/en cours. Elle réévalue cet état périodiquement. Le backend maintient ce contrôle indépendamment du navigateur et renvoie un conflit HTTP 409 explicite.
 
-Les routes DELETE correspondantes exigent `confirmed=true`. La suppression retire les références du catalogue, les passages des collections Qdrant actives, les tâches d’import, les fichiers PDF reçus, les artefacts actifs et leurs checkpoints. Les sources historiques JSON/TXT peuvent être partagées : leur fichier original reste conservé, seule la référence documentaire est supprimée. Les sauvegardes et anciennes générations d’index ne sont pas purgées ; il ne s’agit pas d’un effacement sécurisé de toutes les copies. Les imports en cours empêchent la suppression. Le journal `document-delete.json` termine une suppression interrompue au redémarrage, de manière idempotente.
+Les routes DELETE correspondantes exigent `confirmed=true`. La suppression retire les références du catalogue, les passages des collections Qdrant actives, les tâches d’import, les fichiers reçus, les artefacts actifs et leurs checkpoints. Les sources historiques JSON/TXT peuvent être partagées : leur fichier original reste conservé, seule la référence documentaire est supprimée. Les sauvegardes et anciennes générations d’index ne sont pas purgées ; il ne s’agit pas d’un effacement sécurisé de toutes les copies. Les imports en cours empêchent la suppression. Le journal `document-delete.json` termine une suppression interrompue au redémarrage, de manière idempotente.
 
 
 ## OCR Inkling

@@ -1279,13 +1279,26 @@
     "es": "El espacio OCR aún no está disponible en el servidor. Recargue la interfaz tras reiniciarlo.",
     "ar": "مساحة OCR غير متاحة بعد على الخادم. أعد تحميل الواجهة بعد إعادة تشغيله."
   },
-  "Mode de recherche": {"en": "Search mode", "es": "Modo de búsqueda", "ar": "وضع البحث"},
-  "Sémantique": {"en": "Semantic", "es": "Semántica", "ar": "دلالي"},
-  "Hybride": {"en": "Hybrid", "es": "Híbrida", "ar": "هجين"},
-  "Exacte": {"en": "Exact", "es": "Exacta", "ar": "مطابق"},
-  "Hybride : sens et mots précis. Exacte : suite de mots, sans distinction de casse ni d’accents.": {"en": "Hybrid: meaning and precise words. Exact: a sequence of words, ignoring case and accents.", "es": "Híbrida: significado y palabras precisas. Exacta: secuencia de palabras, sin distinguir mayúsculas ni acentos.", "ar": "هجين: المعنى والكلمات الدقيقة. مطابق: تسلسل كلمات دون تمييز حالة الأحرف أو علامات التشكيل."},
   "Limiter aux documents sélectionnés": {"en": "Limit to selected documents", "es": "Limitar a los documentos seleccionados", "ar": "حصر البحث في المستندات المحددة"},
   "Sans sélection, tout le dossier est recherché.": {"en": "Without a selection, the whole case is searched.", "es": "Sin selección, se busca en todo el expediente.", "ar": "بدون تحديد، يتم البحث في الملف بأكمله."},
-  "Score hybride": {"en": "Hybrid score", "es": "Puntuación híbrida", "ar": "درجة هجينة"},
-  "Score lexical": {"en": "Lexical score", "es": "Puntuación léxica", "ar": "درجة لفظية"}
+  "Déposez votre document ici": {
+    "en": "Drop your document here",
+    "es": "Suelte su documento aquí",
+    "ar": "أفلت مستندك هنا"
+  },
+  "PDF ou fichier texte (TXT, MD, CSV…) · 20 Mo maximum": {
+    "en": "PDF or text file (TXT, MD, CSV…) · Maximum 20 MB",
+    "es": "PDF o archivo de texto (TXT, MD, CSV…) · Máximo 20 MB",
+    "ar": "PDF أو ملف نصي (TXT، MD، CSV…) · الحد الأقصى 20 ميغابايت"
+  },
+  "Texte UTF-8 ou Unicode avec BOM, 2 millions de caractères maximum. PDF : 1 000 pages maximum, avec texte numérique.": {
+    "en": "UTF-8 text or Unicode with BOM, up to 2 million characters. PDF: up to 1,000 pages with digital text.",
+    "es": "Texto UTF-8 o Unicode con BOM, hasta 2 millones de caracteres. PDF: hasta 1000 páginas con texto digital.",
+    "ar": "نص UTF-8 أو Unicode مع BOM، حتى مليوني حرف. PDF: حتى 1000 صفحة بنص رقمي."
+  },
+  "Le document sera extrait puis indexé. Découpage local pour les fichiers texte, thématique par Qwen pour les PDF.": {
+    "en": "The document will be extracted and indexed. Text files are split locally; PDFs use thematic segmentation by Qwen.",
+    "es": "El documento se extraerá e indexará. Los archivos de texto se dividen localmente; los PDF usan segmentación temática con Qwen.",
+    "ar": "سيُستخرج المستند وتُفهرس محتوياته. تُقسّم الملفات النصية محلياً وملفات PDF موضوعياً بواسطة Qwen."
+  }
 }

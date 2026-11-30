@@ -1,0 +1,10 @@
+# Données réelles, copies de PDF, index et réponses distantes générés par le banc.
+full-20*/
+full-pipeline.log
+compare-ocr.log
+probe-ocr.log
+sequential.log
+full-reference-20*/
+compare-page29.log
+finalize.log
+runs/
