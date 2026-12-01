@@ -218,7 +218,9 @@ export function SourceViewer({
           </div>
           {selection.text && (
             <div className="source-excerpt">
-              <span className="eyebrow">{t("PASSAGE SÉLECTIONNÉ")}</span>
+              <span className="eyebrow">
+                {selection.content_kind === "image_description" ? t("Description d’image") : t("PASSAGE SÉLECTIONNÉ")}
+              </span>
               <p dir="auto">{selection.text}</p>
             </div>
           )}

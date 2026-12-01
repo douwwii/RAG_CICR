@@ -1,5 +1,6 @@
 """Index incrémental de passages ; le client Qdrant est partagé par le backend."""
 from uuid import NAMESPACE_URL, uuid5
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 from qdrant_client import models
@@ -22,10 +23,12 @@ class IndexedPassage(BaseModel):
     end: int = Field(gt=0)
     page_start: int | None = Field(ge=1)
     page_end: int | None = Field(ge=1)
+    content_kind: Literal['text', 'image_description'] = 'text'
 
 
-def passage_id(document_id: str, start: int, end: int) -> str:
-    return str(uuid5(NAMESPACE_URL, f'spoc:{document_id}:{start}:{end}'))
+def passage_id(document_id: str, start: int, end: int, *, image_description=False) -> str:
+    namespace = 'spoc-image-description' if image_description else 'spoc'
+    return str(uuid5(NAMESPACE_URL, f'{namespace}:{document_id}:{start}:{end}'))
 
 
 class PassageIndex:
@@ -53,7 +56,7 @@ class PassageIndex:
         for offset in range(0, len(passages), 16):
             batch = passages[offset:offset+16]
             vectors = embedder.embed_documents([p.text for p in batch])
-            points = [models.PointStruct(id=p.passage_id, vector=v.tolist(), payload=p.model_dump())
+            points = [models.PointStruct(id=p.passage_id, vector=v.tolist(), payload=p.model_dump(exclude_defaults=True))
                       for p, v in zip(batch, vectors, strict=True)]
             result = self.client.upsert(self.collection, points=points, wait=True)
             if result.status != models.UpdateStatus.COMPLETED:

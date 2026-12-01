@@ -23,6 +23,7 @@ MAX_OCR_UPLOAD = int(os.environ.get('SPOC_OCR_MAX_MIB', '100')) * 1024 * 1024
 class OCREdit(BaseModel):
     destination: str | None = Field(default=None, min_length=1, max_length=100)
     pages: list[str] | None = Field(default=None, max_length=1000)
+    image_descriptions: list[str] | None = Field(default=None, max_length=1000)
     publish: bool = False
     retry: bool = False
     retry_page: int | None = Field(default=None, ge=1, le=1000)
@@ -42,6 +43,11 @@ class SearchRequest(BaseModel):
         if not value.strip():
             raise ValueError('La question est vide.')
         return value
+
+
+class GeneralQuestion(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    language: DocumentLanguage = 'fr'
 
 
 class DossierName(BaseModel):
@@ -164,6 +170,22 @@ def create_app(factory=WebService):
     @app.get('/api/dossiers/{dossier_id}/documents')
     def documents(dossier_id: str, request: Request):
         return request.app.state.service.documents(dossier_id)
+
+    @app.get('/api/dossiers/{dossier_id}/overview')
+    def overview(dossier_id: str, request: Request):
+        return request.app.state.service.general.overview(dossier_id)
+
+    @app.get('/api/dossiers/{dossier_id}/overview/sources/{reference}')
+    def overview_source(dossier_id: str, reference: str, request: Request):
+        return request.app.state.service.general.source(dossier_id, reference)
+
+    @app.post('/api/dossiers/{dossier_id}/overview')
+    def prepare_overview(dossier_id: str, request: Request):
+        return request.app.state.service.general.overview(dossier_id, prepare=True)
+
+    @app.post('/api/dossiers/{dossier_id}/general/questions')
+    def general_question(dossier_id: str, body: GeneralQuestion, request: Request):
+        return request.app.state.service.general.answer(dossier_id, body.question, body.language)
 
     @app.post('/api/dossiers/{dossier_id}/search')
     def search(dossier_id: str, body: SearchRequest, request: Request):

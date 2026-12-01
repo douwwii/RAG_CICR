@@ -1,6 +1,6 @@
 # Sillage — guide BGE-M3
 
-Application locale du prototype SPOC : dossiers du catalogue, recherche BGE-M3 dans Qdrant, ingestion de PDF numériques et de fichiers texte par Qwen et consultation des sources. Les cartes affichent uniquement des extraits du texte source ; Qwen intervient pour préparer la recherche et juger la pertinence, sans génération de réponse factuelle.
+Application locale du prototype SPOC : dossiers du catalogue, recherche BGE-M3 dans Qdrant, ingestion de PDF numériques et de fichiers texte par Qwen et consultation des sources. Les cartes affichent uniquement des extraits du texte source ; Qwen intervient pour préparer la recherche et juger la pertinence, sans génération de réponse factuelle dans le mode Recherche. Le mode Général ajoute des synthèses générées sourcées.
 
 [Présentation](README.md) · [Architecture](wiki/Architecture.md) · [Sources et évaluations](wiki/Sources.md) · [Historique](wiki/history/README.md)
 
@@ -198,13 +198,13 @@ La case **Diversifier les documents**, désactivée par défaut, conserve la moi
 
 La recherche prépare la question avec Qwen avant son encodage, récupère les candidats par similarité cosinus, vérifie leurs sources, puis demande à Qwen de sélectionner et ordonner les résultats. Les champs et passages PDF sont réunis puis limités au nombre demandé, et non par collection. Sans `candidate_k`, l’API utilise `SPOC_RERANK_CANDIDATES`, configurable de 1 à 100 avant le démarrage (30 par défaut). Sans `top_k`, elle demande cinq résultats.
 
-Le reranker juge la question originale, pas uniquement sa reformulation. Il ne reçoit pas les scores cosinus et renvoie des identifiants existants, une catégorie (`direct`, `partial`, `context`, `unrelated`), une justification courte et un diagnostic global. Le backend reprend les textes originaux, sans copier une version générée par le modèle. Le score affiché est la similarité cosinus ; il ne détermine pas l’ordre final et n’est pas une probabilité de vérité.
+Le reranker juge la question originale, pas uniquement sa reformulation. Il ne reçoit pas les scores cosinus. Il renvoie des identifiants existants et une catégorie (`direct`, `partial`, `context`, `unrelated`) par passage retenu. Il peut aussi fournir une justification courte et un diagnostic global. Le backend reprend les textes originaux, sans copier une version générée par le modèle. Le score affiché est la similarité cosinus ; il ne détermine pas l’ordre final et n’est pas une probabilité de vérité.
 
 Le bilan affiché décrit la pertinence et les limites des extraits à partir des catégories de Qwen, avec des liens vers les passages. Il n’est pas une synthèse factuelle libre : les premiers essais ont montré une perte possible de conditionnel dans une telle synthèse. Les faits et leurs réserves restent lisibles dans les passages exacts. Les catégories et justifications demeurent des jugements du modèle, à vérifier.
 
-En cas de réponse invalide, délai, modèle occupé ou budget dépassé, les premiers résultats du classement choisi, dans la limite demandée, sont retournés avec un avertissement et sans bilan prétendument réussi. Les identifiants inconnus, doublons et sorties hors schéma sont refusés. Une seule nouvelle tentative est permise avec les identifiants contraints par le schéma ; si elle échoue, le repli est explicite. Un lot contient au plus 60 000 octets JSON UTF-8 ; les extraits restent entiers. Les passages sont analysés par lots, puis les finalistes sont départagés. Si leurs textes réunis dépassent le budget, la sélection finale utilise leurs identifiants, catégories et justifications de pertinence produits par les lots, avec un avertissement visible ; chaque passage a été examiné intégralement dans son lot. Cette fusion peut perdre des nuances et ne remplace pas la vérification des sources. Si même les jugements dépassent le budget, le repli est explicite. Aucune troncature silencieuse.
+En cas de réponse invalide, délai, modèle occupé ou budget dépassé, les premiers résultats du classement choisi, dans la limite demandée, sont retournés avec un avertissement et sans bilan prétendument réussi. Le nombre de résultats est un maximum. Une sélection plus courte est acceptée. Le backend ignore les doublons et les identifiants inconnus, accepte les jugements sans justification et déduit le bilan des catégories si nécessaire. Qwen reçoit des identifiants courts propres à chaque appel et le backend rétablit les identifiants des passages pour les liens aux sources. Si la génération est interrompue, les jugements déjà lisibles sont conservés. Une réponse illisible ou sans passage reconnu déclenche une seule nouvelle tentative avant le repli. Un lot contient au plus 60 000 octets JSON UTF-8 ; les extraits restent entiers. Les passages sont analysés par lots, puis les finalistes sont départagés. Quand plus de 12 résultats peuvent être restitués, chaque lot contient au plus 12 extraits. Dans ce cas, ou si les textes des finalistes réunis dépassent le budget, Qwen classe leurs identifiants à partir des catégories et justifications des lots, avec un avertissement visible. Le backend réutilise ces jugements pour les passages retenus. Chaque passage a été examiné intégralement dans son lot. Cette fusion peut perdre des nuances et ne remplace pas la vérification des sources. Si même les jugements dépassent le budget, le repli est explicite. Aucune troncature silencieuse.
 
-Une seule analyse de reranking est exécutée à la fois dans ce backend local. La première analyse peut prendre plusieurs dizaines de secondes sur la machine distante, davantage en cas d’attente sur la machine partagée. Les 32 dernières analyses réussies sont conservées en mémoire, uniquement pour une question, une liste de candidats et une limite de résultats identiques. Les sources sont relues/vérifiées avant consultation de ce cache. Le budget de génération et le délai par appel augmentent avec le nombre de résultats demandé ; plusieurs lots et une nouvelle tentative peuvent allonger le temps total. Les erreurs ne sont pas mises en cache ; redémarrer le backend vide ce cache, notamment après un changement du modèle distant.
+Une seule analyse de reranking est exécutée à la fois dans ce backend local. La première analyse peut prendre plusieurs dizaines de secondes sur la machine distante, davantage en cas d’attente sur la machine partagée. Les 32 dernières analyses réussies sont conservées en mémoire, uniquement pour une question, une liste de candidats et une limite de résultats identiques. Les sources sont relues/vérifiées avant consultation de ce cache. Le budget de génération est calculé par lot. Le délai par appel augmente avec le nombre de résultats demandé ; plusieurs lots et une nouvelle tentative peuvent allonger le temps total. Les erreurs ne sont pas mises en cache ; redémarrer le backend vide ce cache, notamment après un changement du modèle distant.
 
 Le [banc de classement](experiments/reranking/README.md) utilise les sources fictives de `data/reranking_demo/`. Ce corpus est séparé du catalogue de démonstration pour ne pas le polluer avec des copies et références fictives adversariales.
 
@@ -292,10 +292,13 @@ Variables facultatives avant démarrage :
 - `SPOC_OCR_MODEL` : nom exact du modèle Inkling.
 - `SPOC_OCR_MAX_MIB` : limite des imports OCR, 100 Mio par défaut ; l’import numérique reste à 20 Mio.
 
-Le [prompt V2](prompts/ocr/v2.txt) distingue transcription et observations, autorise
-une présentation simple et demande de poursuivre après les zones illisibles.
-Le modèle répond en deux sections de texte, `## Transcription` puis `## Observations`,
-sans JSON ni schéma contraint dans l'appel Ollama. Les demandes de JSON pouvaient
+Le [prompt V3](prompts/ocr/v3.txt) sépare transcription, observations et descriptions d’image.
+Pour chaque photo, Inkling propose un court paragraphe en français si des éléments
+sont clairement visibles. La description se limite aux détails discernables, et
+les légendes ou inscriptions lisibles restent dans la transcription. Une page sans
+photo exploitable reçoit une description vide.
+Le modèle répond en trois sections de texte, sans JSON ni schéma contraint dans l’appel
+Ollama. Les demandes de JSON pouvaient
 déclencher une répétition d'espaces sur la page 5 de Mancha 4 avec Inkling/MLX.
 Les sections sont validées et converties localement dans le format habituel ; un
 JSON valide reste accepté si le modèle en produit spontanément. Les observations
@@ -315,11 +318,17 @@ Le seul retrait de l’ancien plafond de 16384 tokens conserve les pages termin�
 si le PDF, le modèle, le prompt et les autres paramètres sont identiques.
 
 Un document transcrit reçoit l’état **OCR à vérifier** et reste exclu de la recherche.
-Les observations ne sont jamais indexées. Corriger le texte puis enregistrer, ou cliquer
-« Ajouter à la recherche » pour enregistrer et indexer cette version. Les marqueurs
-d’incertitude restent visibles : le modèle ne fournit pas de mesure de confiance fiable.
+Comparer le texte et les descriptions à la page originale. Corriger ou effacer une
+description dans le champ **Description d’image**. Séparer les photos d’une même page
+par une ligne vide. « Ajouter à la recherche » enregistre et indexe le texte et les
+descriptions vérifiés. Les observations restent consultables dans l’onglet OCR.
+Une description peut apparaître comme résultat en mode Recherche ou être citée en
+mode Général. La source ouvre la page originale du PDF. Les marqueurs d’incertitude
+restent visibles dans la transcription.
 Une correction d’un document déjà indexé le retire de la recherche jusqu’à une nouvelle
-publication. Une transcription vide ou incomplète ne peut pas être publiée.
+publication. Il faut une lecture OCR terminée et au moins du texte transcrit ou une
+description pour publier un document. Un PDF composé uniquement de photos peut donc
+être publié si une description a été vérifiée.
 La segmentation, la reformulation et le reranking continuent d’utiliser Qwen sur le
 serveur configuré, comme pour les PDF numériques.
 
@@ -329,7 +338,10 @@ prompt, empreinte du modèle, corrections et version approuvée. Il est indépen
 générations d’index : une reconstruction réutilise la version approuvée sans relancer
 Inkling. Le déplacement conserve ce fichier ; la suppression confirmée du document
 le retire avec le PDF. Les anciennes générations et sauvegardes restent conservées.
-Les imports numériques préexistants ne sont pas automatiquement convertis en OCR.
+La génération de descriptions s’applique aux lectures OCR effectuées avec le prompt V3.
+Les documents déjà indexés peuvent être enrichis en renseignant le champ puis en
+republiant le document depuis l’onglet OCR. Les imports numériques passent par le parcours
+OCR pour obtenir une description automatique.
 
 Les tests OCR utilisent des pages synthétiques et un serveur simulé. Une vérification
 réelle sur manuscrits reste nécessaire pour évaluer omissions et lectures incertaines.
@@ -339,6 +351,47 @@ réelle sur manuscrits reste nécessaire pour évaluer omissions et lectures inc
 
 Les nouvelles transcriptions sont conservées dans un périmètre technique réservé (`__ocr_workspace__`), invisible dans la liste des dossiers et non indexé tant que l’utilisateur ne publie pas. Le catalogue impose un dossier à chaque document : ce périmètre réutilise les contrats existants sans rattacher l’OCR au dossier d’enquête actif. `submit(..., ocr=True)` refuse désormais tout autre périmètre. La préparation et le lecteur OCR restent accessibles sans dossier d’enquête sélectionné.
 
-Après vérification, « Ajouter à la recherche » exige une destination active explicitement choisie. Le backend valide cette destination, transfère les références par le mécanisme de déplacement existant, puis indexe le texte approuvé dans ce dossier. Les documents déjà rattachés par l’ancienne version ne sont ni déplacés ni supprimés automatiquement : ils restent accessibles sous « Anciennes transcriptions de ce dossier », sans possibilité d’y lancer de nouveaux imports OCR. La publication de ces transcriptions demande également une destination explicite.
+Après vérification, « Ajouter à la recherche » exige une destination active explicitement choisie. Le backend valide cette destination, transfère les références par le mécanisme de déplacement existant, puis indexe les contenus approuvés dans ce dossier. Les documents déjà rattachés par l’ancienne version ne sont ni déplacés ni supprimés automatiquement : ils restent accessibles sous « Anciennes transcriptions de ce dossier », sans possibilité d’y lancer de nouveaux imports OCR. La publication de ces transcriptions demande également une destination explicite.
 
 Cette évolution nécessite un redémarrage du backend. Ne pas interrompre un OCR en cours sans décision explicite de l’utilisateur ; attendre sa fin ou convenir d’une interruption conservant les pages déjà transcrites. Avant activation, l’interface signale l’indisponibilité de l’espace de préparation.
+
+
+## Mode Général
+
+L’onglet Général affiche une synthèse du dossier, développable par thème, document et section, avec liens vers les sources et pages physiques. Les synthèses sont générées
+après publication de chaque nouvel import dans une file indépendante : un échec
+n’annule pas l’indexation. Pour un dossier existant, cliquer sur **Préparer la synthèse** ;
+le même bouton relance une préparation en erreur. Après redémarrage, la reprise est
+explicite et réutilise les nœuds déjà sauvegardés. Qwen et son tunnel sont nécessaires
+pour préparer les synthèses et répondre à une question inédite, pas pour consulter une
+synthèse déjà disponible. Les générations utilisent le transport existant avec un budget de sortie borné.
+Le délai par appel est de 90 secondes en préparation et de 30 secondes pour une question.
+
+La couverture indique les documents publiés disposant d’un artefact compatible et le
+nombre de documents exclus. Les champs JSON historiques et documents non indexés sont
+exclus. Une synthèse disponible peut donc être partielle. Les résumés suivent la langue
+du dossier (français si non définie), les réponses suivent la langue de l’interface.
+Les déclarations doivent rester attribuées ; citations valides et exactitude de
+l’interprétation sont deux propriétés distinctes. Une omission ne démontre jamais
+l’absence d’information dans tout le dossier.
+
+Les questions utilisent le résumé global et jusqu’à deux thèmes et deux documents sélectionnés
+localement par recouvrement lexical, puis les extraits originaux entiers qui tiennent
+dans un contexte borné. Cette sélection simple peut manquer des nuances : utiliser
+**Approfondir en recherche** pour une question précise. Les réponses réussies sont
+mises en cache en mémoire (32 entrées), par question, langue et révision du dossier.
+
+Les nœuds dérivés sont stockés dans `web_data/summaries.sqlite`, séparément du catalogue
+et des collections d’extraits. Les empreintes incluent sources, périmètre, langue,
+configuration du modèle et prompt. Une modification rend les anciennes synthèses
+inaccessibles ; utiliser **Préparer la synthèse** pour actualiser après une mutation.
+Déplacements, suppressions et changements de langue purgent les caches du dossier.
+Les nœuds d’un import remplacé peuvent subsister comme checkpoints jusqu’à une purge
+du dossier ; les sauvegardes ne sont pas effacées automatiquement.
+
+API : `GET /api/dossiers/{id}/overview` consulte sans appel modèle ; `POST` au même
+chemin prépare ou reprend ; `POST /api/dossiers/{id}/general/questions` accepte
+`question` et `language` (`fr`, `en`, `es`, `ar`). Les références ne sont jamais des
+chemins système. Les lectures chaudes réutilisent l’instantané tant que les artefacts
+et métadonnées n’ont pas changé. Aucun objectif chiffré de latence ou de qualité
+sémantique n’est encore validé sur le serveur distant.

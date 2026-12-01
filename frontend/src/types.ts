@@ -43,6 +43,7 @@ export interface Hit {
   page_end: number | null;
   name: string;
   kind: string;
+  content_kind?: "image_description";
 }
 export interface Selection {
   dossier_id?: string;
@@ -50,6 +51,7 @@ export interface Selection {
   name: string;
   page: number;
   text?: string;
+  content_kind?: "image_description";
 }
 export interface Source {
   kind: "pdf" | "text";
@@ -74,7 +76,12 @@ export interface SearchResponse {
 }
 
 export interface OCRState {
-  pages: {page: number; transcription: string; observations: string; raw: string}[];
+  pages: {page: number; transcription: string; observations: string; image_description?: string; raw: string}[];
   page_count?: number;
   model?: string;
 }
+
+export interface SummaryClaim { text: string; source_ids: string[] }
+export interface SummaryNode { key: string; title: string; level: string; claims: SummaryClaim[]; limits: string; children: SummaryNode[]; themes?: SummaryNode[]; document_id?: string; document_ids?: string[] }
+export interface Overview { generated_at: string | null; revision: string; status: string; tree: SummaryNode | null; included: number; excluded: string[];
+  sources: Record<string, Omit<Selection, "page"> & {page: number | null}> }

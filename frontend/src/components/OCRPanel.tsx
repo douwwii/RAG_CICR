@@ -153,6 +153,15 @@ export function OCRPanel({
       setPending(null);
     }
   }
+  function editPage(field: "transcription" | "image_description", value: string) {
+    setState((old) => old && {
+      ...old,
+      pages: old.pages.map((p, i) => i === page ? { ...p, [field]: value } : p),
+    });
+    setDirty(true);
+    setNotice("");
+  }
+
   async function action(kind: Exclude<Action, "upload">, retryPage?: number) {
     if (kind === "retry" && !mayDiscard()) return;
     setPending(kind);
@@ -166,6 +175,7 @@ export function OCRPanel({
           ? { retry: true, retry_page: retryPage }
           : {
               pages: state?.pages.map((p) => p.transcription),
+              image_descriptions: state?.pages.map((p) => p.image_description ?? ""),
               publish: kind === "publish",
               destination: kind === "publish" ? destination : undefined,
             },
@@ -201,7 +211,8 @@ export function OCRPanel({
         : state.pages
             .map(
               (p) =>
-                `# Page ${p.page}\n\n${p.transcription}\n\n## ${t("Observations")}\n\n${p.observations}`,
+                `# Page ${p.page}\n\n${p.transcription}\n\n## ${t("Observations")}\n\n${p.observations}`
+                + (p.image_description ? `\n\n## ${t("Description d’image")}\n\n${p.image_description}` : ""),
             )
             .join("\n\n");
     const url = URL.createObjectURL(
@@ -518,25 +529,27 @@ export function OCRPanel({
             value={pageData.transcription}
             readOnly={working}
             aria-describedby={`${prefix}-help`}
-            onChange={(e) => {
-              const value = e.target.value;
-              setState(
-                (old) =>
-                  old && {
-                    ...old,
-                    pages: old.pages.map((p, i) =>
-                      i === page ? { ...p, transcription: value } : p,
-                    ),
-                  },
-              );
-              setDirty(true);
-              setNotice("");
-            }}
+            onChange={(e) => editPage("transcription", e.target.value)}
           />
           <p id={`${prefix}-help`} className="ocr-hint">
             {t(
               "Conservez les mentions d’incertitude et vérifiez les noms, dates et nombres dans le PDF.",
             )}
+          </p>
+          <label htmlFor={`${prefix}-image`}>{t("Description d’image")}</label>
+          <textarea
+            id={`${prefix}-image`}
+            className="ocr-image-description"
+            dir="auto"
+            rows={4}
+            maxLength={2000}
+            value={pageData.image_description ?? ""}
+            readOnly={working}
+            aria-describedby={`${prefix}-image-help`}
+            onChange={(e) => editPage("image_description", e.target.value)}
+          />
+          <p id={`${prefix}-image-help`} className="ocr-hint">
+            {t("Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.")}
           </p>
           {pageData.observations && (
             <details className="ocr-observations">

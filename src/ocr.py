@@ -1,5 +1,6 @@
 """OCR Inkling : sources durables indépendantes de la génération d'index."""
 import base64
+from dataclasses import dataclass
 from hashlib import sha256
 import json
 import os
@@ -8,30 +9,51 @@ import re
 import subprocess
 from tempfile import TemporaryDirectory
 
-from pydantic import BaseModel, ConfigDict, StrictStr
+from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from pypdf import PdfReader
 from config import ROOT, OllamaConfig
 from ollama_client import OllamaClient
 from pdf_extraction import ExtractedPDF, PageSpan
 
 
+MAX_IMAGE_DESCRIPTION_LENGTH = 2000
+
+
 class OCRPage(BaseModel):
     model_config = ConfigDict(extra='forbid')
     transcription: StrictStr
     observations: StrictStr
+    image_description: StrictStr = Field(default='', max_length=MAX_IMAGE_DESCRIPTION_LENGTH)
 
 
-def parse_page(raw):
+@dataclass(frozen=True)
+class ExtractedOCR(ExtractedPDF):
+    image_descriptions: list[tuple[int, str]]
+
+
+def parse_page(raw, *, require_description=False):
     if not isinstance(raw, str):
         raise ValueError('Réponse OCR sans texte.')
     # Tolérer aussi un JSON valide si le modèle choisit spontanément ce format.
     if raw.lstrip().startswith('{'):
-        return OCRPage.model_validate_json(raw)
-    sections = re.split(r'^##[ \t]+(Transcription|Observations)[ \t]*\r?$', raw, flags=re.MULTILINE)
-    if (len(sections) != 5 or sections[0].strip()
-            or sections[1::2] != ['Transcription', 'Observations']):
-        raise ValueError('Réponse OCR invalide : sections Transcription et Observations attendues.')
-    return OCRPage(transcription=sections[2].strip(), observations=sections[4].strip())
+        page = OCRPage.model_validate_json(raw)
+    else:
+        sections = re.split(
+            r"^##[ \t]+(Transcription|Observations|Descriptions d[’']image)[ \t]*\r?$",
+            raw, flags=re.MULTILINE,
+        )
+        headings = [heading.replace("'", '’') for heading in sections[1::2]]
+        expected = ['Transcription', 'Observations']
+        if sections[0].strip() or headings not in (expected, expected + ['Descriptions d’image']):
+            raise ValueError('Réponse OCR invalide : sections absentes ou dans le mauvais ordre.')
+        fields = dict(zip(
+            ('transcription', 'observations', 'image_description'),
+            (section.strip() for section in sections[2::2]),
+        ))
+        page = OCRPage.model_validate(fields)
+    if require_description and 'image_description' not in page.model_fields_set:
+        raise ValueError('Réponse OCR incomplète : section Descriptions d’image absente.')
+    return page
 
 
 def save(path, value):
@@ -60,7 +82,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
     digest = models.get(llm.config.model_name)
     if not digest:
         raise ValueError('Modèle Inkling absent. Vérifiez le tunnel et SPOC_OCR_MODEL.')
-    prompt = (ROOT / 'prompts/ocr/v2.txt').read_text(encoding='utf-8')
+    prompt = (ROOT / 'prompts/ocr/v3.txt').read_text(encoding='utf-8')
     reader = PdfReader(pdf)
     if reader.is_encrypted or not 1 <= len(reader.pages) <= 1000:
         raise ValueError('PDF protégé ou nombre de pages invalide.')
@@ -79,6 +101,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
         if state.get('pages'):
             state.setdefault('previous_runs', []).append({k: v for k, v in state.items() if k != 'previous_runs'})
         state.update(pages=[], fingerprint=fingerprint, revisions=[], approved=None)
+        state.pop('retry_page', None)
     state.update(model=llm.config.model_name, model_digest=digest, prompt=prompt,
                  page_count=len(reader.pages), config=llm.config.model_dump())
     if len(state['pages']) > len(reader.pages):
@@ -86,7 +109,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
     for number, page in enumerate(state['pages'], 1):
         if page.get('page') != number:
             raise ValueError('Ordre des pages OCR invalide.')
-        OCRPage.model_validate({k: page[k] for k in ('transcription', 'observations')})
+        OCRPage.model_validate({k: v for k, v in page.items() if k not in ('page', 'raw')})
     save(path, state)
     numbers = ([state['retry_page']] if state.get('retry_page') else
                range(len(state['pages']) + 1, len(reader.pages) + 1))
@@ -112,7 +135,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
         if response.get('done') is not True or response.get('done_reason') == 'length':
             raise ValueError('Réponse OCR incomplète. Réessayez cette page.')
         raw = response.get('message', {}).get('content')
-        page = parse_page(raw)
+        page = parse_page(raw, require_description=True)
         result = dict(page=number, **page.model_dump(), raw=raw)
         if number <= len(state['pages']):
             state['revisions'].append(dict(page=number, previous=state['pages'][number - 1]))
@@ -129,13 +152,18 @@ def extracted(pdf):
     approved = state.get('approved')
     if not approved or len(approved) != state['page_count']:
         raise ValueError('Transcription OCR non approuvée.')
-    parts, spans, cursor = [], [], 0
+    parts, spans, descriptions, cursor = [], [], [], 0
     for number, page in enumerate(approved, 1):
         part = page['transcription'] + '\n\n'
         spans.append(PageSpan(number, cursor, cursor + len(part)))
         cursor += len(part)
         parts.append(part)
+        for paragraph in re.split(r'\n[ \t\r]*\n', page.get('image_description', '')):
+            if description := paragraph.strip():
+                descriptions.append((number, description))
     text = ''.join(parts)
-    if not text.strip() or len(text) > 2_000_000:
-        raise ValueError('Transcription vide ou trop longue.')
-    return ExtractedPDF(text, spans)
+    if len(text) > 2_000_000:
+        raise ValueError('Transcription trop longue.')
+    if not text.strip() and not descriptions:
+        raise ValueError('Aucune transcription ni description d’image à indexer.')
+    return ExtractedOCR(text, spans, descriptions)

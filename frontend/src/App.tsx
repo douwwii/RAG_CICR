@@ -17,6 +17,7 @@ import { api } from "./api/client";
 import { useDocuments } from "./hooks/useDocuments";
 import { Button } from "./components/ui/button";
 import { ImportDialog } from "./components/ImportDialog";
+import { GeneralPanel } from "./components/GeneralPanel";
 import { SourceViewer } from "./components/SourceViewer";
 import { SearchAssessment } from "./components/SearchAssessment";
 import { ManageDialog } from "./components/ManageDialog";
@@ -26,7 +27,7 @@ export default function App() {
   const { t } = useLanguage();
   const ocrWorkspace = "__ocr_workspace__";
   const ocrDocuments = useDocuments(ocrWorkspace);
-  const [tab, setTab] = useState<"search" | "ocr">("search");
+  const [tab, setTab] = useState<"search" | "ocr" | "general">("search");
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [dossier, setDossier] = useState("");
@@ -132,10 +133,11 @@ export default function App() {
       name: hit.name,
       page: hit.page_start || 1,
       text: hit.text,
+      content_kind: hit.content_kind,
     });
   }
   return (
-    <div className="desk">
+    <div className={tab === "general" && !selection ? "desk desk-general-wide" : "desk"}>
       <aside className="work-sidebar" aria-label={t("Dossiers et documents")}>
         <div className="desk-brand">
           Sillage <span>SPOC</span>
@@ -329,6 +331,7 @@ export default function App() {
           {active?.archived && <span>{t("Archivé")}</span>}
         </header>
         <nav className="ocr-actions" aria-label={t("Outils")}>
+          <Button variant={tab === "general" ? "default" : "outline"} onClick={() => setTab("general")}>{t("Général")}</Button>
           <Button
             variant={tab === "search" ? "default" : "outline"}
             onClick={() => setTab("search")}
@@ -381,6 +384,8 @@ export default function App() {
             </details>
           )}
         </div>
+        {tab === "general" && active && <GeneralPanel key={dossier} dossier={dossier} onOpen={setSelection}
+          onSearch={(q) => { setQuestion(q); setTab("search"); }} />}
         <div hidden={tab !== "search"}>
           <form
             onSubmit={(e) => {
@@ -530,7 +535,7 @@ export default function App() {
                       </small>
                     )}
                   </div>
-                  <h2 dir="auto">{hit.title}</h2>
+                  <h2 dir="auto">{hit.content_kind === "image_description" ? t("Description d’image") : hit.title}</h2>
                   {hit.relevance && (
                     <span className={`relevance relevance-${hit.relevance}`}>
                       {t(

@@ -1,6 +1,6 @@
 # Sillage — recherche documentaire avec BGE-M3
 
-Prototype local du projet SPOC : recherche dans un dossier, import de PDF numériques et de fichiers texte, consultation des passages sources. Les jeux de démonstration fournis sont fictifs. L'application affiche des extraits exacts et des jugements de pertinence ; elle ne génère pas de réponse factuelle. L’onglet OCR transcrit les scans avec Inkling sur le serveur configuré, avant vérification et ajout explicite à la recherche.
+Prototype local du projet SPOC : recherche dans un dossier, import de PDF numériques et de fichiers texte, consultation des passages sources. Les jeux de démonstration fournis sont fictifs. Le mode Recherche affiche des extraits exacts et des jugements de pertinence. Le mode Général propose une synthèse hiérarchique générée et des réponses globales sourcées, à vérifier dans les pièces originales. L’onglet OCR transcrit les scans avec Inkling sur le serveur configuré, avant vérification et ajout explicite à la recherche.
 
 ## Trouver le bon contexte
 

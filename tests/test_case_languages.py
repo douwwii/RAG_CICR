@@ -165,7 +165,11 @@ class CaseLanguageTests(unittest.TestCase):
                     if client.generate.call_count == 1:
                         return Generation(content='{}')
                     data = json.loads(payload)
-                    return Generation(content=json.dumps(proposal(data['candidates'][:data['select_count']])))
+                    chosen = data['candidates'][:data['select_count']]
+                    if 'text' not in chosen[0]:
+                        return Generation(content=json.dumps(dict(selected=[item['passage_id'] for item in chosen],
+                                                                  coverage='direct')))
+                    return Generation(content=json.dumps(proposal(chosen)))
                 client.generate.side_effect = generate
                 result = rerank(client, 'Où est Lina ?', source, limit=2, input_budget=4300,
                                 document_language=language)

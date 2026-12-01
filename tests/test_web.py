@@ -396,13 +396,15 @@ class WebTests(unittest.TestCase):
         def generate(system, text, schema):
             payload = json.loads(text)
             self.assertEqual(payload['question'], 'AB-2026/0012')
-            self.assertEqual({c['passage_id'] for c in payload['candidates']}, {c['passage_id'] for c in hits})
+            self.assertEqual([c['text'] for c in payload['candidates']], [c['text'] for c in hits])
             return Generation(content=json.dumps(proposal(payload['candidates'])))
         with patch('web.service.rewrite_question', return_value='Le hangar'), patch.object(self.service.llm, 'generate', side_effect=generate):
             response = self.client.post('/api/dossiers/A/search', json=dict(question='AB-2026/0012', document_ids=[selected]))
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()['retrieval']['mode'], 'semantic')
         self.assertEqual(response.json()['reranking']['status'], 'applied')
+        self.assertEqual([c['passage_id'] for c in response.json()['results']],
+                         [c['passage_id'] for c in hits])
 
     def test_semantic_fields_preserve_person_context_and_scope(self):
         from test_vector_store import make_record
@@ -484,7 +486,11 @@ class WebTests(unittest.TestCase):
             return source[:count]
         def generate(system, text, schema):
             data = json.loads(text)
-            return Generation(content=json.dumps(proposal(data['candidates'][:data['select_count']])))
+            chosen = data['candidates'][:data['select_count']]
+            if 'text' not in chosen[0]:
+                return Generation(content=json.dumps(dict(selected=[item['passage_id'] for item in chosen],
+                                                          coverage='direct')))
+            return Generation(content=json.dumps(proposal(chosen)))
         with patch.object(self.service, 'retrieve_candidates', side_effect=retrieve) as retrieval, \
              patch.object(self.service.llm, 'generate', side_effect=generate):
             for count, limit in [(100, 100), (100, 1), (1, 100)]:

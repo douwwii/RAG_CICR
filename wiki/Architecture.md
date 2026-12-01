@@ -13,7 +13,7 @@ Révisée le 26 novembre 2026 à partir du code et du manifeste web local. Réf�
 | Catalogue et contrats métier | [catalog.py](../src/catalog.py), [schemas.py](../src/schemas.py), [scope.py](../src/scope.py) |
 | Validation des champs et préparation du contexte | [data_loader.py](../src/data_loader.py), [catalog_index.py](../src/catalog_index.py) |
 | Embeddings et compatibilité | [embeddings.py](../src/embeddings.py), [qdrant_store.py](../src/qdrant_store.py) |
-| OCR Inkling, reprise et prompt | [ocr.py](../src/ocr.py), [prompt V2](../prompts/ocr/v2.txt), [guide OCR](../README-web.md#ocr-inkling) |
+| OCR Inkling, reprise et prompt | [ocr.py](../src/ocr.py), [prompt V3](../prompts/ocr/v3.txt), [guide OCR](../README-web.md#ocr-inkling) |
 | Extraction et ingestion documentaire | [pdf_extraction.py](../src/pdf_extraction.py), [text_extraction.py](../src/text_extraction.py), [ingestion.py](../src/ingestion.py), [passage_index.py](../src/passage_index.py) |
 | Segmentation et documents longs | [segmentation.py](../src/segmentation.py), [coherent_segmentation.py](../src/coherent_segmentation.py), [long_segmentation.py](../src/long_segmentation.py) |
 | Reformulation, reranking et transport LLM | [query_rewriting.py](../src/query_rewriting.py), [reranking.py](../src/reranking.py), [ollama_client.py](../src/ollama_client.py) |
@@ -66,7 +66,7 @@ Les répertoires de données locaux, modèles, caches et sorties ne sont pas un 
 - **Catalogue** : cinq tables métier, contraintes de clés étrangères, schéma versionné. Une base étrangère ou de version inconnue est refusée ; l'initialisation conserve les données existantes.
 - **Champs JSON** : `FieldRecord` impose un identifiant entier unique entre 0 et `2**64 - 1` et six propriétés textuelles non vides : `document_id`, `person_id`, `field_name`, `field_label`, `value`, `source_kind`. Les types sont stricts, les propriétés inconnues refusées, les valeurs sources conservées. Le rattachement au catalogue est validé avant l'indexation.
 - **Contexte des champs** : la préparation web inclut la personne explicitement associée, sans inférer une identité depuis le texte. Les valeurs et identifiants d'origine restent conservés.
-- **Source PDF** : la référence visuelle est le PDF. Le texte indexé provient de pypdf pour les PDF numériques ou de la version OCR explicitement approuvée ; positions Python avec fin exclue et pages physiques à partir de 1. Les titres Qwen sont des propositions ; les corps des passages restent tirés du texte source.
+- **Source PDF** : la référence visuelle est le PDF. Les passages indexés proviennent du texte extrait par pypdf ou de la version OCR explicitement approuvée, qui peut inclure des descriptions d’image. Les positions Python ont une fin exclue et les pages physiques commencent à 1. Les titres Qwen sont des propositions ; les corps des passages restent tirés du contenu approuvé ou extrait.
 - **Source texte importée** : `source_kind=text`, octets conservés sous `<document_id>.txt`, nom original dans la tâche. Décodage UTF-8 ou UTF-16/32 avec BOM sans transformation des retours à la ligne ; validation avant enregistrement. Artefact `extraction_kind=text`, `pages=[]`, pages des passages à `null`. Le texte structuré reste brut et suit la même publication et les mêmes mutations que le PDF. Les anciennes sources JSON/TXT restent distinctes et ne sont pas automatiquement ingérées.
 - **Segmentation texte** : [local_segmentation.py](../src/local_segmentation.py) découpe sans modèle, en privilégiant les paragraphes/phrases autour de 1 400 caractères, puis le tokenizer subdivise si nécessaire. Tous les séparateurs et offsets sont conservés. `pipeline=local_text_v1`, version `local-paragraph-v1`, aucune génération Qwen dans les tentatives. Ce parcours couvre les imports, reprises et reconstructions.
 - **Segmentation PDF** : l'ancrage cohérent restaure les frontières sur la source et conserve les zones omises. Une sortie invalide peut produire un repli technique signalé ; une panne de transport ou une sortie tronquée fait échouer l'import.
@@ -97,13 +97,37 @@ signifie « OCR à vérifier » et ne participe jamais à la recherche. Une erre
 les pages terminées. La reprise est explicite après redémarrage.
 
 Le sidecar OCR reste adjacent au PDF, indépendant du manifeste d’index. Ses pages
-physiques incluent les pages sans texte. La transcription approuvée est assemblée de
-façon déterministe avant calcul des positions et segmentation ; observations et
-réponses brutes ne participent pas au texte indexable. L’artefact d’index conserve
-l’origine OCR, l’empreinte de la série et celle de la transcription. La reconstruction
-utilise ce même chemin d’ingestion. Une republication remplace les passages du document
-avant de rendre son état done ; un échec reste exclu de la recherche.
+physiques incluent les pages sans texte. La transcription approuvée est assemblée
+avant segmentation. Chaque paragraphe de description approuvé est indexé à part
+avec `content_kind=image_description`, les positions dans le champ `image_descriptions`
+de l’artefact et un lien vers la page physique. Le mode Général utilise les mêmes
+descriptions comme sources. Avec uniquement des descriptions, l’artefact contient
+`segmentation=null`. Les observations et réponses brutes restent dans le sidecar.
+L’artefact conserve l’origine OCR, l’empreinte de la série et celle de la transcription.
+La reconstruction utilise ce même chemin d’ingestion. Une republication remplace les
+passages du document avant de rendre son état done ; un échec reste exclu de la recherche.
 
 ### Périmètre de préparation OCR
 
 Les nouvelles transcriptions utilisent le dossier technique réservé `__ocr_workspace__`, créé au démarrage et filtré de la liste des dossiers d’enquête. Il assure le rattachement obligatoire du catalogue sans choisir un dossier utilisateur implicitement. Le choix de destination est obligatoire lors de `edit_ocr(publish=True, destination=...)` ; le déplacement précède l’indexation. Aucun déplacement automatique des transcriptions préexistantes n’est effectué. Voir le [guide OCR](../README-web.md#préparation-ocr-indépendante).
+
+
+## Synthèses hiérarchiques et mode Général
+
+[summary engine](../src/summaries.py) contrôle les sorties structurées et les références,
+réduit les sections par lots bornés, puis produit les résumés documentaires, les thèmes transversaux et la synthèse du dossier. Les thèmes relient les pièces citées et alimentent les questions générales.
+[general.py](../src/web/general.py) orchestre une file séquentielle indépendante,
+les instantanés des documents publiés et les questions générales. Le mode Recherche
+et ses collections restent distincts des contenus générés.
+
+La provenance relie chaque proposition à des plages exactes du texte extrait, avec
+pages physiques si disponibles. Le backend refuse un identifiant non fourni au modèle.
+Cela ne vérifie pas automatiquement l’implication sémantique entre source et proposition.
+Les résumés sont des données dérivées, jamais une autorité sur les pièces originales.
+Les révisions incluent le prompt, les sources et le périmètre : seuls les nœuds de la
+révision actuelle sont servis, y compris pour le cache de réponses. La publication
+d’une racine dans SQLite est atomique ; les nœuds intermédiaires permettent la reprise.
+Une suppression ou un déplacement annule les tâches concernées et purge leur espace
+de cache ; les travailleurs annulés purgent leurs écritures résiduelles en quittant.
+Consulter le [guide Général](../README-web.md#mode-général) pour couverture, reprise,
+API et limites de latence et de sélection du contexte.

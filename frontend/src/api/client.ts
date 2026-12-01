@@ -1,5 +1,7 @@
 import type {
   OCRState,
+  Overview,
+  SummaryClaim,
   SearchResponse,
   Dossier,
   DocumentLanguage,
@@ -26,6 +28,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 const scope = (id: string) => `/dossiers/${encodeURIComponent(id)}`;
 export const api = {
+  generalSource: (id: string, reference: string) => request<Overview["sources"][string]>(scope(id) + "/overview/sources/" + encodeURIComponent(reference)),
+  overview: (id: string, prepare = false) => request<Overview>(scope(id) + "/overview", {method: prepare ? "POST" : "GET"}),
+  generalQuestion: (id: string, question: string, language: DocumentLanguage) =>
+    request<{claims: SummaryClaim[]; limits: string; revision: string}>(scope(id) + "/general/questions", {
+      method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, language}),
+    }),
   ocr: (id: string, document: string) =>
     request<OCRState>(
       scope(id) + `/documents/${encodeURIComponent(document)}/ocr`,
@@ -35,6 +43,7 @@ export const api = {
     document: string,
     data: {
       pages?: string[];
+      image_descriptions?: string[];
       publish?: boolean;
       retry?: boolean;
       retry_page?: number;

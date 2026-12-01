@@ -21,13 +21,15 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     from ocr import sidecar, extracted as extract_ocr
     from text_extraction import ExtractedText, decode_text
     is_text = source.source_kind == 'text'
+    is_ocr = not is_text and sidecar(path).exists()
     extracted = (ExtractedText(decode_text(Path(path).read_bytes())) if is_text else
-                 extract_ocr(path) if sidecar(path).exists() else extract_pdf(path))
+                 extract_ocr(path) if is_ocr else extract_pdf(path))
+    run = None
     if is_text:
         from local_segmentation import segment_text
         progress('Découpage local du texte')
         run = segment_text(extracted.text, source)
-    else:
+    elif extracted.text.strip():
         progress('Découpage thématique par Qwen')
         root = Path(__file__).resolve().parents[1]
         prompt_version = 'v4-multilingual' if coherent else 'v2-exemples'
@@ -54,7 +56,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
             raise ValueError('Qwen est indisponible ou sa réponse est incomplète. Vérifiez le tunnel SSH puis réessayez.')
     progress('Préparation des extraits indexables')
     passages = []
-    for parent in run.document.passages:
+    for parent in run.document.passages if run else ():
         parent_id = passage_id(source.document_id, parent.start, parent.end)
         with (model_lock if model_lock is not None else nullcontext()):
             spans = embedder.document_spans(parent.text)
@@ -67,6 +69,23 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
                 title=parent.title if run.document.status == 'validated' else 'Extrait du document',
                 text=extracted.text[start:end], start=start, end=end, page_start=first, page_end=last,
             ))
+    image_descriptions = []
+    image_offset = 0
+    for page, description in extracted.image_descriptions if is_ocr else ():
+        image_descriptions.append(description + '\n\n')
+        parent_id = passage_id(source.document_id, image_offset, image_offset + len(description),
+                               image_description=True)
+        with (model_lock if model_lock is not None else nullcontext()):
+            spans = embedder.document_spans(description)
+        for left, right in spans:
+            start, end = image_offset + left, image_offset + right
+            passages.append(IndexedPassage(
+                passage_id=passage_id(source.document_id, start, end, image_description=True),
+                parent_id=parent_id, document_id=source.document_id, dossier_id=source.dossier_id,
+                title='Description d’image', text=description[left:right], start=start, end=end,
+                page_start=page, page_end=page, content_kind='image_description',
+            ))
+        image_offset += len(description) + 2
     if not passages:
         raise ValueError('Aucun extrait indexable dans ce document.')
     # Source extraite et journal complet conservés avant publication dans l’index.
@@ -74,21 +93,24 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
                 ('context_coherent_v1' if coherent else 'strict_v1') +
                 ('+windows-v1' if len(extracted.text) > 8000 else ''))
     artifact = dict(pipeline=pipeline,
-                    extraction_kind='text' if is_text else 'ocr' if sidecar(path).exists() else 'digital',
+                    extraction_kind='text' if is_text else 'ocr' if is_ocr else 'digital',
                     text=extracted.text, pages=[asdict(p) for p in extracted.pages],
-                    segmentation=run.model_dump(), passages=[p.model_dump() for p in passages])
-    if sidecar(path).exists():
+                    segmentation=run.model_dump() if run else None,
+                    passages=[p.model_dump(exclude_defaults=True) for p in passages])
+    if is_ocr:
         from hashlib import sha256
         ocr_state = json.loads(sidecar(path).read_text(encoding='utf-8'))
         artifact['ocr_provenance'] = dict(
             fingerprint=ocr_state['fingerprint'], model=ocr_state['model'],
             model_digest=ocr_state['model_digest'],
             transcription_sha256=sha256(extracted.text.encode('utf-8')).hexdigest())
+        if image_descriptions:
+            artifact['image_descriptions'] = ''.join(image_descriptions)
     temporary = artifact_path.with_suffix('.tmp')
     temporary.write_text(json.dumps(artifact, ensure_ascii=False, indent=2), encoding='utf-8')
     temporary.replace(artifact_path)
     progress('Embeddings et indexation')
     index.add(passages, embedder)
     warning = ('Découpage thématique indisponible : extraits techniques du texte original.'
-               if run.document.status == 'fallback' else None)
+               if run and run.document.status == 'fallback' else None)
     return len(extracted.pages), len(passages), warning

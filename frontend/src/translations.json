@@ -849,6 +849,16 @@
     "es": "Ver en el documento",
     "ar": "عرض في الوثيقة"
   },
+  "Description d’image": {
+    "en": "Image description",
+    "es": "Descripción de la imagen",
+    "ar": "وصف الصورة"
+  },
+  "Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.": {
+    "en": "Check the description against the PDF and remove uncertain details before adding it to search.",
+    "es": "Revise la descripción en el PDF y quite los detalles dudosos antes de añadirla a la búsqueda.",
+    "ar": "راجع الوصف بالرجوع إلى ملف PDF واحذف التفاصيل غير المؤكدة قبل إضافته إلى البحث."
+  },
   "Détails de la recherche": {
     "en": "Search details",
     "es": "Detalles de la búsqueda",
@@ -1348,5 +1358,105 @@
     "en": "Diversify documents",
     "es": "Diversificar documentos",
     "ar": "تنويع الوثائق"
+  },
+  "Général": {
+    "en": "General",
+    "es": "General",
+    "ar": "عام"
+  },
+  "Documents couverts": {
+    "en": "Documents covered",
+    "es": "Documentos cubiertos",
+    "ar": "المستندات المشمولة"
+  },
+  "Documents exclus": {
+    "en": "Excluded documents",
+    "es": "Documentos excluidos",
+    "ar": "المستندات المستبعدة"
+  },
+  "Synthèse en préparation…": {
+    "en": "Preparing overview…",
+    "es": "Preparando síntesis…",
+    "ar": "جار إعداد الملخص…"
+  },
+  "Synthèse indisponible": {
+    "en": "Overview unavailable",
+    "es": "Síntesis no disponible",
+    "ar": "الملخص غير متاح"
+  },
+  "Préparer la synthèse": {
+    "en": "Prepare overview",
+    "es": "Preparar síntesis",
+    "ar": "إعداد الملخص"
+  },
+  "Question générale": {
+    "en": "General question",
+    "es": "Pregunta general",
+    "ar": "سؤال عام"
+  },
+  "Poser la question": {
+    "en": "Ask question",
+    "es": "Hacer la pregunta",
+    "ar": "طرح السؤال"
+  },
+  "Approfondir en recherche": {
+    "en": "Explore in search",
+    "es": "Profundizar en búsqueda",
+    "ar": "التعمق في البحث"
+  },
+  "Synthèse générée : vérifiez les sources. Une omission ne prouve pas une absence dans le dossier.": {
+    "en": "Generated overview: verify sources. An omission does not prove absence from the case.",
+    "es": "Síntesis generada: verifique las fuentes. Una omisión no demuestra ausencia en el expediente.",
+    "ar": "ملخص مولّد: تحقق من المصادر. الإغفال لا يثبت الغياب عن الملف."
+  },
+  "Source": {
+    "en": "Source",
+    "es": "Fuente",
+    "ar": "المصدر"
+  },
+  "Réserves et limites": {
+    "en": "Caveats and limits",
+    "es": "Reservas y límites",
+    "ar": "التحفظات والحدود"
+  },
+  "Section": {
+    "en": "Section",
+    "es": "Sección",
+    "ar": "القسم"
+  },
+  "Synthèse du dossier": {
+    "en": "Case overview",
+    "es": "Síntesis del expediente",
+    "ar": "ملخص الملف"
+  },
+  "Actualiser la synthèse": {
+    "en": "Update overview",
+    "es": "Actualizar síntesis",
+    "ar": "تحديث الملخص"
+  },
+  "Thèmes du dossier": {
+    "en": "Case themes",
+    "es": "Temas del expediente",
+    "ar": "موضوعات الملف"
+  },
+  "Résumés des documents": {
+    "en": "Document summaries",
+    "es": "Resúmenes de documentos",
+    "ar": "ملخصات المستندات"
+  },
+  "Quels sont les principaux enjeux de ce dossier ?": {
+    "en": "What are the main issues in this case?",
+    "es": "¿Cuáles son los principales aspectos de este expediente?",
+    "ar": "ما أبرز قضايا هذا الملف؟"
+  },
+  "Réponse en cours…": {
+    "en": "Preparing answer…",
+    "es": "Preparando respuesta…",
+    "ar": "جار إعداد الإجابة…"
+  },
+  "Réponse sourcée": {
+    "en": "Answer with sources",
+    "es": "Respuesta con fuentes",
+    "ar": "إجابة موثقة بالمصادر"
   }
 }

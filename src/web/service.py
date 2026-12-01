@@ -61,12 +61,15 @@ class WebService(Management):
         from schemas import Dossier
         with Catalog(self.catalog_path) as catalog:
             catalog.register(dossiers=[Dossier(dossier_id=OCR_WORKSPACE, title='OCR — préparation')])
+        from web.general import GeneralService
+        self.general = GeneralService(self)
         self.recover_move()
         self.recover_delete()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='pdf-ingestion')
 
     def close(self):
         self.executor.shutdown(wait=True)
+        self.general.executor.shutdown(wait=True)
         self.client.close()
 
     def encoder(self):
@@ -180,8 +183,9 @@ class WebService(Management):
         source = self.source(dossier_id, document_id)
         return json.loads(sidecar(source['path']).read_text(encoding='utf-8'))
 
-    def edit_ocr(self, dossier_id, document_id, pages=None, *, publish=False, retry=False, retry_page=None, destination=None):
-        from ocr import sidecar, save
+    def edit_ocr(self, dossier_id, document_id, pages=None, *, image_descriptions=None,
+                 publish=False, retry=False, retry_page=None, destination=None):
+        from ocr import MAX_IMAGE_DESCRIPTION_LENGTH, sidecar, save
         self.require_dossier(dossier_id)
         if publish:
             if not destination or destination == OCR_WORKSPACE:
@@ -191,6 +195,8 @@ class WebService(Management):
             raise ValueError('Actions OCR incompatibles.')
         if pages is not None and sum(map(len, pages)) > 2_000_000:
             raise ValueError('Transcription trop longue.')
+        if image_descriptions is not None and any(len(text) > MAX_IMAGE_DESCRIPTION_LENGTH for text in image_descriptions):
+            raise ValueError('Description d’image trop longue.')
         with self.lock:
             job = self.jobs.documents(dossier_id).get(document_id)
             if not job or job['status'] in {'queued', 'running'}:
@@ -209,15 +215,21 @@ class WebService(Management):
             else:
                 if len(state['pages']) != state['page_count']:
                     raise ValueError('OCR incomplet.')
-                if pages is not None:
-                    if len(pages) != len(state['pages']):
-                        raise ValueError('Nombre de pages incorrect.')
-                    state['revisions'].append([p['transcription'] for p in state['pages']])
-                    for page, text in zip(state['pages'], pages):
-                        page['transcription'] = text
+                edits = [('transcription', pages), ('image_description', image_descriptions)]
+                edits = [(field, values) for field, values in edits if values is not None]
+                if any(len(values) != len(state['pages']) for _, values in edits):
+                    raise ValueError('Nombre de pages incorrect.')
+                if edits:
+                    state['revisions'].append([
+                        {field: p.get(field, '') for field, _ in edits} for p in state['pages']
+                    ])
+                    for field, values in edits:
+                        for page, value in zip(state['pages'], values, strict=True):
+                            page[field] = value
                 state['approved'] = state['pages'] if publish else None
-                if publish and not any(p['transcription'].strip() for p in state['pages']):
-                    raise ValueError('Transcription vide.')
+                if publish and not any(p['transcription'].strip() or p.get('image_description', '').strip()
+                                       for p in state['pages']):
+                    raise ValueError('Aucune transcription ni description d’image à indexer.')
             if publish and dossier_id != destination:
                 self.move_document(dossier_id, document_id, destination)
                 dossier_id = destination
@@ -255,6 +267,10 @@ class WebService(Management):
             )
             self.jobs.update(job_id, status='done', stage='Terminé', page_count=pages,
                              passage_count=count, warning=warning)
+            try:
+                self.general.overview(source.dossier_id, prepare=True)
+            except Exception:
+                log.exception('Préparation de synthèse indisponible')
         except Exception as exc:
             log.exception('Échec de l’import %s', job_id)
             message = str(exc) if isinstance(exc, ValueError) else 'Le traitement a échoué. Consultez le journal du serveur.'
@@ -274,12 +290,17 @@ class WebService(Management):
             raise ValueError('Source absente du dossier ou non publiée.')
         artifact = self.artifact(dossier_id, p.document_id)
         saved = next((item for item in artifact['passages'] if item['passage_id'] == p.passage_id), None)
-        if saved != p.model_dump() or artifact['text'][p.start:p.end] != p.text:
+        image_description = p.content_kind == 'image_description'
+        source_text = artifact.get('image_descriptions', '') if image_description else artifact['text']
+        if saved != p.model_dump(exclude_defaults=True) or source_text[p.start:p.end] != p.text:
             raise ValueError('Le passage ne correspond plus au texte source.')
-        return dict(passage_id=p.passage_id, parent_id=p.parent_id,
+        hit = dict(passage_id=p.passage_id, parent_id=p.parent_id,
                     document_id=p.document_id, dossier_id=dossier_id, title=p.title,
                     text=p.text, score=score, page_start=p.page_start, page_end=p.page_end,
                     name=ready[p.document_id]['filename'], kind=documents[p.document_id].source_kind)
+        if image_description:
+            hit['content_kind'] = p.content_kind
+        return hit
 
     @staticmethod
     def _field_candidate(p, score, dossier_id, persons):

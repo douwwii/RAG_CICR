@@ -37,14 +37,28 @@ class Management:
                 self.jobs.archive(dossier_id, archived)
             if document_language is not _UNSET:
                 self.jobs.set_language(dossier_id, document_language)
+                if hasattr(self, 'general'):
+                    self.general.invalidate(dossier_id)
 
     def _set_document_scope(self, document_id, destination, artifact):
+        if hasattr(self, 'general'):
+            # Invalider les dossiers de la transaction via le journal de déplacement.
+            journal = self.data_path / 'document-move.json'
+            scopes = {destination}
+            if journal.exists():
+                move = json.loads(journal.read_text())
+                scopes.add(move['origin'])
+                if move.get('destination'):
+                    scopes.add(move['destination'])
+            for scope in scopes:
+                self.general.invalidate(scope)
         with Catalog(self.catalog_path) as catalog:
             catalog.move_document(document_id, destination)
         self.jobs.move_document(document_id, destination)
         if artifact is not None:
             updated = json.loads(json.dumps(artifact))
-            updated['segmentation']['document']['source']['dossier_id'] = destination
+            if updated['segmentation'] is not None:
+                updated['segmentation']['document']['source']['dossier_id'] = destination
             for p in updated['passages']:
                 p['dossier_id'] = destination
             path = self.artifact_path / (document_id+'.json')
@@ -108,6 +122,12 @@ class Management:
             return
         data = json.loads(journal.read_text())
         ids = data['documents']
+        if hasattr(self, 'general'):
+            # Le journal porte les documents encore présents avant retrait du catalogue.
+            with Catalog(self.catalog_path, read_only=True) as catalog:
+                for dossier in catalog.list_dossiers():
+                    if data['dossier'] == dossier.dossier_id or any(d.document_id in ids for d in catalog.list_documents(dossier.dossier_id)):
+                        self.general.invalidate(dossier.dossier_id)
         for collection in [self.index_config.fields.collection_name, self.index_config.passage_collection]:
             if ids and self.client.collection_exists(collection):
                 result = self.client.delete(collection, points_selector=models.FilterSelector(filter=models.Filter(must=[
