@@ -86,7 +86,7 @@ Variables facultatives à définir **avant** de démarrer :
 - `SPOC_OLLAMA_URL` : URL locale du tunnel.
 - `SPOC_OLLAMA_MODEL` : modèle installé sur la machine, par défaut `qwen3.8:27b-mlx`.
 - `SPOC_WEB_DATA` : répertoire des fichiers importés, textes extraits et journal des traitements, par défaut `web_data/`.
-- `SPOC_RERANK_CANDIDATES` : nombre total de candidats, entre 20 et 30, par défaut 30.
+- `SPOC_RERANK_CANDIDATES` : nombre total de candidats par défaut côté serveur, entre 1 et 100, par défaut 30. Le curseur de recherche peut remplacer cette valeur pour chaque requête.
 
 Ne pas changer `SPOC_WEB_DATA` pour une session déjà alimentée sans déplacer les fichiers et leur catalogue de façon cohérente.
 
@@ -134,9 +134,9 @@ Pour régénérer les PDF de démonstration : `.venv/bin/python scripts/create_d
 
 ## Préparation des questions
 
-La recherche envoie d’abord la question à Qwen pour obtenir une phrase de recherche concise, sans réponse ni ajout de faits. BGE-M3 encode ensuite cette formulation et Qdrant classe les candidats par similarité cosinus dans le dossier sélectionné. Le reranking décrit plus bas sélectionne les cinq résultats affichés. Une panne Qwen ou une formulation invalide/trop longue fait utiliser la question originale. Cette étape de reformulation ne garantit pas à elle seule une amélioration de pertinence.
+La recherche envoie d’abord la question à Qwen pour obtenir une phrase de recherche concise, sans réponse ni ajout de faits. BGE-M3 encode ensuite cette formulation et Qdrant classe les candidats par similarité cosinus dans le dossier sélectionné. Le reranking décrit plus bas sélectionne les résultats selon la limite demandée (cinq par défaut). Une panne Qwen ou une formulation invalide/trop longue fait utiliser la question originale. Cette étape de reformulation ne garantit pas à elle seule une amélioration de pertinence.
 
-La reformulation utilise le prompt multilingue V5, avec contrôles conservateurs des noms, nombres, mois et négations. Le [banc de reformulation](experiments/query_rewriting/README.md) précise pourquoi ses anciennes mesures ne constituent pas une évaluation de la configuration BGE-M3 actuelle.
+Sans langue de dossier définie, la reformulation utilise le prompt multilingue V5 et conserve la langue de la question. Avec une [langue majoritaire](#langue-majoritaire-du-dossier), les consignes localisées demandent une question dans cette langue avant l’encodage BGE-M3. Les contrôles conservateurs portent sur les noms capitalisés, nombres, mois équivalents entre langues, présence de négation et d’incertitude, et maintien d’une question explicite. Ce sont des heuristiques, pas une validation du sens ; elles peuvent refuser une traduction correcte et provoquer le repli sur la question originale. Le [banc de reformulation](experiments/query_rewriting/README.md) précise pourquoi ses anciennes mesures ne constituent pas une évaluation de la configuration BGE-M3 actuelle.
 
 
 ## Recherche sémantique
@@ -145,17 +145,19 @@ La recherche utilise uniquement les embeddings BGE-M3, avec reformulation Qwen p
 
 ## Prompts actifs
 
-| Étape | Prompt courant | Sélection dans le code |
+| Étape | Prompt sans langue de dossier définie | Sélection dans le code |
 |---|---|---|
 | Reformulation | [V5 multilingue](prompts/query_rewriting/v5-multilingual.txt) | `src/query_rewriting.py` |
 | Segmentation cohérente | [V4 multilingue](prompts/segmentation/v4-multilingual.txt) | `src/ingestion.py`, si `coherent=True` dans le profil actif |
 | Reranking | [V3 multilingue](prompts/reranking/v3-multilingual.txt) | `src/reranking.py` |
 
+Une langue de dossier explicite sélectionne à la place le jeu de consignes `case_languages/v1` : [français](prompts/case_languages/v1/fr.json), [anglais](prompts/case_languages/v1/en.json), [espagnol](prompts/case_languages/v1/es.json) ou [arabe](prompts/case_languages/v1/ar.json), chargé par `src/prompt_languages.py`. Chaque jeu couvre reformulation, segmentation PDF, reranking par lots, fusion et corrections. La segmentation enregistre `case-v1-<langue>` et l’empreinte du prompt dans l’artefact ; la langue participe aussi à l’identité des checkpoints et du cache de reranking.
+
 Les anciennes consignes restent dans le dépôt pour les expériences et la compatibilité. Leur présence ne signifie pas qu’elles sont actives. Une modification de prompt ne redécoupe pas les documents déjà indexés ; un nouvel import ou une reconstruction est nécessaire pour appliquer une nouvelle segmentation.
 
 ## Profil BGE-M3
 
-La version de référence utilise `BAAI/bge-m3` à la révision `5617a9f61b028005a4858fdac845db406aefb181`, CPU, batch de quatre et quatre threads. Elle encode la question préparée et les documents avec le même modèle. La recherche reste limitée au dossier et à cinq passages maximum.
+La version de référence utilise `BAAI/bge-m3` à la révision `5617a9f61b028005a4858fdac845db406aefb181`, CPU, batch de quatre et quatre threads. Elle encode la question préparée et les documents avec le même modèle. La recherche reste limitée au dossier et au nombre de passages demandé.
 
 - Champs historiques : le nom de la personne explicitement associée est inclus dans l’embedding. Les valeurs et identifiants source sont conservés.
 - PDF : prompt `prompts/segmentation/v4-multilingual.txt`, ancrage des frontières dans le texte original, regroupement des intertitres courts, conservation des réserves et des phrases complètes lorsque Qwen les propose correctement. Toute la source est conservée, y compris les zones omises dans la proposition du modèle. Un échec d’ancrage entraîne la nouvelle tentative/repli explicite habituels.
@@ -190,15 +192,19 @@ Le retour arrière change uniquement l’index consulté : les PDF importés dep
 
 ## Reranking Qwen et bilan de pertinence
 
-La recherche récupère **30 candidats** au total par similarité cosinus, vérifie leurs sources, puis demande à Qwen d’en classer cinq. La recherche prépare la question avec Qwen avant son encodage. Le nombre de candidats est configurable entre 20 et 30 via `SPOC_RERANK_CANDIDATES` avant le démarrage. Il ne s’agit pas de 30 candidats par collection : les champs et passages PDF sont réunis puis limités au nombre demandé.
+Deux curseurs permettent de choisir de **1 à 100 passages à examiner** et de **1 à 100 résultats à afficher**, avec respectivement **30 et 5** par défaut dans l’interface. Les réglages sont envoyés à chaque recherche (`candidate_k` et `top_k`). Le nombre de résultats ne dépasse jamais les candidats disponibles, même si la limite d’affichage est supérieure. Augmenter ces valeurs peut ralentir la recherche.
+
+La case **Diversifier les documents**, désactivée par défaut, conserve la moitié arrondie au supérieur du budget de candidats pour les meilleurs passages globaux. Elle recherche ensuite le meilleur passage de chaque autre document autorisé, réserve les places restantes aux meilleurs de ces documents, puis complète avec les candidats globaux si nécessaire. Le budget total reste inchangé. Avec un seul candidat, le classement reste identique. Cette exploration peut ralentir la recherche ; elle ne garantit ni la pertinence de chaque source supplémentaire ni la découverte de contradictions. Le reranker garde la sélection finale. L’API accepte `diversify: true` et restitue ce réglage dans `retrieval`.
+
+La recherche prépare la question avec Qwen avant son encodage, récupère les candidats par similarité cosinus, vérifie leurs sources, puis demande à Qwen de sélectionner et ordonner les résultats. Les champs et passages PDF sont réunis puis limités au nombre demandé, et non par collection. Sans `candidate_k`, l’API utilise `SPOC_RERANK_CANDIDATES`, configurable de 1 à 100 avant le démarrage (30 par défaut). Sans `top_k`, elle demande cinq résultats.
 
 Le reranker juge la question originale, pas uniquement sa reformulation. Il ne reçoit pas les scores cosinus et renvoie des identifiants existants, une catégorie (`direct`, `partial`, `context`, `unrelated`), une justification courte et un diagnostic global. Le backend reprend les textes originaux, sans copier une version générée par le modèle. Le score affiché est la similarité cosinus ; il ne détermine pas l’ordre final et n’est pas une probabilité de vérité.
 
 Le bilan affiché décrit la pertinence et les limites des extraits à partir des catégories de Qwen, avec des liens vers les passages. Il n’est pas une synthèse factuelle libre : les premiers essais ont montré une perte possible de conditionnel dans une telle synthèse. Les faits et leurs réserves restent lisibles dans les passages exacts. Les catégories et justifications demeurent des jugements du modèle, à vérifier.
 
-En cas de réponse invalide, délai, modèle occupé ou budget dépassé, les cinq premiers résultats du classement choisi sont retournés avec un avertissement et sans bilan prétendument réussi. Les identifiants inconnus, doublons et sorties hors schéma sont refusés. Une seule nouvelle tentative est permise avec les identifiants contraints par le schéma ; si elle échoue, le repli est explicite. Un lot contient au plus 60 000 octets JSON UTF-8 ; les extraits restent entiers. Un traitement par petits lots est prévu jusqu’à quatre lots avec sélection finale ; si les finalistes dépassent encore le budget, le système revient explicitement au classement du mode choisi. Aucune troncature silencieuse.
+En cas de réponse invalide, délai, modèle occupé ou budget dépassé, les premiers résultats du classement choisi, dans la limite demandée, sont retournés avec un avertissement et sans bilan prétendument réussi. Les identifiants inconnus, doublons et sorties hors schéma sont refusés. Une seule nouvelle tentative est permise avec les identifiants contraints par le schéma ; si elle échoue, le repli est explicite. Un lot contient au plus 60 000 octets JSON UTF-8 ; les extraits restent entiers. Les passages sont analysés par lots, puis les finalistes sont départagés. Si leurs textes réunis dépassent le budget, la sélection finale utilise leurs identifiants, catégories et justifications de pertinence produits par les lots, avec un avertissement visible ; chaque passage a été examiné intégralement dans son lot. Cette fusion peut perdre des nuances et ne remplace pas la vérification des sources. Si même les jugements dépassent le budget, le repli est explicite. Aucune troncature silencieuse.
 
-Une seule analyse de reranking est exécutée à la fois dans ce backend local. La première analyse peut prendre plusieurs dizaines de secondes sur la machine distante, davantage en cas d’attente sur la machine partagée. Les 32 dernières analyses réussies sont conservées en mémoire, uniquement pour une question et une liste de candidats identiques. Les sources sont relues/vérifiées avant consultation de ce cache. Les erreurs ne sont pas mises en cache ; redémarrer le backend vide ce cache, notamment après un changement du modèle distant.
+Une seule analyse de reranking est exécutée à la fois dans ce backend local. La première analyse peut prendre plusieurs dizaines de secondes sur la machine distante, davantage en cas d’attente sur la machine partagée. Les 32 dernières analyses réussies sont conservées en mémoire, uniquement pour une question, une liste de candidats et une limite de résultats identiques. Les sources sont relues/vérifiées avant consultation de ce cache. Le budget de génération et le délai par appel augmentent avec le nombre de résultats demandé ; plusieurs lots et une nouvelle tentative peuvent allonger le temps total. Les erreurs ne sont pas mises en cache ; redémarrer le backend vide ce cache, notamment après un changement du modèle distant.
 
 Le [banc de classement](experiments/reranking/README.md) utilise les sources fictives de `data/reranking_demo/`. Ce corpus est séparé du catalogue de démonstration pour ne pas le polluer avec des copies et références fictives adversariales.
 
@@ -228,14 +234,24 @@ Validation : tests synthétiques d’un PDF de 120 pages, texte multilingue, abs
 
 Le sélecteur en haut de l’interface propose français, anglais, espagnol et arabe. Le choix est mémorisé localement dans le navigateur et reste indépendant de la question et des documents. Le mode arabe définit `lang=ar` et `dir=rtl` ; les extraits utilisent leur propre direction de lecture. Les noms de dossiers, les noms de fichiers et les textes sources restent inchangés. Les libellés, les statuts, l’import, le lecteur de sources et les bilans de pertinence fixes sont traduits sans appel LLM. Des erreurs détaillées non répertoriées du serveur peuvent rester en français.
 
-Le prompt de reformulation V5 multilingue conserve la langue de la question ; les contrôles conservateurs protègent aussi les négations anglaises, espagnoles et arabes. Le prompt de segmentation V4 demande des titres dans la langue du passage et préserve le texte original. Le reranker V3 compare les sens entre langues et demande des justifications dans la langue de la question. Cette consigne reste imparfaitement suivie sur certains cas entre langues ; les justifications libres peuvent encore apparaître en français. Les anciennes versions de prompts restent disponibles. Aucun ancien document n’est traduit ou réindexé automatiquement.
+Le prompt de segmentation demande des titres dans la langue du passage et préserve le texte original. Le reranker compare les sens entre langues, juge toujours la question originale et demande des justifications dans la langue de cette question, même si les consignes sont rédigées dans une autre langue. Cette consigne reste imparfaitement suivie sur certains cas entre langues ; les justifications libres peuvent encore apparaître en français. Les anciennes versions de prompts restent disponibles. Aucun ancien document n’est traduit ou réindexé automatiquement.
+
+### Langue majoritaire du dossier
+
+À la création d’un dossier, choisir la langue majoritaire de ses documents : français, anglais, espagnol ou arabe. Ce réglage est modifiable dans **Gérer le dossier**, indépendamment de la langue de l’interface. Il est enregistré côté serveur pour ce seul dossier dans `jobs.sqlite`, table `dossier_settings`, colonne `document_language` ; l’ajout de la colonne est automatique et conserve l’archivage existant.
+
+La langue choisie détermine celle de toutes les consignes Qwen, y compris les corrections : préparation des recherches, segmentation des nouveaux imports PDF ou reconstructions, puis reranking. Les recherches demandent une reformulation de la question dans cette langue. Les noms, lieux, identifiants et nombres restent inchangés ; les noms de mois peuvent être traduits à date constante. Une erreur Qwen, une sortie invalide ou un dépassement de longueur conserve la question originale. Les documents et extraits ne sont jamais traduits. Le texte importé conserve son découpage local ; l’OCR Inkling de l’espace de préparation reste indépendant.
+
+Les dossiers existants restent sans langue définie et conservent leur comportement. L’option **Non définie (comportement actuel)** permet de rétablir ce fonctionnement. Le changement s’applique aux recherches suivantes et aux futurs découpages, sans modifier l’index existant. Une amélioration de pertinence n’est pas garantie et nécessite une évaluation sur le dossier réel.
+
+L’API expose `document_language` dans la liste et la création des dossiers. `POST /api/dossiers` et `PATCH /api/dossiers/{dossier_id}` acceptent `fr`, `en`, `es`, `ar` ou `null`. Omettre le champ à la création garde le comportement historique ; l’omettre dans un PATCH conserve le réglage, et `null` le réinitialise. Les autres valeurs sont refusées.
 
 `node frontend/scripts/check-i18n.cjs` vérifie les traductions déclarées. Les essais réels sur données fictives et leurs limites sont dans `experiments/multilingual/`. Ils isolent segmentation et recherche textuelle ; ils ne prouvent pas la qualité d’extraction de PDF arabes réels ou de scans.
 
 
 ## Bureau documentaire et gestion des dossiers
 
-L’interface se répartit entre gestion des dossiers et documents, recherche, et lecteur source. Les introductions et statistiques permanentes ont été retirées ; les scores et justifications détaillées sont accessibles dans « Détails de la recherche ». Les cinq passages restent sourcés, avec accès à la page originale. Le lecteur peut être agrandi ; sur écran étroit il s’ouvre au-dessus des résultats. Les quatre langues et le mode RTL sont conservés.
+L’interface se répartit entre gestion des dossiers et documents, recherche, et lecteur source. Les introductions et statistiques permanentes ont été retirées ; les scores et justifications détaillées sont accessibles dans « Détails de la recherche ». Les passages affichés restent sourcés, avec accès à la page originale. Le lecteur peut être agrandi ; sur écran étroit il s’ouvre au-dessus des résultats. Les quatre langues et le mode RTL sont conservés.
 
 Le bouton « Nouveau dossier » crée un dossier nommé. L’action « Gérer le dossier » permet de renommer, archiver après confirmation et restaurer. Le filtre « Archivés » donne accès aux dossiers retirés de la liste active. L’archivage conserve les documents et interdit les nouveaux imports et recherches jusqu’à restauration. La lecture des documents existants reste possible. La suppression définitive dispose d’une confirmation distincte.
 
@@ -276,17 +292,27 @@ Variables facultatives avant démarrage :
 - `SPOC_OCR_MODEL` : nom exact du modèle Inkling.
 - `SPOC_OCR_MAX_MIB` : limite des imports OCR, 100 Mio par défaut ; l’import numérique reste à 20 Mio.
 
-Le [prompt V1](prompts/ocr/v1.txt) distingue transcription et observations. Les images
-sont rendues une par une à 200 DPI, limitées à 2400 pixels sur le grand côté ; elles
-sont temporaires. Les inférences sont séquentielles, à température zéro, avec une
-limite de 16384 tokens et un délai de 600 secondes par appel. Ces valeurs constituent
-un réglage initial à évaluer, pas une garantie de précision.
+Le [prompt V2](prompts/ocr/v2.txt) distingue transcription et observations, autorise
+une présentation simple et demande de poursuivre après les zones illisibles.
+Le modèle répond en deux sections de texte, `## Transcription` puis `## Observations`,
+sans JSON ni schéma contraint dans l'appel Ollama. Les demandes de JSON pouvaient
+déclencher une répétition d'espaces sur la page 5 de Mancha 4 avec Inkling/MLX.
+Les sections sont validées et converties localement dans le format habituel ; un
+JSON valide reste accepté si le modèle en produit spontanément. Les observations
+restent séparées du texte indexable, et la réponse brute est conservée.
+Les images sont rendues une par une à 200 DPI, limitées à 2400 pixels sur le grand côté ; elles
+sont temporaires. Les inférences sont séquentielles, à température zéro, sans délai
+maximal côté application ni plafond de tokens de génération (`num_predict=-1`).
+Les limites propres au modèle et au serveur restent applicables ; une génération
+qui boucle peut donc rester en cours. Les réponses incomplètes ou invalides restent refusées.
 
 La progression et chaque page terminée sont sauvegardées. Après une erreur ou un
 redémarrage, sélectionner le document et « Reprendre la transcription ». Dans « Téléchargement et nouvelle lecture », « Relire cette page »
 remplace uniquement la page sélectionnée et conserve sa version antérieure. La reprise
 exige le même PDF, modèle (empreinte), prompt et paramètres ; un changement crée une
 nouvelle série, en conservant l’ancienne dans les données OCR.
+Le seul retrait de l’ancien plafond de 16384 tokens conserve les pages terminées
+si le PDF, le modèle, le prompt et les autres paramètres sont identiques.
 
 Un document transcrit reçoit l’état **OCR à vérifier** et reste exclu de la recherche.
 Les observations ne sont jamais indexées. Corriger le texte puis enregistrer, ou cliquer

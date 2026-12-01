@@ -25,6 +25,7 @@ def segment_document(
     retry_invalid: bool = True,
     restore_separators: bool = False,
     coherent: bool = False,
+    retry_prompt: str | None = None,
 ) -> SegmentationRun:
     if not text or not prompt.strip() or not prompt_version.strip():
         raise ValueError('Le texte, le prompt et sa version sont requis.')
@@ -57,10 +58,13 @@ def segment_document(
                 elapsed_seconds=elapsed, generation=generation,
                 error=exc.kind, detail=str(exc), offset=exc.offset,
             ))
-            system_prompt = (
-                f'{prompt}\n\nLa proposition précédente a échoué au contrôle {exc.kind}. {exc} '
-                'Repars du document complet et recopie tous les caractères, séparateurs compris.'
-            )
+            if retry_prompt:
+                system_prompt = f'{prompt}\n\n{retry_prompt.format(kind=exc.kind)}'
+            else:
+                system_prompt = (
+                    f'{prompt}\n\nLa proposition précédente a échoué au contrôle {exc.kind}. {exc} '
+                    'Repars du document complet et recopie tous les caractères, séparateurs compris.'
+                )
         else:
             attempts.append(SegmentationAttempt(elapsed_seconds=elapsed, generation=generation))
             break

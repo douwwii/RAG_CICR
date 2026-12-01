@@ -2,6 +2,7 @@ import type {
   OCRState,
   SearchResponse,
   Dossier,
+  DocumentLanguage,
   Job,
   Source,
   SourceDocument,
@@ -67,13 +68,13 @@ export const api = {
     request(scope(id) + `/documents/${encodeURIComponent(document)}/retry`, {
       method: "POST",
     }),
-  createDossier: (title: string) =>
+  createDossier: (title: string, document_language: DocumentLanguage) =>
     request<Dossier>("/dossiers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ title }),
+      body: JSON.stringify({ title, document_language }),
     }),
-  updateDossier: (id: string, data: { title?: string; archived?: boolean }) =>
+  updateDossier: (id: string, data: { title?: string; archived?: boolean; document_language?: DocumentLanguage | null }) =>
     request(scope(id), {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -88,11 +89,12 @@ export const api = {
   dossiers: () => request<Dossier[]>("/dossiers"),
   documents: (id: string) =>
     request<SourceDocument[]>(scope(id) + "/documents"),
-  search: (id: string, question: string, signal: AbortSignal, document_ids: string[] | null) =>
+  search: (id: string, question: string, signal: AbortSignal, document_ids: string[] | null,
+    candidate_k: number, top_k: number, diversify: boolean) =>
     request<SearchResponse>(scope(id) + "/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, top_k: 5, document_ids }),
+      body: JSON.stringify({ question, top_k, candidate_k, document_ids, diversify }),
       signal,
     }),
   upload: (id: string, file: File) => {

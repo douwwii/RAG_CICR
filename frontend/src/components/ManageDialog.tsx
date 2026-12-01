@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "../i18n";
 import { api } from "../api/client";
-import type { Dossier, SourceDocument } from "../types";
+import type { DocumentLanguage, Dossier, SourceDocument } from "../types";
 import { Button } from "./ui/button";
 export type ManagementAction =
   | { kind: "create" }
@@ -28,6 +28,9 @@ export function ManageDialog({
     action.kind === "dossier" ? action.dossier.title : "",
   );
   const [destination, setDestination] = useState("");
+  const [documentLanguage, setDocumentLanguage] = useState<DocumentLanguage | "">(
+    action.kind === "dossier" ? action.dossier.document_language || "" : "",
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmArchive, setConfirmArchive] = useState(false);
@@ -35,18 +38,19 @@ export function ManageDialog({
     ref.current?.showModal();
   }, []);
   async function save(archive = false) {
+    if (action.kind === "create" && !documentLanguage) return;
     setBusy(true);
     setError("");
     try {
       let selected: string | undefined;
-      if (action.kind === "create")
-        selected = (await api.createDossier(name.trim())).dossier_id;
+      if (action.kind === "create" && documentLanguage)
+        selected = (await api.createDossier(name.trim(), documentLanguage)).dossier_id;
       if (action.kind === "dossier")
         await api.updateDossier(
           action.dossier.dossier_id,
           archive
             ? { archived: !action.dossier.archived }
-            : { title: name.trim() },
+            : { title: name.trim(), document_language: documentLanguage || null },
         );
       if (action.kind === "move")
         await api.moveDocument(
@@ -126,6 +130,26 @@ export function ManageDialog({
             />
           </label>
         )}
+        {action.kind !== "move" && (
+          <>
+            <label>
+              {t("Langue majoritaire des documents")}
+              <select
+                required={action.kind === "create"}
+                value={documentLanguage}
+                onChange={(e) => setDocumentLanguage(e.target.value as DocumentLanguage | "")}
+              >
+                <option value="">
+                  {action.kind === "create" ? t("Choisir une langue") : t("Non définie (comportement actuel)")}
+                </option>
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+                <option value="es">Español</option>
+                <option value="ar">العربية</option>
+              </select>
+            </label>
+          </>
+        )}
         {error && (
           <p role="alert" className="error-message">
             {t(error)}
@@ -150,7 +174,8 @@ export function ManageDialog({
           <Button
             type="submit"
             disabled={
-              busy || (action.kind === "move" ? !destination : !name.trim())
+              busy || (action.kind === "move" ? !destination : !name.trim()) ||
+              (action.kind === "create" && !documentLanguage)
             }
           >
             {t(busy ? "En cours" : "Enregistrer")}

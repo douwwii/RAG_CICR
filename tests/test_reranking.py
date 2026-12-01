@@ -99,3 +99,48 @@ class RerankingTests(unittest.TestCase):
         self.assertEqual(result['reranking']['calls'],2)
         schema=client.generate.call_args.args[2]
         self.assertEqual(schema['$defs']['Choice']['properties']['passage_id']['enum'],[p['passage_id'] for p in source])
+
+    def test_selects_up_to_one_hundred_and_caps_at_available_candidates(self):
+        for count, limit in [(100, 100), (100, 1), (1, 100)]:
+            with self.subTest(count=count, limit=limit):
+                source = candidates(count)
+                client = Mock()
+                client.generate.return_value = Generation(content=json.dumps(proposal(source[:limit])))
+                result = rerank(client, 'Question ?', source, limit=limit)
+                self.assertEqual(result['reranking']['status'], 'applied')
+                self.assertEqual(len(result['results']), min(count, limit))
+                schema = client.generate.call_args.args[2]
+                self.assertEqual(schema['properties']['selected']['maxItems'], min(count, limit))
+
+    def test_large_batches_rank_judgments_and_restore_exact_sources(self):
+        source = candidates(100)
+        for item in source:
+            item['text'] *= 100
+        seen = []
+        def generate(system, text, schema):
+            self.assertLessEqual(len(text.encode('utf-8')), 60000)
+            data = json.loads(text)
+            for item in data['candidates']:
+                if 'text' in item:
+                    self.assertEqual(item['text'], source[int(item['passage_id'])]['text'])
+                    seen.append(item['passage_id'])
+                else:
+                    self.assertIn('reason', item)
+                    self.assertIn('label', item)
+            return Generation(content=json.dumps(proposal(data['candidates'][:data['select_count']])))
+        client = Mock()
+        client.generate.side_effect = generate
+        result = rerank(client, 'Question ?', source, limit=100)
+        self.assertEqual(result['reranking']['status'], 'applied')
+        self.assertEqual(len(result['results']), 100)
+        self.assertEqual(seen, [item['passage_id'] for item in source])
+        self.assertGreater(result['reranking']['calls'], 5)
+        self.assertIsNotNone(result['reranking']['warning'])
+        self.assertEqual([item['text'] for item in result['results']], [item['text'] for item in source])
+
+    def test_rejects_out_of_range_limits(self):
+        for limit in (0, 101):
+            with self.assertRaises(ValueError):
+                rerank(Mock(), 'Question ?', candidates(), limit=limit)
+        with self.assertRaises(ValueError):
+            rerank(Mock(), 'Question ?', candidates(101))

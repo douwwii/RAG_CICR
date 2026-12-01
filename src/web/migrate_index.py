@@ -31,10 +31,13 @@ def build_index(data_path, catalog_path, *, embedder=None, llm=None):
     old = WebIndexConfig.load(data_path)
     jobs_path = data_path / 'jobs.sqlite'
     jobs = []
+    languages = {}
     if jobs_path.exists():
         with closing(sqlite3.connect(jobs_path)) as db:
             db.row_factory = sqlite3.Row
             jobs = [dict(r) for r in db.execute('SELECT * FROM jobs')]
+            if 'document_language' in {r['name'] for r in db.execute('PRAGMA table_info(dossier_settings)')}:
+                languages = {r['dossier_id']: r['document_language'] for r in db.execute('SELECT dossier_id,document_language FROM dossier_settings')}
         if any(j['status'] in {'queued', 'running'} for j in jobs):
             raise ValueError('Terminez les imports en cours avant de migrer.')
     generation = data_path / 'indexes' / ('bge-context-coherent-' + str(uuid4()))
@@ -75,7 +78,8 @@ def build_index(data_path, catalog_path, *, embedder=None, llm=None):
             print('Réindexation :', job['filename'], flush=True)
             pages, passages, warning = ingest_pdf(path, source, llm, encoder, index,
                 config.artifact_path / (source.document_id + '.json'),
-                lambda stage: print('  ' + stage, flush=True), coherent=True)
+                lambda stage: print('  ' + stage, flush=True), coherent=True,
+                document_language=languages.get(job['dossier_id']))
             if warning:
                 raise ValueError('Migration non activée : le découpage cohérent est en repli.')
             counts[job['job_id']] = dict(page_count=pages, passage_count=passages)

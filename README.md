@@ -19,8 +19,9 @@ Lire seulement le document correspondant à la tâche. Les anciens guides et ré
 - Embeddings locaux : **BAAI/bge-m3**, révision épinglée dans le profil web.
 - Préparation des champs : contexte de la personne explicitement associée.
 - PDF : segmentation cohérente avec le prompt multilingue V4, puis subdivisions adaptées au tokenizer si nécessaire.
-- Recherche : mode sémantique uniquement, filtrage par dossier et documents, 30 candidats par défaut, reranking V3 et cinq extraits au maximum.
+- Recherche : mode sémantique uniquement, filtrage par dossier et documents, 30 candidats par défaut, reranking V3 ; deux curseurs de 1 à 100 règlent les candidats et les extraits affichés (5 par défaut).
 - Interface : français, anglais, espagnol et arabe ; lecture RTL pour l'arabe.
+- Langue majoritaire par dossier : choix indépendant de l’interface pour les consignes Qwen et la reformulation des recherches ; voir le [guide](README-web.md#langue-majoritaire-du-dossier).
 - Stockages : catalogue SQLite, tâches SQLite, Qdrant local et fichiers sources/artefacts.
 
 Le profil réellement chargé dépend de `web_data/active_index.json`. Vérifier `GET /api/health` après démarrage. **L'absence de manifeste n'active pas automatiquement BGE-M3** : construire l'index selon le [guide d'installation](README-web.md#installation) avant d'utiliser une installation neuve.

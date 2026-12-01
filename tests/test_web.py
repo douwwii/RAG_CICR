@@ -76,6 +76,74 @@ class WebTests(unittest.TestCase):
             time.sleep(.02)
         self.fail('Import non terminé dans le délai de test.')
 
+    def test_case_language_creation_update_validation_and_legacy_default(self):
+        from web.jobs import JobRepository
+        created = self.client.post('/api/dossiers', json={'title': 'Test langue', 'document_language': 'en'})
+        self.assertEqual(created.status_code, 201, created.text)
+        dossier = created.json()['dossier_id']
+        self.assertEqual(created.json()['document_language'], 'en')
+        self.assertEqual(JobRepository(self.service.jobs.path).language(dossier), 'en')
+        listed = {d['dossier_id']: d for d in self.client.get('/api/dossiers').json()}
+        self.assertEqual(listed[dossier]['document_language'], 'en')
+        self.assertIsNone(listed['A']['document_language'])
+        for data in ({'title': 'Renommé'}, {'archived': True}, {'archived': False}):
+            self.assertEqual(self.client.patch(f'/api/dossiers/{dossier}', json=data).status_code, 200)
+            self.assertEqual(self.service.jobs.language(dossier), 'en')
+        for language in ('es', 'ar', 'fr', None):
+            self.assertEqual(self.client.patch(f'/api/dossiers/{dossier}', json={'document_language': language}).status_code, 200)
+            self.assertEqual(self.service.jobs.language(dossier), language)
+        for language in ('de', '', 42, True, '../../other'):
+            for url, method, body in [('/api/dossiers', self.client.post, {'title': 'Invalide'}),
+                                      (f'/api/dossiers/{dossier}', self.client.patch, {})]:
+                response = method(url, json=dict(body, document_language=language))
+                self.assertEqual(response.status_code, 422, response.text)
+        self.assertEqual(self.client.patch('/api/dossiers/unknown', json={'document_language': 'en'}).status_code, 404)
+        self.assertIsNone(self.service.jobs.language('unknown'))
+
+    def test_case_language_reaches_pdf_rewrite_embedding_and_reranker(self):
+        from prompt_languages import prompts_for
+        from test_reranking import proposal
+        self.client.patch('/api/dossiers/A', json={'document_language': 'en'})
+        question, translated = 'Où est Lina ?', 'Where is Lina?'
+        def generate(prompt, text, schema):
+            if 'query' in schema['properties']:
+                self.assertEqual(prompt, prompts_for('en')['query_rewriting'])
+                self.assertEqual(text, question)
+                return Generation(content=json.dumps({'query': translated}))
+            if 'selected' in schema['properties']:
+                self.assertEqual(prompt, prompts_for('en')['reranking'])
+                data = json.loads(text)
+                self.assertEqual(data['question'], question)
+                return Generation(content=json.dumps(proposal(data['candidates'][:data['select_count']])))
+            self.assertEqual(prompt, prompts_for('en')['segmentation'])
+            return Generation(content=json.dumps({'passages': [{'title': 'Source', 'text': text}]}))
+        with patch.object(self.service.llm, 'generate', side_effect=generate):
+            job = self.wait(self.upload().json()['job'])
+            self.assertEqual(job['status'], 'done', job)
+            artifact = self.service.artifact('A', job['document_id'])
+            self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v1-en')
+            with patch.object(self.encoder, 'embed_query', wraps=self.encoder.embed_query) as encode:
+                response = self.client.post('/api/dossiers/A/search', json={'question': question})
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json()['reranking']['status'], 'applied')
+                encode.assert_called_with(translated)
+
+    def test_language_change_invalidates_reranking_cache_for_identical_candidates(self):
+        from prompt_languages import prompts_for
+        from test_reranking import candidates, proposal
+        source = candidates(2)
+        for item in source:
+            item['dossier_id'] = 'A'
+        with patch.object(self.service, 'retrieve_candidates', return_value=source), \
+             patch.object(self.service.llm, 'generate', return_value=Generation(content=json.dumps(proposal(source)))) as generate:
+            for language in ('en', 'es'):
+                self.client.patch('/api/dossiers/A', json={'document_language': language})
+                first = self.service.search_analysis('A', 'Où est Lina ?')
+                self.assertFalse(first['reranking']['cached'])
+                self.assertEqual(generate.call_args.args[0], prompts_for(language)['reranking'])
+                self.assertTrue(self.service.search_analysis('A', 'Où est Lina ?')['reranking']['cached'])
+            self.assertEqual(generate.call_count, 2)
+
     def test_search_rejects_removed_modes(self):
         for mode in ('exact', 'hybrid', 'other'):
             response = self.client.post('/api/dossiers/A/search', json=dict(question='Lina', mode=mode))
@@ -408,6 +476,39 @@ class WebTests(unittest.TestCase):
             source[0]['text']+=' Source modifiée.'
             self.service.search_analysis('A','Question ?')
             self.assertEqual(generate.call_count,2)
+
+    def test_http_search_limits_and_cache_vary_with_selection(self):
+        from test_reranking import candidates, proposal
+        source = candidates(100)
+        def retrieve(dossier, question, count, **options):
+            return source[:count]
+        def generate(system, text, schema):
+            data = json.loads(text)
+            return Generation(content=json.dumps(proposal(data['candidates'][:data['select_count']])))
+        with patch.object(self.service, 'retrieve_candidates', side_effect=retrieve) as retrieval, \
+             patch.object(self.service.llm, 'generate', side_effect=generate):
+            for count, limit in [(100, 100), (100, 1), (1, 100)]:
+                with self.subTest(count=count, limit=limit):
+                    response = self.client.post('/api/dossiers/A/search', json={
+                        'question': 'Question ?', 'candidate_k': count, 'top_k': limit})
+                    self.assertEqual(response.status_code, 200, response.text)
+                    body = response.json()
+                    self.assertEqual(body['reranking']['status'], 'applied')
+                    self.assertFalse(body['reranking']['cached'])
+                    self.assertEqual(len(body['results']), min(count, limit))
+                    self.assertEqual(body['reranking']['candidate_count'], count)
+                    retrieval.assert_called_with('A', 'Question ?', count)
+            cached = self.client.post('/api/dossiers/A/search', json={
+                'question': 'Question ?', 'candidate_k': 1, 'top_k': 100})
+            self.assertTrue(cached.json()['reranking']['cached'])
+
+    def test_http_search_rejects_invalid_counts(self):
+        for field in ('candidate_k', 'top_k'):
+            for value in (0, 101, 2.5, True):
+                with self.subTest(field=field, value=value):
+                    response = self.client.post('/api/dossiers/A/search', json={
+                        'question': 'Question ?', field: value})
+                    self.assertEqual(response.status_code, 422, response.text)
 
     def test_upload_validation_and_no_text_pdf(self):
         bad = self.client.post('/api/dossiers/A/imports', files={'file': ('bad.pdf', b'not a pdf')})

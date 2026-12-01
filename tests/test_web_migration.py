@@ -1,5 +1,6 @@
 """Migration isolée, publication contrôlée et réutilisation par le backend."""
 from pathlib import Path
+import json
 import sys
 import tempfile
 import unittest
@@ -87,6 +88,28 @@ class MigrationTests(unittest.TestCase):
             self.assertIsNone(hits[0]['page_start'])
         finally:
             service.close()
+
+    def test_rebuild_uses_the_persisted_case_language_for_pdf_prompts(self):
+        from qdrant_client import QdrantClient
+        from prompt_languages import prompts_for
+        from test_web import pdf_bytes
+        from unittest.mock import Mock
+        data = self.path / 'data'
+        service = WebService(catalog_path=self.catalog, data_path=data,
+                             embedder=self.encoder, llm=ExactLLM(), qdrant=QdrantClient(':memory:'))
+        try:
+            service.update_dossier('DOS001', document_language='es')
+            job = service.submit('DOS001', 'note.pdf', pdf_bytes('Lina was seen near the station.'))['job']
+        finally:
+            service.close()
+        client = Mock(spec=['generate'])
+        client.generate.side_effect = ExactLLM().generate
+        with patch('web.migrate_index.load_field_records', return_value=self.records):
+            config, _, _ = build_index(data, self.catalog, embedder=self.encoder, llm=client)
+        self.assertEqual(client.generate.call_args.args[0], prompts_for('es')['segmentation'])
+        artifact = json.loads((config.artifact_path / (job['document_id'] + '.json')).read_text())
+        self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v1-es')
+        self.assertEqual(''.join(p['text'] for p in artifact['passages']), artifact['text'])
 
     def test_person_context_does_not_rewrite_source_or_identifiers(self):
         with Catalog(self.catalog,read_only=True) as catalog:

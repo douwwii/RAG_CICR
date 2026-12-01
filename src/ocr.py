@@ -4,6 +4,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 from tempfile import TemporaryDirectory
 
@@ -20,6 +21,19 @@ class OCRPage(BaseModel):
     observations: StrictStr
 
 
+def parse_page(raw):
+    if not isinstance(raw, str):
+        raise ValueError('Réponse OCR sans texte.')
+    # Tolérer aussi un JSON valide si le modèle choisit spontanément ce format.
+    if raw.lstrip().startswith('{'):
+        return OCRPage.model_validate_json(raw)
+    sections = re.split(r'^##[ \t]+(Transcription|Observations)[ \t]*\r?$', raw, flags=re.MULTILINE)
+    if (len(sections) != 5 or sections[0].strip()
+            or sections[1::2] != ['Transcription', 'Observations']):
+        raise ValueError('Réponse OCR invalide : sections Transcription et Observations attendues.')
+    return OCRPage(transcription=sections[2].strip(), observations=sections[4].strip())
+
+
 def save(path, value):
     temporary = path.with_suffix('.tmp')
     temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -34,7 +48,7 @@ def client():
     return OllamaClient(OllamaConfig(
         base_url=os.environ.get('SPOC_OCR_URL', 'http://127.0.0.1:11435'),
         model_name=os.environ.get('SPOC_OCR_MODEL', 'inkling-2-mini:26b-a5b-nvfp4'),
-        timeout_seconds=None, num_predict=16384, think=False))
+        timeout_seconds=None, num_predict=-1, think=False))
 
 
 def transcribe(pdf, progress, *, transport=None, renderer=None):
@@ -46,12 +60,21 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
     digest = models.get(llm.config.model_name)
     if not digest:
         raise ValueError('Modèle Inkling absent. Vérifiez le tunnel et SPOC_OCR_MODEL.')
-    prompt = (ROOT / 'prompts/ocr/v1.txt').read_text(encoding='utf-8')
+    prompt = (ROOT / 'prompts/ocr/v2.txt').read_text(encoding='utf-8')
     reader = PdfReader(pdf)
     if reader.is_encrypted or not 1 <= len(reader.pages) <= 1000:
         raise ValueError('PDF protégé ou nombre de pages invalide.')
-    fingerprint = sha256(json.dumps([sha256(pdf.read_bytes()).hexdigest(), digest,
-        prompt, llm.config.model_dump(), 'pdftoppm-200dpi-scale2400-v1'], sort_keys=True).encode()).hexdigest()
+    fingerprint_inputs = [sha256(pdf.read_bytes()).hexdigest(), digest,
+        prompt, llm.config.model_dump(), 'pdftoppm-200dpi-scale2400-v1']
+    fingerprint = sha256(json.dumps(fingerprint_inputs, sort_keys=True).encode()).hexdigest()
+    # Retirer le plafond ne change pas les pages déjà terminées. Vérifier aussi
+    # l'ancienne empreinte pour conserver les contrôles du PDF, modèle et prompt.
+    if llm.config.num_predict == -1:
+        capped_inputs = list(fingerprint_inputs)
+        capped_inputs[3] = dict(fingerprint_inputs[3], num_predict=16384)
+        capped_fingerprint = sha256(json.dumps(capped_inputs, sort_keys=True).encode()).hexdigest()
+        if state.get('fingerprint') == capped_fingerprint:
+            state['fingerprint'] = fingerprint
     if state.get('fingerprint') != fingerprint:
         if state.get('pages'):
             state.setdefault('previous_runs', []).append({k: v for k, v in state.items() if k != 'previous_runs'})
@@ -79,15 +102,17 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
                     check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 image = target.with_suffix('.png').read_bytes()
             response = llm._request('/api/chat', dict(model=llm.config.model_name,
-                stream=False, think=False, format=OCRPage.model_json_schema(),
-                options=dict(temperature=0, num_predict=16384), messages=[
+                # Laisser le modèle produire du texte libre : le JSON peut
+                # déclencher une boucle d'espaces avec Inkling/MLX.
+                stream=False, think=False,
+                options=dict(temperature=0, num_predict=llm.config.num_predict), messages=[
                     dict(role='system', content=prompt),
                     dict(role='user', content=f'Page physique {number}.',
                          images=[base64.b64encode(image).decode()])]))
         if response.get('done') is not True or response.get('done_reason') == 'length':
             raise ValueError('Réponse OCR incomplète. Réessayez cette page.')
         raw = response.get('message', {}).get('content')
-        page = OCRPage.model_validate_json(raw)
+        page = parse_page(raw)
         result = dict(page=number, **page.model_dump(), raw=raw)
         if number <= len(state['pages']):
             state['revisions'].append(dict(page=number, previous=state['pages'][number - 1]))

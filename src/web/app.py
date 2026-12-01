@@ -13,6 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from catalog import DossierNotFoundError
 from web.service import WebService
 from web.management import ImportInProgressError
+from prompt_languages import DocumentLanguage
 
 MAX_UPLOAD = 20 * 1024 * 1024
 import os
@@ -29,7 +30,9 @@ class OCREdit(BaseModel):
 
 class SearchRequest(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
-    top_k: int = Field(default=5, ge=1, le=5)
+    top_k: int = Field(default=5, ge=1, le=100, strict=True)
+    candidate_k: int | None = Field(default=None, ge=1, le=100, strict=True)
+    diversify: bool = Field(default=False, strict=True)
     mode: Literal['semantic'] = 'semantic'
     document_ids: list[str] | None = Field(default=None, max_length=200)
 
@@ -43,6 +46,7 @@ class SearchRequest(BaseModel):
 
 class DossierName(BaseModel):
     title: str = Field(min_length=1, max_length=160)
+    document_language: DocumentLanguage | None = None
 
     @field_validator('title')
     @classmethod
@@ -55,6 +59,7 @@ class DossierName(BaseModel):
 class DossierUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=160)
     archived: bool | None = None
+    document_language: DocumentLanguage | None = None
 
 
 class DocumentMove(BaseModel):
@@ -144,11 +149,11 @@ def create_app(factory=WebService):
 
     @app.post('/api/dossiers', status_code=201)
     def create_dossier(body: DossierName, request: Request):
-        return request.app.state.service.create_dossier(body.title)
+        return request.app.state.service.create_dossier(body.title, body.document_language)
 
     @app.patch('/api/dossiers/{dossier_id}')
     def update_dossier(dossier_id: str, body: DossierUpdate, request: Request):
-        request.app.state.service.update_dossier(dossier_id, body.title, body.archived)
+        request.app.state.service.update_dossier(dossier_id, **body.model_dump(exclude_unset=True))
         return {'ok': True}
 
     @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/move')
@@ -163,7 +168,9 @@ def create_app(factory=WebService):
     @app.post('/api/dossiers/{dossier_id}/search')
     def search(dossier_id: str, body: SearchRequest, request: Request):
         return request.app.state.service.search_analysis(dossier_id, body.question, body.top_k,
-                                                         mode=body.mode, document_ids=body.document_ids)
+                                                         candidate_k=body.candidate_k,
+                                                         mode=body.mode, document_ids=body.document_ids,
+                                                         diversify=body.diversify)
 
     @app.post('/api/dossiers/{dossier_id}/ocr-imports', status_code=202)
     async def ocr_upload(dossier_id: str, request: Request, file: UploadFile = File(...)):

@@ -21,11 +21,13 @@ def boundary(text, target, stop):
 
 
 def segment_long_document(text, source, client, *, prompt, prompt_version,
-                          checkpoint_dir: Path, progress, coherent=False):
+                          checkpoint_dir: Path, progress, coherent=False, retry_prompt=None):
     config = getattr(client, 'config', None)
     identity = config.model_dump(mode='json') if hasattr(config, 'model_dump') else type(client).__name__
-    fingerprint = sha256(json.dumps([VERSION, CORE, CONTEXT, text, source.model_dump(), prompt,
-                                    prompt_version, coherent, identity], sort_keys=True).encode()).hexdigest()
+    settings = [VERSION, CORE, CONTEXT, text, source.model_dump(), prompt, prompt_version, coherent, identity]
+    if retry_prompt is not None:
+        settings.append(retry_prompt)
+    fingerprint = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
     directory = checkpoint_dir / fingerprint
     directory.mkdir(parents=True, exist_ok=True)
     cursor, passages, attempts, fallback = 0, [], [], False
@@ -48,7 +50,8 @@ def segment_long_document(text, source, client, *, prompt, prompt_version,
                 pass  # Checkpoint corrompu : recalculer cette fenêtre.
         if run is None:
             run = segment_document(text[left:right], source, client, prompt=prompt,
-                                   prompt_version=prompt_version, restore_separators=True, coherent=coherent)
+                                   prompt_version=prompt_version, restore_separators=True, coherent=coherent,
+                                   retry_prompt=retry_prompt)
             if any(a.error in TRANSPORT for a in run.attempts):
                 raise ValueError('Qwen interrompu : vérifiez le tunnel puis réimportez le même PDF pour reprendre.')
             temporary = saved.with_suffix('.tmp')

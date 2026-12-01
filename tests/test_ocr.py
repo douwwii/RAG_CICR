@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from config import OllamaConfig
-from ocr import transcribe, save, sidecar, extracted
+from ocr import client as ocr_client, transcribe, save, sidecar, extracted, parse_page
 import test_web
 from test_web import pdf_bytes
 
@@ -28,6 +28,89 @@ class FakeInkling:
             transcription='Lina au hangar. ' + page, observations='Description non indexable.'))))
 
 class OCRTests(unittest.TestCase):
+    def test_unlimited_generation_reaches_the_transport(self):
+        llm = ocr_client()
+        self.assertIsNone(llm.config.timeout_seconds)
+        self.assertEqual(llm.config.num_predict, -1)
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('one'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            raw = '## Transcription\n\nTexte complet.\n\n## Observations\n'
+            response = dict(done=True, done_reason='stop', message=dict(content=raw))
+            with patch.object(llm, 'installed_models', return_value={llm.config.model_name: 'digest'}), \
+                    patch.object(llm, '_request', return_value=response) as request:
+                state = transcribe(pdf, lambda _: None, transport=llm, renderer=lambda *_: b'image')
+            self.assertEqual(request.call_args.args[1]['options']['num_predict'], -1)
+            self.assertNotIn('format', request.call_args.args[1])
+            self.assertEqual(state['pages'][0]['transcription'], 'Texte complet.')
+            self.assertEqual(state['pages'][0]['observations'], '')
+            self.assertEqual(state['pages'][0]['raw'], raw)
+
+    def test_sections_keep_observations_out_of_indexed_text(self):
+        raw = '## Transcription\r\n\r\nLigne 1\r\nLigne 2\r\n\r\n## Observations\r\n\r\nPhoto floue.'
+        page = parse_page(raw)
+        self.assertEqual(page.transcription, 'Ligne 1\r\nLigne 2')
+        self.assertEqual(page.observations, 'Photo floue.')
+        for invalid in ('## Transcription\nTexte sans observations.',
+                        'Préambule\n' + raw,
+                        raw + '\n## Transcription\nSection répétée.',
+                        '## Observations\nRemarque\n## Transcription\nTexte'):
+            with self.subTest(raw=invalid), self.assertRaises(ValueError):
+                parse_page(invalid)
+
+    def test_invalid_unconstrained_output_never_checkpoints(self):
+        for raw in ('Texte hors JSON.', '{"transcription":"inachevée',
+                    '{"transcription":42,"observations":""}'):
+            with self.subTest(raw=raw), tempfile.TemporaryDirectory() as directory:
+                pdf = Path(directory) / 'scan.pdf'
+                pdf.write_bytes(pdf_bytes('one'))
+                save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+                llm = FakeInkling()
+                response = dict(done=True, done_reason='stop', message=dict(content=raw))
+                with patch.object(llm, '_request', return_value=response):
+                    with self.assertRaises(ValueError):
+                        transcribe(pdf, lambda _: None, transport=llm, renderer=lambda *_: b'image')
+                state = json.loads(sidecar(pdf).read_text())
+                self.assertEqual(state['pages'], [])
+                self.assertIsNone(state['approved'])
+
+    def test_prompt_change_preserves_the_previous_run(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            prompt = root / 'prompts/ocr/v2.txt'
+            prompt.parent.mkdir(parents=True)
+            prompt.write_text('Anciennes consignes.')
+            pdf = root / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('one', 'two'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            with patch('ocr.ROOT', root):
+                with self.assertRaises(TimeoutError):
+                    transcribe(pdf, lambda _: None, transport=FakeInkling(fail=2), renderer=lambda *_: b'image')
+                previous = json.loads(sidecar(pdf).read_text())
+                prompt.write_text('Nouvelles consignes.')
+                state = transcribe(pdf, lambda _: None, transport=FakeInkling(), renderer=lambda *_: b'image')
+            self.assertEqual(len(state['pages']), 2)
+            self.assertEqual(state['previous_runs'][0]['pages'], previous['pages'])
+            self.assertEqual(state['previous_runs'][0]['prompt'], 'Anciennes consignes.')
+
+    def test_removing_token_cap_preserves_completed_pages(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('one', 'two', 'three'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            capped = FakeInkling(fail=2)
+            capped.config = capped.config.model_copy(update={'num_predict': 16384, 'timeout_seconds': None})
+            with self.assertRaises(TimeoutError):
+                transcribe(pdf, lambda _: None, transport=capped, renderer=lambda *_: b'image')
+            completed = json.loads(sidecar(pdf).read_text())['pages'][0]
+            unlimited = FakeInkling()
+            unlimited.config = capped.config.model_copy(update={'num_predict': -1})
+            state = transcribe(pdf, lambda _: None, transport=unlimited, renderer=lambda *_: b'image')
+            self.assertEqual(unlimited.calls, 2)
+            self.assertEqual(state['pages'][0], completed)
+            self.assertEqual(state['config']['num_predict'], -1)
+
     def test_checkpoint_resume_and_approved_pages(self):
         with tempfile.TemporaryDirectory() as directory:
             pdf = Path(directory) / 'scan.pdf'

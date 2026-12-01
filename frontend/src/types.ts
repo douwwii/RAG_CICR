@@ -1,4 +1,6 @@
+export type DocumentLanguage = "fr" | "en" | "es" | "ar";
 export interface Dossier {
+  document_language?: DocumentLanguage | null;
   archived?: boolean;
   dossier_id: string;
   title: string;
@@ -56,7 +58,7 @@ export interface Source {
 }
 
 export interface SearchResponse {
-  retrieval: {mode: "semantic"; document_ids: string[] | null};
+  retrieval: {diversify: boolean; mode: "semantic"; document_ids: string[] | null};
   results: Hit[];
   assessment: {
     coverage: "direct" | "partial" | "context" | "none" | "contradictory";

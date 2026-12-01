@@ -5,6 +5,9 @@ from uuid import uuid4
 from catalog import Catalog
 from schemas import Dossier
 from qdrant_client import models
+from prompt_languages import validate_language
+
+_UNSET = object()
 
 
 class ImportInProgressError(ValueError):
@@ -12,13 +15,17 @@ class ImportInProgressError(ValueError):
 
 
 class Management:
-    def create_dossier(self, title):
+    def create_dossier(self, title, document_language=None):
+        validate_language(document_language)
         dossier = Dossier(dossier_id='DOS-'+str(uuid4()), title=title.strip())
         with self.lock, Catalog(self.catalog_path) as catalog:
             catalog.register(dossiers=[dossier])
-        return dict(dossier.model_dump(), archived=False)
+            self.jobs.set_language(dossier.dossier_id, document_language)
+        return dict(dossier.model_dump(), archived=False, document_language=document_language)
 
-    def update_dossier(self, dossier_id, title=None, archived=None):
+    def update_dossier(self, dossier_id, title=None, archived=None, document_language=_UNSET):
+        if document_language is not _UNSET:
+            validate_language(document_language)
         with self.lock, Catalog(self.catalog_path) as catalog:
             self.recover_delete()
             catalog.list_documents(dossier_id)
@@ -28,6 +35,8 @@ class Management:
                 catalog.rename_dossier(dossier_id, title)
             if archived is not None:
                 self.jobs.archive(dossier_id, archived)
+            if document_language is not _UNSET:
+                self.jobs.set_language(dossier_id, document_language)
 
     def _set_document_scope(self, document_id, destination, artifact):
         with Catalog(self.catalog_path) as catalog:

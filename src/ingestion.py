@@ -7,9 +7,12 @@ from pathlib import Path
 from pdf_extraction import extract_pdf
 from passage_index import IndexedPassage, passage_id
 from segmentation import segment_document
+from prompt_languages import prompts_for, validate_language
 
 
-def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progress, *, model_lock=None, coherent=False):
+def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progress, *, model_lock=None, coherent=False,
+               document_language=None):
+    validate_language(document_language)
     # Les imports, y compris les reconstructions, n’ont pas de délai de réponse LLM.
     from ollama_client import OllamaClient
     if isinstance(client, OllamaClient):
@@ -29,17 +32,23 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
         root = Path(__file__).resolve().parents[1]
         prompt_version = 'v4-multilingual' if coherent else 'v2-exemples'
         prompt = (root / f'prompts/segmentation/{prompt_version}.txt').read_text(encoding='utf-8')
+        retry_prompt = None
+        if document_language is not None:
+            bundle = prompts_for(document_language)
+            prompt = bundle['segmentation']
+            retry_prompt = bundle['segmentation_retry']
+            prompt_version = f'case-v1-{document_language}'
         if len(extracted.text) > 8000:
             from long_segmentation import segment_long_document
             run = segment_long_document(
                 extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
                 checkpoint_dir=artifact_path.parent / 'checkpoints' / source.document_id,
-                progress=progress, coherent=coherent,
+                progress=progress, coherent=coherent, retry_prompt=retry_prompt,
             )
         else:
             run = segment_document(
                 extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
-                restore_separators=True, coherent=coherent,
+                restore_separators=True, coherent=coherent, retry_prompt=retry_prompt,
             )
         if any(a.error in {'connection', 'timeout', 'http', 'protocol', 'truncated'} for a in run.attempts):
             raise ValueError('Qwen est indisponible ou sa réponse est incomplète. Vérifiez le tunnel SSH puis réessayez.')

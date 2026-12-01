@@ -13,10 +13,11 @@ Révisée le 26 novembre 2026 à partir du code et du manifeste web local. Réf�
 | Catalogue et contrats métier | [catalog.py](../src/catalog.py), [schemas.py](../src/schemas.py), [scope.py](../src/scope.py) |
 | Validation des champs et préparation du contexte | [data_loader.py](../src/data_loader.py), [catalog_index.py](../src/catalog_index.py) |
 | Embeddings et compatibilité | [embeddings.py](../src/embeddings.py), [qdrant_store.py](../src/qdrant_store.py) |
-| OCR Inkling, reprise et prompt | [ocr.py](../src/ocr.py), [prompt V1](../prompts/ocr/v1.txt), [guide OCR](../README-web.md#ocr-inkling) |
+| OCR Inkling, reprise et prompt | [ocr.py](../src/ocr.py), [prompt V2](../prompts/ocr/v2.txt), [guide OCR](../README-web.md#ocr-inkling) |
 | Extraction et ingestion documentaire | [pdf_extraction.py](../src/pdf_extraction.py), [text_extraction.py](../src/text_extraction.py), [ingestion.py](../src/ingestion.py), [passage_index.py](../src/passage_index.py) |
 | Segmentation et documents longs | [segmentation.py](../src/segmentation.py), [coherent_segmentation.py](../src/coherent_segmentation.py), [long_segmentation.py](../src/long_segmentation.py) |
 | Reformulation, reranking et transport LLM | [query_rewriting.py](../src/query_rewriting.py), [reranking.py](../src/reranking.py), [ollama_client.py](../src/ollama_client.py) |
+| Langue majoritaire du dossier et consignes Qwen | [prompt_languages.py](../src/prompt_languages.py), [consignes versionnées](../prompts/case_languages/v1/), [réglage persistant](../src/web/jobs.py) |
 | Interface React | [App.tsx](../frontend/src/App.tsx), [client API](../frontend/src/api/client.ts), [composants](../frontend/src/components), [i18n.tsx](../frontend/src/i18n.tsx) |
 
 ## Parcours des données
@@ -31,9 +32,10 @@ Navigateur React → API locale FastAPI → dossier explicite dans le catalogue
 
   Recherche → dossier et éventuelle sélection explicite de documents
     → sémantique : reformulation Qwen (ou question originale) → embedding BGE-M3
-    → 30 candidats maximum par défaut dans les champs et passages PDF publiés
+    → candidats dans les champs et passages PDF publiés (limite réglable, voir le guide)
+    → diversité documentaire optionnelle avant la limite finale de candidats
     → contrôle des sources → reranking Qwen ou repli sur le classement choisi
-    → cinq extraits maximum + pages + jugement de pertinence
+    → extraits selon la limite demandée + pages + jugement de pertinence
 ```
 
 La recherche est exclusivement [sémantique](../README-web.md#recherche-sémantique), filtrée par dossier et documents avant la limite de candidats. Les anciens modes hybride et exact sont refusés par l’API.
@@ -46,7 +48,7 @@ Les nombres de candidats et les versions de prompts sont détaillés dans le [gu
 |---|---|
 | `data/` et PDF reçus | Contenu source ; les fichiers de démonstration versionnés sont fictifs. |
 | `catalogue.sqlite` | Identifiants, relations dossier/personne/document et provenance. |
-| `web_data/jobs.sqlite` | Tâches d'import et état de gestion des dossiers, notamment archivage. |
+| `web_data/jobs.sqlite` | Tâches d'import et réglages des dossiers : archivage et langue majoritaire (`dossier_settings.document_language`, nullable, ajout conservateur au démarrage). |
 | `web_data/active_index.json` | Profil web chargé : encodeur, collections, préparation et emplacement des artefacts. |
 | `web_data/indexes/<génération>/` | Stockage Qdrant et artefacts propres à une génération BGE-M3. |
 | Artefacts de la génération | Texte extrait, pages, segmentation et passages exacts ; checkpoints dans le sous-répertoire `checkpoints/`. |
@@ -60,6 +62,7 @@ Les répertoires de données locaux, modèles, caches et sorties ne sont pas un 
 ## Contrats à préserver
 
 - **Identité et périmètre** : un document appartient à un seul dossier. Une personne peut apparaître dans plusieurs dossiers ; un homonyme est une autre identité. Les relations passent par les identifiants, jamais par les noms. Le dossier est obligatoire pour la recherche.
+- **Langue du dossier** : choix explicite `fr`, `en`, `es` ou `ar`, indépendant de l’interface ; `null` conserve le comportement historique. Les consignes Qwen de reformulation, segmentation PDF et reranking, corrections et fusion comprises, utilisent cette langue. La reformulation cherche dans cette langue avec repli sur la question originale ; le reranker juge toujours la question originale et demande ses justifications dans la langue de celle-ci. Les documents/extraits ne sont pas traduits, les index existants ne sont pas reconstruits automatiquement. Le prompt choisi invalide les checkpoints concernés et le cache de reranking ; les reconstructions lisent le réglage du dossier. Voir le [guide](../README-web.md#langue-majoritaire-du-dossier).
 - **Catalogue** : cinq tables métier, contraintes de clés étrangères, schéma versionné. Une base étrangère ou de version inconnue est refusée ; l'initialisation conserve les données existantes.
 - **Champs JSON** : `FieldRecord` impose un identifiant entier unique entre 0 et `2**64 - 1` et six propriétés textuelles non vides : `document_id`, `person_id`, `field_name`, `field_label`, `value`, `source_kind`. Les types sont stricts, les propriétés inconnues refusées, les valeurs sources conservées. Le rattachement au catalogue est validé avant l'indexation.
 - **Contexte des champs** : la préparation web inclut la personne explicitement associée, sans inférer une identité depuis le texte. Les valeurs et identifiants d'origine restent conservés.
@@ -71,7 +74,7 @@ Les répertoires de données locaux, modèles, caches et sorties ne sont pas un 
 - **Compatibilité** : une même dimension ne suffit pas. Profil, préparation des textes et version des métadonnées sont vérifiés ; une collection incompatible n'est pas convertie automatiquement.
 - **Publication** : seuls les documents aux tâches terminées et artefacts présents participent à la recherche PDF. Les extraits sont revérifiés contre la source avant restitution et consultation du cache du reranker.
 - **Mutations** : archivage réversible ; déplacement et suppression coordonnent catalogue, tâches, artefacts et index actif. Les générations antérieures ne sont pas synchronisées automatiquement.
-- **Restitution** : les jugements Qwen peuvent être erronés. Ni le score cosinus ni l'absence de preuve dans cinq candidats ne démontrent la vérité ou l'absence d'information dans tout le dossier.
+- **Restitution** : les jugements Qwen peuvent être erronés. Ni le score cosinus ni l'absence de preuve dans les candidats examinés ne démontrent la vérité ou l'absence d'information dans tout le dossier.
 
 Les imports n’imposent pas de durée maximale locale : le transport Qwen de l’ingestion utilise un client sans timeout, distinct des clients de recherche. Le transport OCR et le rendu de page attendent également sans délai local. Voir les [limites de durée](../README-web.md#durée-des-imports).
 

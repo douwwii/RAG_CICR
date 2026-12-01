@@ -47,8 +47,8 @@ class WebService(Management):
         self.lock = RLock()
         self.reranking_cache = OrderedDict()
         self.rerank_candidates = int(os.environ.get('SPOC_RERANK_CANDIDATES', '30'))
-        if not 20 <= self.rerank_candidates <= 30:
-            raise ValueError('SPOC_RERANK_CANDIDATES doit être compris entre 20 et 30.')
+        if not 1 <= self.rerank_candidates <= 100:
+            raise ValueError('SPOC_RERANK_CANDIDATES doit être compris entre 1 et 100.')
         self.embedder = embedder
         self.llm = llm or OllamaClient(OllamaConfig(
             base_url=os.environ.get('SPOC_OLLAMA_URL', 'http://127.0.0.1:11435'),
@@ -76,7 +76,9 @@ class WebService(Management):
 
     def dossiers(self):
         with Catalog(self.catalog_path, read_only=True) as catalog:
-            return [dict(d.model_dump(), archived=d.dossier_id in self.jobs.archived()) for d in catalog.list_dossiers() if d.dossier_id != OCR_WORKSPACE]
+            return [dict(d.model_dump(), archived=d.dossier_id in self.jobs.archived(),
+                         document_language=self.jobs.language(d.dossier_id))
+                    for d in catalog.list_dossiers() if d.dossier_id != OCR_WORKSPACE]
 
     def require_dossier(self, dossier_id):
         if dossier_id in self.jobs.archived():
@@ -249,6 +251,7 @@ class WebService(Management):
                 Path(source.source_path), source, self.llm, embedder, LockedIndex(),
                 self.artifact_path / (source.document_id + '.json'), progress, model_lock=self.lock,
                 coherent=self.index_config.coherent,
+                document_language=self.jobs.language(source.dossier_id),
             )
             self.jobs.update(job_id, status='done', stage='Terminé', page_count=pages,
                              passage_count=count, warning=warning)
@@ -285,18 +288,19 @@ class WebService(Management):
                     score=score, page_start=None, page_end=None,
                     name=f'{p.field_label} · {persons.get(p.person_id, p.person_id)}', kind=p.source_kind)
 
-    def retrieve_candidates(self, dossier_id, question, candidate_k=30, *, mode='semantic', document_ids=None):
+    def retrieve_candidates(self, dossier_id, question, candidate_k=30, *, mode='semantic', document_ids=None, diversify=False):
         self.require_dossier(dossier_id)
         if mode != 'semantic':
             raise ValueError('Seule la recherche sémantique est disponible.')
-        if not 1 <= candidate_k <= 30:
-            raise ValueError('Entre 1 et 30 candidats sont requis.')
+        if not 1 <= candidate_k <= 100:
+            raise ValueError('Entre 1 et 100 candidats sont requis.')
         with self.lock:
             embedder = self.encoder()
         client = self.llm
         if isinstance(client, OllamaClient):
             client = OllamaClient(client.config.model_copy(update={'num_predict': 512, 'timeout_seconds': 45.0}))
-        question = rewrite_question(client, question, embedder, validation_lock=self.lock)
+        question = rewrite_question(client, question, embedder, validation_lock=self.lock,
+                                    document_language=self.jobs.language(dossier_id))
         with self.lock, Catalog(self.catalog_path, read_only=True) as catalog:
             documents = {d.document_id: d for d in catalog.list_documents(dossier_id)}
             if document_ids is not None:
@@ -308,25 +312,54 @@ class WebService(Management):
             persons = {p.person_id: p.display_name for p in catalog.list_persons(dossier_id)}
             ready = {k: j for k, j in self.jobs.documents(dossier_id).items()
                      if k in documents and j['status'] == 'done' and (self.artifact_path / (k + '.json')).exists()}
-            dense = []
-            if self.client.collection_exists(self.index_config.fields.collection_name):
-                for hit in retrieve(self.legacy, embedder, question, catalog=catalog,
-                                    dossier_id=dossier_id, top_k=candidate_k, document_ids=list(documents),
-                                    text_builder_version=self.index_config.text_builder_version):
-                    dense.append(self._field_candidate(hit.payload, hit.score, dossier_id, persons))
             vector = embedder.embed_query(question)
-            for p, score in self.passages.search(vector, embedder, dossier_id, list(ready), candidate_k):
-                dense.append(self._pdf_candidate(p, score, dossier_id, documents, ready))
-            dense = sorted(dense, key=lambda r: r['score'], reverse=True)[:candidate_k]
-            return dense
+            has_fields = self.client.collection_exists(self.index_config.fields.collection_name)
 
-    def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None):
-        if not 1 <= top_k <= 5:
-            raise ValueError('Entre 1 et 5 résultats sont requis.')
+            def collect(ids, limit):
+                hits = []
+                if has_fields:
+                    for hit in retrieve(self.legacy, embedder, question, catalog=catalog,
+                                        dossier_id=dossier_id, top_k=limit, document_ids=ids,
+                                        text_builder_version=self.index_config.text_builder_version):
+                        hits.append(self._field_candidate(hit.payload, hit.score, dossier_id, persons))
+                published = [doc_id for doc_id in ids if doc_id in ready]
+                for passage, score in self.passages.search(vector, embedder, dossier_id, published, limit):
+                    hits.append(self._pdf_candidate(passage, score, dossier_id, documents, ready))
+                return sorted(hits, key=lambda r: r['score'], reverse=True)[:limit]
+
+            dense = collect(list(documents), candidate_k)
+            if not diversify or candidate_k == 1:
+                return dense
+            # Preserve the strongest global evidence, then explore other documents
+            # before truncation: diversifying a global top-k alone cannot recover them.
+            selected = dense[:(candidate_k + 1) // 2]
+            represented = {hit['document_id'] for hit in selected}
+            alternatives = []
+            for doc_id in sorted(documents):
+                if doc_id not in represented:
+                    alternatives.extend(collect([doc_id], 1))
+            alternatives.sort(key=lambda r: r['score'], reverse=True)
+            seen = {hit['passage_id'] for hit in selected}
+            for hit in alternatives + dense:
+                if len(selected) >= candidate_k:
+                    break
+                if hit['passage_id'] not in seen:
+                    selected.append(hit)
+                    seen.add(hit['passage_id'])
+            # Keep cosine order for the fallback; membership retains the diversity.
+            return sorted(selected, key=lambda r: r['score'], reverse=True)
+
+    def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None, diversify=False):
+        if not 1 <= top_k <= 100:
+            raise ValueError('Entre 1 et 100 résultats sont requis.')
         options = {} if mode == 'semantic' and document_ids is None else dict(mode=mode, document_ids=document_ids)
-        candidates = self.retrieve_candidates(dossier_id, question, candidate_k or self.rerank_candidates, **options)
+        if diversify:
+            options['diversify'] = True
+        candidates = self.retrieve_candidates(dossier_id, question,
+                                              self.rerank_candidates if candidate_k is None else candidate_k, **options)
         model = self.llm.config.model_name if isinstance(self.llm, OllamaClient) else type(self.llm).__name__
-        cache_key = reranking_key(question, candidates, top_k, model)
+        document_language = self.jobs.language(dossier_id)
+        cache_key = reranking_key(question, candidates, top_k, model, document_language=document_language)
         with self.lock:
             cached = self.reranking_cache.get(cache_key)
             if cached is not None:
@@ -336,14 +369,17 @@ class WebService(Management):
                 response['results'] = [dict(current[p['passage_id']], relevance=p['relevance'],
                                             relevance_reason=p['relevance_reason']) for p in response['results']]
                 response['reranking'].update(cached=True, calls=0, duration_seconds=0.0)
-                response['retrieval'] = dict(mode=mode, document_ids=document_ids)
+                response['retrieval'] = dict(mode=mode, document_ids=document_ids, diversify=diversify)
                 return response
         client = self.llm
         if isinstance(client, OllamaClient):
-            client = OllamaClient(client.config.model_copy(update={'num_predict': 2048, 'timeout_seconds': 90.0}))
-        response = rerank(client, question, candidates, limit=top_k)
+            client = OllamaClient(client.config.model_copy(update={
+                'num_predict': max(2048, min(top_k, len(candidates)) * 160),
+                'timeout_seconds': max(90.0, min(top_k, len(candidates)) * 3.0),
+            }))
+        response = rerank(client, question, candidates, limit=top_k, document_language=document_language)
         response['reranking']['cached'] = False
-        response['retrieval'] = dict(mode=mode, document_ids=document_ids)
+        response['retrieval'] = dict(mode=mode, document_ids=document_ids, diversify=diversify)
         if response['reranking']['status'] == 'applied':
             with self.lock:
                 self.reranking_cache[cache_key] = deepcopy(response)

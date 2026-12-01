@@ -3,6 +3,8 @@ from contextlib import contextmanager
 from pathlib import Path
 import sqlite3
 
+from prompt_languages import validate_language
+
 
 class JobRepository:
     def __init__(self, path: Path):
@@ -17,6 +19,8 @@ class JobRepository:
                 created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
                 UNIQUE(dossier_id, digest))''')
             db.execute('CREATE TABLE IF NOT EXISTS dossier_settings (dossier_id TEXT PRIMARY KEY, archived INTEGER NOT NULL DEFAULT 0)')
+            if 'document_language' not in {r['name'] for r in db.execute('PRAGMA table_info(dossier_settings)')}:
+                db.execute('ALTER TABLE dossier_settings ADD COLUMN document_language TEXT')
             db.execute("UPDATE jobs SET status='error', stage='Interrompu', error='Le serveur a été arrêté pendant cet import. Réimportez le fichier pour réessayer.' WHERE status IN ('queued','running')")
 
     @contextmanager
@@ -65,7 +69,19 @@ class JobRepository:
 
     def archive(self, dossier_id, archived):
         with self.connection() as db:
-            db.execute('INSERT INTO dossier_settings VALUES (?,?) ON CONFLICT(dossier_id) DO UPDATE SET archived=excluded.archived', (dossier_id, int(archived)))
+            db.execute('INSERT INTO dossier_settings(dossier_id,archived) VALUES (?,?) ON CONFLICT(dossier_id) DO UPDATE SET archived=excluded.archived', (dossier_id, int(archived)))
+
+    def language(self, dossier_id):
+        with self.connection() as db:
+            row = db.execute('SELECT document_language FROM dossier_settings WHERE dossier_id=?', (dossier_id,)).fetchone()
+            return validate_language(row['document_language'] if row else None)
+
+    def set_language(self, dossier_id, language):
+        validate_language(language)
+        with self.connection() as db:
+            db.execute('INSERT INTO dossier_settings(dossier_id,document_language) VALUES (?,?) '
+                       'ON CONFLICT(dossier_id) DO UPDATE SET document_language=excluded.document_language',
+                       (dossier_id, language))
 
     def move_document(self, document_id, destination):
         with self.connection() as db:

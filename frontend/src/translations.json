@@ -1,4 +1,24 @@
 {
+  "Passages à examiner": {
+    "en": "Passages to examine",
+    "es": "Pasajes que examinar",
+    "ar": "المقاطع المراد فحصها"
+  },
+  "Résultats à afficher": {
+    "en": "Results to display",
+    "es": "Resultados que mostrar",
+    "ar": "النتائج المراد عرضها"
+  },
+  "Des valeurs élevées peuvent ralentir la recherche. Le nombre de résultats est limité aux passages disponibles parmi ceux examinés.": {
+    "en": "Higher values may slow down the search. Results are limited to the available passages among those examined.",
+    "es": "Los valores altos pueden ralentizar la búsqueda. Los resultados se limitan a los pasajes disponibles entre los examinados.",
+    "ar": "قد تؤدي القيم المرتفعة إلى إبطاء البحث. يقتصر عدد النتائج على المقاطع المتاحة من بين المقاطع التي تم فحصها."
+  },
+  "Classement final fondé sur les jugements de pertinence des lots ; vérifiez les sources.": {
+    "en": "Final ranking based on relevance judgments from batches; check the sources.",
+    "es": "Clasificación final basada en los juicios de pertinencia de los lotes; compruebe las fuentes.",
+    "ar": "يعتمد الترتيب النهائي على أحكام الصلة لكل دفعة؛ تحقق من المصادر."
+  },
   "En attente": {
     "en": "Queued",
     "es": "En espera",
@@ -1279,8 +1299,16 @@
     "es": "El espacio OCR aún no está disponible en el servidor. Recargue la interfaz tras reiniciarlo.",
     "ar": "مساحة OCR غير متاحة بعد على الخادم. أعد تحميل الواجهة بعد إعادة تشغيله."
   },
-  "Limiter aux documents sélectionnés": {"en": "Limit to selected documents", "es": "Limitar a los documentos seleccionados", "ar": "حصر البحث في المستندات المحددة"},
-  "Sans sélection, tout le dossier est recherché.": {"en": "Without a selection, the whole case is searched.", "es": "Sin selección, se busca en todo el expediente.", "ar": "بدون تحديد، يتم البحث في الملف بأكمله."},
+  "Limiter aux documents sélectionnés": {
+    "en": "Limit to selected documents",
+    "es": "Limitar a los documentos seleccionados",
+    "ar": "حصر البحث في المستندات المحددة"
+  },
+  "Sans sélection, tout le dossier est recherché.": {
+    "en": "Without a selection, the whole case is searched.",
+    "es": "Sin selección, se busca en todo el expediente.",
+    "ar": "بدون تحديد، يتم البحث في الملف بأكمله."
+  },
   "Déposez votre document ici": {
     "en": "Drop your document here",
     "es": "Suelte su documento aquí",
@@ -1300,5 +1328,25 @@
     "en": "The document will be extracted and indexed. Text files are split locally; PDFs use thematic segmentation by Qwen.",
     "es": "El documento se extraerá e indexará. Los archivos de texto se dividen localmente; los PDF usan segmentación temática con Qwen.",
     "ar": "سيُستخرج المستند وتُفهرس محتوياته. تُقسّم الملفات النصية محلياً وملفات PDF موضوعياً بواسطة Qwen."
+  },
+  "Langue majoritaire des documents": {
+    "en": "Predominant document language",
+    "es": "Idioma mayoritario de los documentos",
+    "ar": "اللغة الغالبة للوثائق"
+  },
+  "Choisir une langue": {
+    "en": "Choose a language",
+    "es": "Elegir un idioma",
+    "ar": "اختيار لغة"
+  },
+  "Non définie (comportement actuel)": {
+    "en": "Not set (current behavior)",
+    "es": "Sin definir (comportamiento actual)",
+    "ar": "غير محددة (السلوك الحالي)"
+  },
+  "Diversifier les documents": {
+    "en": "Diversify documents",
+    "es": "Diversificar documentos",
+    "ar": "تنويع الوثائق"
   }
 }

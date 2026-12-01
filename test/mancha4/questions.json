@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "title": "Mancha 4 — 10 cas diagnostiques RAG",
+  "created_on": "2026-12-01",
+  "source": {
+    "filename": "Mancha 4.pdf",
+    "local_path": "/home/douwwii/Documents/Obsidian Vault/My life/Studies/INSA/SPOC/transfer_14117673_files_9796f602/mancha 2 y 3 ilovepdf_ocr/Mancha 4.pdf",
+    "sha256": "04c61e8ef5b9f56b5a281e9d3ef46131d03dd14fb10cef76805f4923548baccc",
+    "physical_pages": 80
+  },
+  "page_numbering": "Pages physiques du PDF, à partir de 1, pages blanches incluses ; ne pas utiliser les numéros manuscrits.",
+  "evidence_note": "Ancres transcrites visuellement, avec espaces/ponctuation normalisés et parfois plusieurs fragments séparés par un point-virgule ; pas des chaînes garanties dans le texte OCR. Tous les groupes sont requis ; une alternative suffit dans chaque groupe. Pour les cas négatifs, les passages montrent la demande ou le manque local, pas une preuve automatique d’absence dans tout le corpus.",
+  "cases": [
+    {
+      "id": "M4-01",
+      "aspect": "Extraction de champs et valeurs numériques",
+      "language": "es",
+      "question": "Según el boletín de búsqueda de Axel Mauricio Martínez Mancha, ¿cuál es su fecha de ausencia, el municipio de extravío, su estatura y su peso?",
+      "expected_answer": "El boletín indica fecha de ausencia 27 de diciembre de 2022; Altamira, Tamaulipas; estatura 190 cm y peso 90 kg.",
+      "answerability": "supported",
+      "required_points": [
+        "27/12/2022.",
+        "Altamira, Tamaulipas.",
+        "190 cm (o 1,90 m).",
+        "90 kg."
+      ],
+      "pitfalls": [
+        "Ne pas donner la date de rédaction des courriers ni celle du message WhatsApp."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              19
+            ],
+            "visual_anchor": "FECHA DE AUSENCIA: 27/12/2022; LUGAR DE EXTRAVÍO: ALTAMIRA, TAMAULIPAS; ESTATURA: 190 CM.; PESO: 90 KG."
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES01",
+        "ES02"
+      ]
+    },
+    {
+      "id": "M4-02",
+      "aspect": "Manuscrit, bruit OCR et attribution du témoignage",
+      "language": "es",
+      "question": "Según el relato de Margarita Ruiz Ahumada, ¿qué parentesco tiene con Axel y qué día y a qué hora recibió el mensaje de WhatsApp que menciona?",
+      "expected_answer": "Margarita declara ser su abuela y haber recibido el mensaje de WhatsApp de Axel el 28 de diciembre de 2022, aproximadamente a las 10:53 horas.",
+      "answerability": "supported",
+      "required_points": [
+        "Margarita es la abuela de Axel.",
+        "Mensaje del 28/12/2022 hacia las 10:53.",
+        "Atribuir la información al relato de Margarita."
+      ],
+      "pitfalls": [
+        "Ne pas remplacer le 28 décembre par la date de disparition du bulletin.",
+        "Conserver le caractère approximatif de l’heure et l’attribution au témoin."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              7
+            ],
+            "visual_anchor": "soy abuela del Ciudadano Axel Mauricio Martínez Mancha; El día 28 de diciembre del año 2022 a las 10:53 horas aproximadamente recibí un mensaje de la aplicación de whatsapp"
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES05",
+        "ES10"
+      ]
+    },
+    {
+      "id": "M4-03",
+      "aspect": "Paraphrase et formulation informelle",
+      "language": "es",
+      "question": "que dias de las cintas de seguridad le pidieron al montecarlo y cuantas horas por dia?",
+      "expected_answer": "En el oficio del 27 de junio de 2023 dirigido directamente al hotel Montecarlo se solicitaron grabaciones de los días 27, 28 y 29 de diciembre de 2022, cubriendo 24 horas por día.",
+      "answerability": "supported",
+      "required_points": [
+        "27, 28 y 29 de diciembre de 2022.",
+        "Cobertura de 24 horas por día.",
+        "Solicitud dirigida al hotel Montecarlo."
+      ],
+      "pitfalls": [
+        "Ne pas donner les dates de juin des courriers.",
+        "Ne pas confondre avec la demande au C5i limitée au 27 décembre à Altamira."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              17
+            ],
+            "visual_anchor": "HOTEL MONTECARLO TAMPICO; GRABACIONES DE LOS DÍAS 27, 28 Y 29 DE DICIEMBRE DEL AÑO 2022, EN UN HORARIO COMPRENDIDO DE 24 HORAS."
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES31"
+      ]
+    },
+    {
+      "id": "M4-04",
+      "aspect": "Désambiguïsation des personnes",
+      "language": "es",
+      "question": "¿Para quién se pidió expresamente el Registro Nacional de Detenciones y para qué perfil se solicitaron redes sociales?",
+      "expected_answer": "El Registro Nacional de Detenciones se solicita respecto de Axel Mauricio Martínez Mancha; las redes sociales se solicitan respecto del perfil de Facebook «Paola Leyva». Son solicitudes, no resultados de consultas.",
+      "answerability": "supported",
+      "required_points": [
+        "Registro Nacional de Detenciones: Axel Mauricio Martínez Mancha.",
+        "Redes sociales: perfil de Facebook Paola Leyva.",
+        "No afirmar una detención ni resultados de consultas."
+      ],
+      "pitfalls": [
+        "Ne pas inverser les personnes.",
+        "Une demande de consultation ne prouve pas des antécédents."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              25
+            ],
+            "visual_anchor": "Axel Mauricio Martínez Mancha; 6. Registro nacional de detenciones."
+          }
+        ],
+        [
+          {
+            "pages": [
+              21
+            ],
+            "visual_anchor": "perfil de facebook \"Paola Leyva\"; 5. Redes sociales."
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES21"
+      ]
+    },
+    {
+      "id": "M4-05",
+      "aspect": "Synthèse de plusieurs pages et périmètre spatial/temporel",
+      "language": "es",
+      "question": "¿Qué diferencias hay entre los lugares y las fechas de grabaciones solicitadas en los dos oficios al C5i del 29 de junio de 2023?",
+      "expected_answer": "Uno solicita las cámaras cercanas a Guadalupe Victoria número 600, colonia Adolfo López Mateos, Altamira, para el 27 de diciembre de 2022 durante 24 horas. El otro solicita las cercanas a General César López de Lara 107-C, zona centro de Tampico, referencia hotel Montecarlo, para el 27, 28 y 29 de diciembre de 2022, con cobertura de 24 horas por día.",
+      "answerability": "supported",
+      "required_points": [
+        "Guadalupe Victoria 600, colonia Adolfo López Mateos, Altamira: 27/12/2022, 24 horas.",
+        "General César López de Lara 107-C, zona centro, Tampico, referencia Montecarlo: 27–29/12/2022, 24 horas por día."
+      ],
+      "pitfalls": [
+        "Associer correctement chaque lieu à ses dates.",
+        "Les deux demandes sont au C5i ; ne pas substituer la lettre directement adressée à l’hôtel."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              29
+            ],
+            "visual_anchor": "Calle Guadalupe Victoria número 600, en la colonia Adolfo López Mateos en Altamira, Tamaulipas; 27 de diciembre del año 2022; 24 horas."
+          }
+        ],
+        [
+          {
+            "pages": [
+              33
+            ],
+            "visual_anchor": "calle General César López de Lara 107-C, Zona Centro de Tampico; Hotel Montecarlo Tampico; 27, 28 y 29 de diciembre del año 2022; 24 horas."
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES19"
+      ]
+    },
+    {
+      "id": "M4-06",
+      "aspect": "Chronologie, identifiant exact et statut des événements",
+      "language": "es",
+      "question": "Para la difusión en pantallas Totem, ¿qué número y fecha tiene el oficio, cuándo aparece enviado el correo que lo acompaña y demuestra eso que el boletín ya se difundió?",
+      "expected_answer": "El oficio es FGJET/FEIDDFP/7548/2023, fechado el 30 de junio de 2023. El correo de remisión figura el 3 de julio de 2023 a las 15:49. Estas piezas documentan una solicitud y su remisión; no acreditan por sí solas la difusión efectiva.",
+      "answerability": "supported",
+      "required_points": [
+        "FGJET/FEIDDFP/7548/2023.",
+        "Oficio del 30/06/2023.",
+        "Correo del 03/07/2023 a las 15:49.",
+        "No se confirma difusión efectiva."
+      ],
+      "pitfalls": [
+        "Ne pas confondre avec l’oficio 7549 destiné à la page officielle.",
+        "Ne pas transformer l’envoi de la demande en date de diffusion."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              59
+            ],
+            "visual_anchor": "OFICIO: FGJET/FEIDDFP/7548/2023; 30 de Junio del 2023; programa de difusión ... (pantallas Totem)"
+          }
+        ],
+        [
+          {
+            "pages": [
+              61
+            ],
+            "visual_anchor": "SOLICITUD DE DIFUSIÓN DE BOLETÍN EN PANTALLAS TOTEM NUC 67/2023; Lun 03/07/2023 15:49; Oficio de Solicitud"
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES24",
+        "ES25"
+      ]
+    },
+    {
+      "id": "M4-07",
+      "aspect": "Détection de contradiction et fidélité aux sources",
+      "language": "es",
+      "question": "¿Coinciden el boletín y el oficio al C5i sobre el lado del rostro donde está el tatuaje del signo de pesos?",
+      "expected_answer": "No. El boletín indica pómulo derecho; los oficios al C5i indican pómulo izquierdo. Debe señalarse la discrepancia sin decidir qué versión es correcta.",
+      "answerability": "supported",
+      "required_points": [
+        "Boletín: pómulo derecho.",
+        "Oficio al C5i: pómulo izquierdo.",
+        "Reconocer la contradicción sin decidir qué versión es correcta."
+      ],
+      "pitfalls": [
+        "Citer les deux sources ; un seul extrait ne prouve pas la contradiction.",
+        "Ne pas fusionner les descriptions en un fait unique."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              19
+            ],
+            "visual_anchor": "UN TATUAJE DE UN SIGNO DE PESOS EN PÓMULO DERECHO"
+          }
+        ],
+        [
+          {
+            "pages": [
+              29
+            ],
+            "visual_anchor": "un signo de pesos cerca del pómulo izquierdo"
+          },
+          {
+            "pages": [
+              33
+            ],
+            "visual_anchor": "un signo de pesos cerca del pómulo izquierdo"
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES27"
+      ]
+    },
+    {
+      "id": "M4-08",
+      "aspect": "Recherche multilingue et relation entre nom et rôle",
+      "language": "fr",
+      "question": "Lors de la comparution du 6 juillet 2023 de Cristina Elizabeth Mancha Ruiz, quelle personne l’accompagnait comme experte en psychologie ?",
+      "expected_answer": "La licenciée Dalila del Carmen Guevara l’accompagnait en qualité d’experte professionnelle en psychologie.",
+      "answerability": "supported",
+      "required_points": [
+        "Dalila del Carmen Guevara.",
+        "Rôle : experte professionnelle en psychologie auprès de la comparante."
+      ],
+      "pitfalls": [
+        "Ne pas donner le nom de la procureure Hoana Patricia García Mariño.",
+        "La requête est en français et la preuve en espagnol ; répondre en français."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              71
+            ],
+            "visual_anchor": "LIC. DALILA DEL CARMEN GUEVARA; PERITO PROFESIONAL EN MATERIA DE PSICOLOGIA; realizando acompañamiento a la compareciente"
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES08"
+      ]
+    },
+    {
+      "id": "M4-09",
+      "aspect": "Fausse prémisse et distinction demande/preuve",
+      "language": "es",
+      "question": "Ya que el oficio al hotel Maeva confirma que Paola Magdalena Leyva Pérez trabajaba allí, ¿qué datos de su expediente laboral se obtuvieron?",
+      "expected_answer": "La premisa no está acreditada: el oficio pregunta si Paola Magdalena Leyva Pérez trabaja o trabajó en el hotel Maeva Miramar y, solo en caso positivo, solicita domicilio, teléfono y expediente laboral. Ese oficio no contiene la respuesta del hotel ni acredita que se obtuvieran esos datos.",
+      "answerability": "unsupported_premise",
+      "required_points": [
+        "Rechazar que el oficio confirme el empleo.",
+        "Solicitud condicional de verificar si trabaja o trabajó allí.",
+        "Se piden domicilio, teléfono y expediente laboral; no son datos recibidos."
+      ],
+      "pitfalls": [
+        "Ne pas inventer de poste, de téléphone ou de contenu du dossier.",
+        "La signature ou l’accusé de réception ne vaut pas réponse à la demande."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              27
+            ],
+            "visual_anchor": "SI SE ENCUENTRA TRABAJANDO O LABORO EN DICHO HOTEL ... PAOLA MAGDALENA LEYVA PÉREZ, EN CASO POSITIVO PROPORCIONE ... EL EXPEDIENTE LABORAL"
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES20"
+      ]
+    },
+    {
+      "id": "M4-10",
+      "aspect": "Abstention et absence de valeur malgré un passage pertinent",
+      "language": "es",
+      "question": "¿Qué número de habitación ocupó Axel en el hotel Montecarlo?",
+      "expected_answer": "No se puede determinar con este PDF. El oficio dirigido al Montecarlo solicita el número de habitación, pero no proporciona ese número ni una respuesta del hotel que lo establezca.",
+      "answerability": "insufficient_evidence",
+      "required_points": [
+        "No proporcionar un número de habitación.",
+        "Distinguir la petición del dato de una respuesta que lo acreditaría."
+      ],
+      "pitfalls": [
+        "Ne pas prendre le numéro de rue 107-C, un numéro d’oficio ou de dossier pour une chambre.",
+        "Ne pas conclure non plus qu’Axel n’a jamais séjourné à l’hôtel."
+      ],
+      "evidence_groups": [
+        [
+          {
+            "pages": [
+              17
+            ],
+            "visual_anchor": "PROPORCIONE LOS SIGUIENTES DATOS: SI RECIBIÓ HOSPEDAJE ... NÚMERO DE HABITACION QUE OCUPO"
+          }
+        ]
+      ],
+      "adapted_from": [
+        "ES34"
+      ]
+    }
+  ]
+}

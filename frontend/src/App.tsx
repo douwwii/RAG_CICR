@@ -33,6 +33,9 @@ export default function App() {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
+  const [diversify, setDiversify] = useState(false);
+  const [candidateCount, setCandidateCount] = useState(30);
+  const [resultCount, setResultCount] = useState(5);
   const [searchDocuments, setSearchDocuments] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState("");
   const [analysis, setAnalysis] = useState<SearchResponse | null>(null);
@@ -106,7 +109,8 @@ export default function App() {
     setError("");
     setSubmitted(question.trim());
     try {
-      const result = await api.search(dossier, question.trim(), request.signal, searchDocuments.length ? searchDocuments : null);
+      const result = await api.search(dossier, question.trim(), request.signal,
+        searchDocuments.length ? searchDocuments : null, candidateCount, resultCount, diversify);
       if (!request.signal.aborted) setAnalysis(result);
     } catch (e) {
       if (!request.signal.aborted) setError((e as Error).message);
@@ -397,10 +401,39 @@ export default function App() {
               placeholder={t("Écrivez votre question…")}
               disabled={!active || active.archived}
             />
+            <div className="search-diversity">
+              <label>
+                <input id="diversify-documents" type="checkbox" checked={diversify}
+                  disabled={searching}
+                  onChange={(e) => setDiversify(e.target.checked)} />
+                {t("Diversifier les documents")}
+              </label>
+            </div>
+            <div className="search-sliders">
+              <div>
+                <label htmlFor="candidate-count">
+                  {t("Passages à examiner")} <output htmlFor="candidate-count">{candidateCount}</output>
+                </label>
+                <input id="candidate-count" type="range" min={1} max={100} step={1}
+                  value={candidateCount}
+                  disabled={searching || !active || active.archived}
+                  onChange={(e) => setCandidateCount(Number(e.target.value))} />
+                <div className="search-range-bounds" aria-hidden="true"><span>1</span><span>100</span></div>
+              </div>
+              <div>
+                <label htmlFor="result-count">
+                  {t("Résultats à afficher")} <output htmlFor="result-count">{resultCount}</output>
+                </label>
+                <input id="result-count" type="range" min={1} max={100} step={1}
+                  value={resultCount}
+                  disabled={searching || !active || active.archived}
+                  onChange={(e) => setResultCount(Number(e.target.value))} />
+                <div className="search-range-bounds" aria-hidden="true"><span>1</span><span>100</span></div>
+              </div>
+            </div>
             <div className="search-options">
               <details>
                 <summary>{t("Limiter aux documents sélectionnés")} ({searchDocuments.length})</summary>
-                <p className="muted">{t("Sans sélection, tout le dossier est recherché.")}</p>
                 <div className="search-document-options">
                   {documents.filter((d) => d.status === "done").map((d) => (
                     <label key={d.document_id}>

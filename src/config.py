@@ -1,6 +1,6 @@
 """Configuration locale ; aucun modèle ni stockage n’est ouvert à l’import."""
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -42,7 +42,7 @@ class OllamaConfig(BaseModel):
     model_name: NonBlankText = 'qwen3.8:27b-mlx'
     timeout_seconds: float | None = Field(default=90.0, gt=0, allow_inf_nan=False)
     temperature: float = Field(default=0.0, ge=0, allow_inf_nan=False)
-    num_predict: int = Field(default=4096, ge=1)
+    num_predict: Literal[-1] | Annotated[int, Field(ge=1)] = 4096
     think: bool | None = False
     output_format: Literal['schema', 'json'] = 'schema'
 

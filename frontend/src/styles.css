@@ -1462,6 +1462,15 @@ h1 span {
 .desk-search-form label { display:block; font-weight:500; margin-bottom:12px; }
 .desk-search-form textarea { display:block; resize:vertical; width:100%; min-height:92px; max-height:250px; padding:14px; font:inherit; font-size:14px; border:1px solid #cbd5de; border-radius:8px; margin-bottom:12px; color:inherit; background:white; }
 .desk-search-form textarea:focus-visible { outline:2px solid #7091a9; outline-offset:2px; }
+.search-sliders { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 24px; margin:18px 0; }
+.search-sliders label { display:flex; justify-content:space-between; gap:12px; font-size:13px; }
+.search-sliders output { font-variant-numeric:tabular-nums; color:var(--ink); }
+.search-sliders input[type="range"] { display:block; width:100%; margin:0; accent-color:#527991; cursor:pointer; }
+.search-sliders input[type="range"]:disabled { cursor:default; opacity:.5; }
+.search-sliders input[type="range"]:focus-visible { outline:2px solid #7091a9; outline-offset:4px; }
+.search-range-bounds { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:5px; }
+.search-sliders p { grid-column:1 / -1; margin:0; font-size:12px; }
+@media(max-width:480px) { .search-sliders { grid-template-columns:1fr; } }
 .desk-search .button { min-height:40px; font-size:13px; }
 .desk-empty { color:#677787; line-height:1.7; margin-top:35px; }
 .desk-empty .button { margin-top:12px; }
@@ -1582,3 +1591,6 @@ h1 span {
 .search-options summary { cursor: pointer; }
 .search-document-options { max-height: 180px; overflow-y: auto; margin-top: 8px; }
 .search-document-options label { display: flex; gap: 8px; align-items: center; font-weight: normal; }
+
+.search-diversity { display: flex; align-items: center; gap: .4rem; margin-block: .75rem; }
+.search-diversity label { display: inline-flex; align-items: center; gap: .5rem; }
