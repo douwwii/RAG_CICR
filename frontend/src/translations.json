@@ -1,18 +1,163 @@
 {
-  "Traduire la synthèse": {
-    "en": "Translate overview",
-    "es": "Traducir la síntesis",
-    "ar": "ترجمة الملخص"
+  "Rubriques": {
+    "en": "Topics",
+    "es": "Temas",
+    "ar": "الأقسام"
   },
-  "Traduire cette section": {
-    "en": "Translate this section",
-    "es": "Traducir esta sección",
-    "ar": "ترجمة هذا القسم"
+  "Aide": {
+    "en": "Help",
+    "es": "Ayuda",
+    "ar": "مساعدة"
   },
-  "Traduire la réponse": {
-    "en": "Translate answer",
-    "es": "Traducir la respuesta",
-    "ar": "ترجمة الإجابة"
+  "Guide de Sillage": {
+    "en": "Sillage guide",
+    "es": "Guía de Sillage",
+    "ar": "دليل Sillage"
+  },
+  "Consulter les sources": {
+    "en": "Review sources",
+    "es": "Consultar las fuentes",
+    "ar": "مراجعة المصادر"
+  },
+  "Posez une question précise sur le dossier actif. Sillage classe les passages les plus pertinents. Vous pouvez limiter la recherche à certaines pièces et régler le nombre de passages examinés et affichés.": {
+    "en": "Ask a focused question about the active case. Sillage ranks the most relevant passages. You can limit the search to selected documents and adjust how many passages are reviewed and shown.",
+    "es": "Haga una pregunta concreta sobre el expediente activo. Sillage ordena los pasajes más relevantes. Puede limitar la búsqueda a determinados documentos y ajustar cuántos pasajes se examinan y se muestran.",
+    "ar": "اطرح سؤالًا محددًا عن الملف النشط. يرتّب Sillage المقاطع الأكثر صلة. يمكنك حصر البحث في مستندات محددة وضبط عدد المقاطع التي تُفحص وتُعرض."
+  },
+  "Demandez un relevé selon vos critères. Sélectionnez des pièces du dossier, déposez des PDF numériques ou des fichiers texte, ou combinez les deux. Les dépôts directs restent dans la session d’analyse. Les constats apparaissent par pièce avec leurs citations.": {
+    "en": "Ask for a list of findings that match your criteria. Select case documents, upload digital PDFs or text files, or combine both. Direct uploads stay in the analysis session. Findings appear by document with their citations.",
+    "es": "Solicite un listado según sus criterios. Seleccione documentos del expediente, cargue PDF digitales o archivos de texto, o combine ambas opciones. Las cargas directas permanecen en la sesión de análisis. Los hallazgos aparecen por documento con sus citas.",
+    "ar": "اطلب حصر العناصر التي تطابق معاييرك. اختر مستندات من الملف أو ارفع ملفات PDF رقمية أو ملفات نصية، أو اجمع بين الطريقتين. تبقى الملفات المرفوعة مباشرةً في جلسة التحليل. تظهر النتائج حسب المستند مع مقتطفاتها المصدرية."
+  },
+  "Le compteur indique les sections traitées, les erreurs et les citations non localisées. Même lorsque toutes les sections ont été traitées, certains éléments peuvent manquer.": {
+    "en": "The counters show processed sections, errors, and citations that could not be located. Some findings may still be missing even when every section has been processed.",
+    "es": "Los contadores indican las secciones procesadas, los errores y las citas que no se han podido localizar. Aunque se hayan procesado todas las secciones, pueden faltar algunos hallazgos.",
+    "ar": "تبيّن العدادات الأقسام التي عولجت والأخطاء والاقتباسات التي تعذّر تحديد موضعها. قد تفوت بعض النتائج حتى بعد معالجة جميع الأقسام."
+  },
+  "Prenez connaissance du dossier à partir des résumés par thème et par pièce. Consultez la couverture de la synthèse, posez une question sur le dossier et ouvrez les sources pour approfondir.": {
+    "en": "Get an overview of the case through summaries by theme and document. Check what the overview covers, ask a question about the case, and open the sources to explore further.",
+    "es": "Familiarícese con el expediente mediante resúmenes por tema y documento. Consulte el alcance de la síntesis, haga una pregunta sobre el expediente y abra las fuentes para profundizar.",
+    "ar": "تعرّف على الملف من خلال الملخصات حسب الموضوع والمستند. تحقّق من نطاق التغطية، واطرح سؤالًا عن الملف، وافتح المصادر للاطّلاع على التفاصيل."
+  },
+  "Transcrivez un PDF numérisé ou mixte depuis l’espace OCR. Relisez le texte et les descriptions d’image page par page, corrigez-les, puis choisissez dans quel dossier ajouter la transcription vérifiée à la recherche.": {
+    "en": "Transcribe a scanned or mixed PDF in the OCR workspace. Review and correct the text and image descriptions page by page, then choose the case where the verified transcription will be available for search.",
+    "es": "Transcriba un PDF escaneado o mixto en el espacio de OCR. Revise y corrija el texto y las descripciones de imágenes página por página y elija el expediente en el que podrá buscarse la transcripción verificada.",
+    "ar": "انسخ نص ملف PDF ممسوح ضوئيًا أو مختلطًا في مساحة OCR. راجع النص وأوصاف الصور وصحّحها صفحةً صفحة، ثم اختر الملف الذي سيصبح فيه النص المُراجَع متاحًا للبحث."
+  },
+  "Créez un dossier pour regrouper vos pièces. Importez-y les documents à retrouver dans la recherche. Les menus de gestion permettent de déplacer les pièces et d’archiver ou de restaurer un dossier.": {
+    "en": "Create a case to group your documents. Import the documents you want to find through search. The management menus let you move documents and archive or restore a case.",
+    "es": "Cree un expediente para agrupar sus documentos. Importe los documentos que quiera encontrar en la búsqueda. Los menús de gestión permiten mover documentos y archivar o restaurar un expediente.",
+    "ar": "أنشئ ملفًا لتجميع مستنداتك. استورد إليه المستندات التي تريد العثور عليها عبر البحث. تتيح قوائم الإدارة نقل المستندات وأرشفة الملفات أو استعادتها."
+  },
+  "Ouvrez une citation pour lire le passage dans son contexte, à la page d’origine lorsqu’elle est connue. Lorsqu’une traduction est disponible, comparez-la au texte original dans le lecteur.": {
+    "en": "Open a citation to read the passage in context, on its original page when known. When a translation is available, compare it with the original text in the viewer.",
+    "es": "Abra una cita para leer el pasaje en su contexto, en la página original cuando se conozca. Cuando haya una traducción disponible, compárela con el texto original en el visor.",
+    "ar": "افتح الاقتباس لقراءة المقطع في سياقه، في الصفحة الأصلية عند معرفة رقمها. عند توفر ترجمة، قارنها بالنص الأصلي في العارض."
+  },
+  "Sélectionner les pièces du dossier": {
+    "en": "Select documents from the case",
+    "es": "Seleccionar documentos del expediente",
+    "ar": "اختيار مستندات من الملف"
+  },
+  "Modes de recherche": {
+    "en": "Search modes",
+    "es": "Modos de búsqueda",
+    "ar": "أوضاع البحث"
+  },
+  "Recherche spécifique": {
+    "en": "Focused search",
+    "es": "Búsqueda específica",
+    "ar": "بحث محدد"
+  },
+  "Analyse documentaire": {
+    "en": "Document analysis",
+    "es": "Análisis documental",
+    "ar": "تحليل المستندات"
+  },
+  "Que souhaitez-vous relever dans les pièces ?": {
+    "en": "What would you like to identify in the documents?",
+    "es": "¿Qué desea identificar en los documentos?",
+    "ar": "ما الذي ترغب في استخراجه من المستندات؟"
+  },
+  "Ajouter des fichiers à cette analyse": {
+    "en": "Add files to this analysis",
+    "es": "Añadir archivos a este análisis",
+    "ar": "إضافة ملفات إلى هذا التحليل"
+  },
+  "Retirer": {
+    "en": "Remove",
+    "es": "Quitar",
+    "ar": "إزالة"
+  },
+  "Analyser les pièces": {
+    "en": "Analyze documents",
+    "es": "Analizar los documentos",
+    "ar": "تحليل المستندات"
+  },
+  "Arrêter l’analyse": {
+    "en": "Stop analysis",
+    "es": "Detener el análisis",
+    "ar": "إيقاف التحليل"
+  },
+  "Les constats sont générés. Vérifiez chaque constat dans sa source. Une omission reste possible.": {
+    "en": "Findings are generated. Check each finding against its source. Some findings may be missed.",
+    "es": "Los hallazgos son generados. Verifique cada hallazgo en su fuente. Puede haber omisiones.",
+    "ar": "النتائج مولّدة. تحقّق من كل نتيجة بالرجوع إلى مصدرها. قد تُغفل بعض النتائج."
+  },
+  "Analyse arrêtée": {
+    "en": "Analysis stopped",
+    "es": "Análisis detenido",
+    "ar": "تم إيقاف التحليل"
+  },
+  "Analyse en cours…": {
+    "en": "Analyzing…",
+    "es": "Analizando…",
+    "ar": "جارٍ التحليل…"
+  },
+  "Sections analysées": {
+    "en": "Sections analyzed",
+    "es": "Secciones analizadas",
+    "ar": "الأقسام المحلّلة"
+  },
+  "Citations non localisées": {
+    "en": "Unlocated citations",
+    "es": "Citas sin localizar",
+    "ar": "اقتباسات تعذّر تحديد موضعها"
+  },
+  "Sections en erreur": {
+    "en": "Failed sections",
+    "es": "Secciones con errores",
+    "ar": "الأقسام التي تعذّر تحليلها"
+  },
+  "Analyse incomplète": {
+    "en": "Incomplete analysis",
+    "es": "Análisis incompleto",
+    "ar": "تحليل غير مكتمل"
+  },
+  "Aucun constat relevé": {
+    "en": "No findings",
+    "es": "Sin hallazgos",
+    "ar": "لم تُسجّل أي نتائج"
+  },
+  "Traduire le titre": {
+    "en": "Translate title",
+    "es": "Traducir el título",
+    "ar": "ترجمة العنوان"
+  },
+  "Traduire la justification": {
+    "en": "Translate relevance explanation",
+    "es": "Traducir la justificación",
+    "ar": "ترجمة توضيح الصلة"
+  },
+  "Traduire la description": {
+    "en": "Translate description",
+    "es": "Traducir la descripción",
+    "ar": "ترجمة الوصف"
+  },
+  "La traduction a échoué.": {
+    "en": "Translation failed.",
+    "es": "No se pudo completar la traducción.",
+    "ar": "تعذّرت الترجمة."
   },
   "Traduire cette page": {
     "en": "Translate this page",
@@ -28,11 +173,6 @@
     "en": "Document text",
     "es": "Texto del documento",
     "ar": "نص المستند"
-  },
-  "Traduire les extraits affichés": {
-    "en": "Translate displayed excerpts",
-    "es": "Traducir los fragmentos mostrados",
-    "ar": "ترجمة المقتطفات المعروضة"
   },
   "Traduire l’extrait": {
     "en": "Translate excerpt",
@@ -54,30 +194,15 @@
     "es": "Mostrar el original",
     "ar": "عرض النص الأصلي"
   },
-  "Afficher les originaux": {
-    "en": "Show originals",
-    "es": "Mostrar los originales",
-    "ar": "عرض النصوص الأصلية"
-  },
   "Afficher la traduction": {
     "en": "Show translation",
     "es": "Mostrar la traducción",
     "ar": "عرض الترجمة"
   },
-  "Afficher les traductions": {
-    "en": "Show translations",
-    "es": "Mostrar las traducciones",
-    "ar": "عرض الترجمات"
-  },
   "Réessayer la traduction": {
     "en": "Retry translation",
     "es": "Reintentar la traducción",
     "ar": "إعادة محاولة الترجمة"
-  },
-  "La traduction a échoué pour un ou plusieurs extraits.": {
-    "en": "Translation failed for one or more excerpts.",
-    "es": "No se pudieron traducir uno o más fragmentos.",
-    "ar": "تعذّرت ترجمة مقتطف واحد أو أكثر."
   },
   "PDF original de la transcription (facultatif)": {
     "en": "Original PDF for the transcript (optional)",
@@ -93,11 +218,6 @@
     "en": "The transcript’s “## Page N” headings must match the PDF pages.",
     "es": "Los encabezados «## Page N» de la transcripción deben corresponder a las páginas del PDF.",
     "ar": "يجب أن تطابق عناوين «## Page N» في التفريغ النصي صفحات ملف PDF."
-  },
-  "PDF original trop volumineux.": {
-    "en": "The original PDF is too large.",
-    "es": "El PDF original es demasiado grande.",
-    "ar": "حجم ملف PDF الأصلي كبير جدًا."
   },
   "La transcription doit contenir des titres « ## Page N » consécutifs depuis 1.": {
     "en": "The transcript must contain consecutive “## Page N” headings starting at 1.",
@@ -504,11 +624,6 @@
     "es": "Elija un archivo PDF.",
     "ar": "اختر ملف PDF."
   },
-  "Le fichier dépasse la limite de 20 Mo.": {
-    "en": "The file exceeds the 20 MB limit.",
-    "es": "El archivo supera el límite de 20 MB.",
-    "ar": "يتجاوز الملف الحد الأقصى البالغ 20 ميغابايت."
-  },
   "Ce document existe déjà dans ce dossier. Son statut figure dans la liste des documents.": {
     "en": "This document already exists in this case. Check its status in the document list.",
     "es": "Este documento ya existe en el expediente. Consulte su estado en la lista.",
@@ -548,11 +663,6 @@
     "en": "or click to choose a file",
     "es": "o haga clic para elegir un archivo",
     "ar": "أو انقر لاختيار ملف"
-  },
-  "PDF avec texte numérique · 20 Mo maximum": {
-    "en": "PDF with digital text · Maximum 20 MB",
-    "es": "PDF con texto digital · Máximo 20 MB",
-    "ar": "PDF بنص رقمي · الحد الأقصى 20 ميغابايت"
   },
   "Jusqu’à 1 000 pages et 2 millions de caractères extraits. Les pages sans texte exploitable sont refusées.": {
     "en": "Up to 1,000 pages and 2 million extracted characters. Pages without usable text are rejected.",
@@ -1444,10 +1554,10 @@
     "es": "Suelte su documento aquí",
     "ar": "أفلت مستندك هنا"
   },
-  "PDF ou fichier texte (TXT, MD, CSV…) · 20 Mo maximum": {
-    "en": "PDF or text file (TXT, MD, CSV…) · Maximum 20 MB",
-    "es": "PDF o archivo de texto (TXT, MD, CSV…) · Máximo 20 MB",
-    "ar": "PDF أو ملف نصي (TXT، MD، CSV…) · الحد الأقصى 20 ميغابايت"
+  "PDF ou fichier texte (TXT, MD, CSV…)": {
+    "en": "PDF or text file (TXT, MD, CSV…)",
+    "es": "PDF o archivo de texto (TXT, MD, CSV…)",
+    "ar": "ملف PDF أو ملف نصي (TXT، MD، CSV…)"
   },
   "Texte UTF-8 ou Unicode avec BOM, 2 millions de caractères maximum. PDF : 1 000 pages maximum, avec texte numérique.": {
     "en": "UTF-8 text or Unicode with BOM, up to 2 million characters. PDF: up to 1,000 pages with digital text.",
@@ -1503,6 +1613,16 @@
     "en": "Overview unavailable",
     "es": "Síntesis no disponible",
     "ar": "الملخص غير متاح"
+  },
+  "Qwen ne répond pas. Vérifiez le tunnel SSH, puis relancez la synthèse.": {
+    "en": "Qwen is not responding. Check the SSH tunnel, then retry the overview.",
+    "es": "Qwen no responde. Comprueba el túnel SSH y vuelve a generar la síntesis.",
+    "ar": "لا يستجيب Qwen. تحقق من نفق SSH، ثم أعد إعداد الملخص."
+  },
+  "La préparation de la synthèse a échoué. Vous pouvez la relancer.": {
+    "en": "Overview preparation failed. You can try again.",
+    "es": "No se pudo preparar la síntesis. Puedes volver a intentarlo.",
+    "ar": "تعذّر إعداد الملخص. يمكنك المحاولة مجددًا."
   },
   "Préparer la synthèse": {
     "en": "Prepare overview",

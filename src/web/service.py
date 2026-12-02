@@ -3,7 +3,7 @@ from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor
 from collections import OrderedDict
 from copy import deepcopy
-from hashlib import sha256
+from io import BytesIO
 import json
 import logging
 import os
@@ -16,12 +16,13 @@ from qdrant_client import QdrantClient, models
 from catalog import Catalog
 from common import CATALOG_FILE, DATA_FILE
 from config import ROOT, OllamaConfig
+from file_storage import sha256_stream, store_upload
 from ingestion import ingest_pdf
 from ollama_client import OllamaClient
 from passage_index import PassageIndex
 from qdrant_store import QdrantVectorStore
 from schemas import DocumentMetadata
-from text_extraction import transcript_page_starts
+from text_extraction import inspect_upload, transcript_page_starts
 from search import retrieve
 from query_rewriting import rewrite_question
 from reranking import rerank, cache_key as reranking_key
@@ -89,15 +90,17 @@ class WebService(Management):
         if not allow_archived and dossier_id in self.jobs.archived():
             raise ValueError('Ce dossier est archivé. Restaurez-le pour continuer.')
         with Catalog(self.catalog_path, read_only=True) as catalog:
-            catalog.list_documents(dossier_id)
+            return catalog.list_documents(dossier_id)
 
-    def legacy_ids(self):
+    def legacy_ids(self, dossier_id):
         if not self.client.collection_exists(self.index_config.fields.collection_name):
             return set()
         ids, offset = set(), None
+        scope = models.Filter(must=[models.FieldCondition(key='dossier_id', match=models.MatchValue(value=dossier_id))])
         while True:
             points, offset = self.client.scroll(self.index_config.fields.collection_name, limit=256,
-                                               offset=offset, with_payload=['document_id'], with_vectors=False)
+                                               scroll_filter=scope, offset=offset,
+                                               with_payload=['document_id'], with_vectors=False)
             ids.update(p.payload['document_id'] for p in points)
             if offset is None:
                 return ids
@@ -105,14 +108,19 @@ class WebService(Management):
     def documents(self, dossier_id):
         with self.lock, Catalog(self.catalog_path, read_only=True) as catalog:
             documents = catalog.list_documents(dossier_id)
+            if not documents:
+                return []
             jobs = self.jobs.documents(dossier_id)
             for document_id, job in jobs.items():
                 if job['status'] == 'done' and not (self.artifact_path / (document_id + '.json')).exists():
                     job.update(status='not_indexed', stage='Non indexé dans cette version',
                                warning='Réimportez ce document pour l’indexer dans cette version.')
-            indexed = self.legacy_ids()
+            legacy = [doc for doc in documents if doc.document_id not in jobs]
+            indexed = self.legacy_ids(dossier_id) if legacy else set()
             from data_loader import load_field_records
-            labels = {r.document_id: r for r in load_field_records(DATA_FILE)}
+            labels = {}
+            if any(Path(doc.source_path).suffix == '.json' for doc in legacy):
+                labels = {r.document_id: r for r in load_field_records(DATA_FILE)}
             persons = {p.person_id: p.display_name for p in catalog.list_persons(dossier_id)}
             def display_name(document):
                 if document.document_id in jobs:
@@ -135,13 +143,13 @@ class WebService(Management):
         if ocr and dossier_id != OCR_WORKSPACE:
             raise ValueError('Lancez la transcription depuis l’espace OCR indépendant.')
         self.require_dossier(dossier_id)
-        from text_extraction import decode_text, import_kind
-        kind = import_kind(filename, content)
+        stream = BytesIO(content) if isinstance(content, bytes) else content
+        kind, text = inspect_upload(filename, stream)
         if original is not None:
             if kind != 'text' or ocr:
                 raise ValueError('Le rattachement requiert une transcription textuelle importée.')
-            self.validate_original_pdf(decode_text(content), original)
-        digest = sha256(content).hexdigest()
+            self.validate_original_pdf(text, original)
+        digest = sha256_stream(stream)
         with self.lock:
             previous = self.jobs.duplicate(dossier_id, digest)
             if previous:
@@ -164,7 +172,7 @@ class WebService(Management):
                 try:
                     if original is not None:
                         self.store_original_pdf(document_id, original)
-                    path.write_bytes(content)
+                    store_upload(path, stream)
                     with Catalog(self.catalog_path) as catalog:
                         catalog.register(documents=[source])
                     self.jobs.create(job_id, document_id, dossier_id, digest, filename)
@@ -331,11 +339,15 @@ class WebService(Management):
                     name=f'{p.field_label} · {persons.get(p.person_id, p.person_id)}', kind=p.source_kind)
 
     def retrieve_candidates(self, dossier_id, question, candidate_k=30, *, mode='semantic', document_ids=None, diversify=False):
-        self.require_dossier(dossier_id)
+        available = self.require_dossier(dossier_id)
         if mode != 'semantic':
             raise ValueError('Seule la recherche sémantique est disponible.')
         if not 1 <= candidate_k <= 100:
             raise ValueError('Entre 1 et 100 candidats sont requis.')
+        if document_ids is not None and not set(document_ids) <= {doc.document_id for doc in available}:
+            raise ValueError('Document absent du dossier sélectionné.')
+        if not available or document_ids == []:
+            return []
         with self.lock:
             embedder = self.encoder()
         client = self.llm
@@ -450,9 +462,6 @@ class WebService(Management):
         return page_count
 
     def store_original_pdf(self, document_id, stream):
-        from shutil import copyfileobj
-        from tempfile import NamedTemporaryFile
-
         path = self.original_pdf(document_id)
         stream.seek(0)
         if path.exists():
@@ -462,14 +471,7 @@ class WebService(Management):
                     if all(existing.read(len(block)) == block for block in blocks) and not existing.read(1):
                         return
             raise ValueError('Un autre PDF original est déjà rattaché à cette transcription.')
-        with NamedTemporaryFile(dir=self.data_path, delete=False) as output:
-            temporary = Path(output.name)
-            try:
-                copyfileobj(stream, output)
-                output.close()
-                temporary.replace(path)
-            finally:
-                temporary.unlink(missing_ok=True)
+        store_upload(path, stream)
 
     def attach_original_pdf(self, dossier_id, document_id, stream):
         with self.lock:

@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
+import type { DocumentLanguage } from "../types";
 import { Button } from "./ui/button";
 
-const noTranslations: ReadonlyMap<string, string> = new Map();
 const translationLength = 4000;
 
 async function translateText(
@@ -37,102 +37,94 @@ async function translateText(
   return translated.join("");
 }
 
-export function ExcerptTranslations({
+type TranslationProps = {
+  dossier: string;
+  documentLanguage?: DocumentLanguage | null;
+  text: string;
+  translateLabel?: string;
+  children: (translation: string | undefined, controls: ReactNode) => ReactNode;
+};
+
+export function ExcerptTranslations(props: TranslationProps) {
+  const { language } = useLanguage();
+  if (props.documentLanguage === language) {
+    return props.children(undefined, null);
+  }
+  return (
+    <ExcerptTranslationState
+      key={JSON.stringify([props.dossier, language])}
+      {...props}
+    />
+  );
+}
+
+function ExcerptTranslationState({
   dossier,
-  excerpts,
-  single = false,
+  text,
   translateLabel,
   children,
-}: {
-  dossier: string;
-  excerpts: string[];
-  single?: boolean;
-  translateLabel?: string;
-  children: (
-    translations: ReadonlyMap<string, string>,
-    controls: ReactNode,
-  ) => ReactNode;
-}) {
+}: TranslationProps) {
   const { language, t } = useLanguage();
-  const [translations, setTranslations] = useState(noTranslations);
-  const [showTranslations, setShowTranslations] = useState(false);
+  const [result, setResult] = useState<{ text: string; translation: string }>();
+  const [showTranslation, setShowTranslation] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failedText, setFailedText] = useState<string>();
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
-  const texts = [...new Set(excerpts)].filter((text) => text.trim());
-  const remaining = texts.filter((text) => !translations.has(text));
-  const hasTranslation = remaining.length < texts.length;
+  const translation = result?.text === text ? result.translation : undefined;
+  const failed = failedText === text;
 
   async function translate() {
-    if (request.current || !remaining.length) return;
+    if (request.current || !text.trim()) return;
     const controller = new AbortController();
     request.current = controller;
-    setShowTranslations(true);
     setBusy(true);
-    setFailed(false);
-    let hadError = false;
+    setFailedText(undefined);
     try {
-      for (const text of remaining) {
-        try {
-          const result = await translateText(
-            dossier,
-            text,
-            language,
-            controller.signal,
-          );
-          if (controller.signal.aborted) return;
-          setTranslations((previous) => new Map(previous).set(text, result));
-        } catch {
-          if (controller.signal.aborted) return;
-          hadError = true;
-        }
-      }
-      setFailed(hadError);
+      const translated = await translateText(
+        dossier,
+        text,
+        language,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      setResult({ text, translation: translated });
+      setShowTranslation(true);
+    } catch {
+      if (!controller.signal.aborted) setFailedText(text);
     } finally {
       request.current = null;
       if (!controller.signal.aborted) setBusy(false);
     }
   }
 
-  const controls = texts.length > 0 && (
+  const controls = text.trim() && (
     <div className="excerpt-translation-actions">
-      {!busy && remaining.length > 0 && (
+      {!busy && !translation && (
         <Button type="button" variant="outline" onClick={translate}>
           <Languages size={15} aria-hidden="true" />
           {failed
             ? t("Réessayer la traduction")
-            : (translateLabel ??
-              (single
-                ? t("Traduire l’extrait")
-                : t("Traduire les extraits affichés")))}
+            : (translateLabel ?? t("Traduire l’extrait"))}
         </Button>
       )}
-      {hasTranslation && (
+      {translation && (
         <Button
           type="button"
           variant="outline"
-          onClick={() => setShowTranslations((show) => !show)}
+          onClick={() => setShowTranslation((show) => !show)}
         >
-          {showTranslations
-            ? single
-              ? t("Afficher l’original")
-              : t("Afficher les originaux")
-            : single
-              ? t("Afficher la traduction")
-              : t("Afficher les traductions")}
+          {showTranslation
+            ? t("Afficher l’original")
+            : t("Afficher la traduction")}
         </Button>
       )}
       <span role="status">{busy && t("Traduction en cours…")}</span>
-      {failed && (
-        <span role="alert">
-          {t("La traduction a échoué pour un ou plusieurs extraits.")}
-        </span>
-      )}
+      {failed && <span role="alert">{t("La traduction a échoué.")}</span>}
     </div>
   );
-  return children(showTranslations ? translations : noTranslations, controls);
+  return children(showTranslation ? translation : undefined, controls);
 }
 
 export function ExcerptText({
@@ -162,5 +154,29 @@ export function ExcerptText({
         {translation ?? original}
       </Text>
     </>
+  );
+}
+
+export function TranslatableExcerpt({
+  className,
+  text,
+  ...props
+}: Pick<
+  TranslationProps,
+  "dossier" | "documentLanguage" | "translateLabel" | "text"
+> & { className?: string }) {
+  return (
+    <ExcerptTranslations {...props} text={text}>
+      {(translation, controls) => (
+        <>
+          <ExcerptText
+            original={text}
+            translation={translation}
+            className={className}
+          />
+          {controls}
+        </>
+      )}
+    </ExcerptTranslations>
   );
 }

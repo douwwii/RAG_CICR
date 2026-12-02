@@ -1,6 +1,13 @@
 # Sillage — recherche documentaire avec BGE-M3
 
-Prototype local du projet SPOC : recherche dans un dossier, import de PDF numériques et de fichiers texte, consultation des passages sources. Les jeux de démonstration fournis sont fictifs. Le mode Recherche affiche des extraits exacts et des jugements de pertinence. Le mode Général propose une synthèse hiérarchique générée et des réponses globales sourcées, à vérifier dans les pièces originales. L’onglet OCR transcrit les scans avec Inkling sur le serveur configuré, avant vérification et ajout explicite à la recherche.
+Sillage permet d’importer des PDF et des fichiers texte dans un dossier, d’y rechercher un passage et d’ouvrir la pièce originale pour le vérifier. Les jeux de démonstration fournis sont fictifs.
+
+| Pour… | Parcours |
+|---|---|
+| Trouver un passage exact | [Recherche sémantique](README-web.md#recherche-sémantique) dans les documents indexés du dossier |
+| Interroger plusieurs pièces ou déposer un fichier pour une question | [Analyse documentaire](README-web.md#analyse-documentaire) avec citations par pièce |
+| Obtenir une vue d’ensemble du dossier | [Mode Général](README-web.md#mode-général) avec synthèses et réponses sourcées |
+| Transcrire un scan | [OCR Inkling](README-web.md#ocr-inkling), relecture puis ajout explicite à la recherche |
 
 ## Trouver le bon contexte
 
@@ -13,6 +20,8 @@ Prototype local du projet SPOC : recherche dans un dossier, import de PDF numér
 | Consulter les anciennes versions et leurs résultats | [Historique](wiki/history/README.md) |
 
 Lire seulement le document correspondant à la tâche. Les anciens guides et résultats sont séparés de la documentation courante.
+
+Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modèles dans `prompts/` et les tests automatisés dans `tests/`. Les protocoles de mesure sont dans `experiments/`. Le répertoire `test/mancha4/` contient un jeu de questions pour évaluation manuelle. Les stockages locaux du catalogue et des index sont décrits dans l’[architecture](wiki/Architecture.md#autorités-et-persistance).
 
 ## Version de référence
 
@@ -38,7 +47,7 @@ Sur un poste déjà installé, avec un catalogue et un index BGE-M3 actifs :
 
 Ouvrir [l'application locale](http://127.0.0.1:5173). Un seul backend doit ouvrir le stockage Qdrant local. Il n'est pas nécessaire de réindexer pour lancer l'interface.
 
-Le tunnel Qwen sert à l'import, à la reformulation et au reranking. Une recherche sur des documents déjà indexés peut se replier sur le classement cosinus lorsque Qwen est indisponible. Voir le [guide web](README-web.md#qwen-distant).
+Le tunnel Qwen sert notamment à segmenter les PDF, reformuler les recherches et juger la pertinence. Les fichiers texte sont découpés localement. Une recherche sur des documents déjà indexés peut se replier sur le classement cosinus lorsque Qwen est indisponible. Voir le [guide web](README-web.md#qwen-distant).
 
 ## Vérifications
 

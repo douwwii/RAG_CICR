@@ -4,6 +4,7 @@ import unittest
 from unittest.mock import patch
 import test_web
 from test_summaries import Model
+from segmentation_schemas import GenerationError
 
 
 class GeneralTests(unittest.TestCase):
@@ -80,3 +81,28 @@ class GeneralTests(unittest.TestCase):
             self.assertEqual(restarted.overview('A')['status'], 'missing')
         finally:
             restarted.executor.shutdown(wait=True)
+
+    def test_summary_reports_qwen_timeout_and_retries(self):
+        timeout = GenerationError('timeout', 'Délai de réponse Ollama dépassé.')
+        with patch.object(self.service.llm, 'generate', side_effect=timeout):
+            response = self.client.post('/api/dossiers/A/imports', files={
+                'file': ('piece.txt', b'Une piece disponible.', 'text/plain'),
+            })
+            job = response.json()['job']['job_id']
+            self.service.executor.submit(lambda: None).result(timeout=5)
+            self.service.general.executor.submit(lambda: None).result(timeout=5)
+        self.assertEqual(self.service.jobs.get(job)['status'], 'done')
+        overview = self.client.get('/api/dossiers/A/overview').json()
+        self.assertEqual(overview['status'], 'error')
+        self.assertEqual(overview['error'], 'qwen_unreachable')
+
+        model = Model()
+        with patch.object(self.service.general, 'client', return_value=model):
+            response = self.client.post('/api/dossiers/A/overview').json()
+            self.assertEqual(response['status'], 'preparing')
+            self.assertIsNone(response['error'])
+            self.service.general.executor.submit(lambda: None).result(timeout=5)
+        overview = self.client.get('/api/dossiers/A/overview').json()
+        self.assertEqual(overview['status'], 'ready')
+        self.assertIsNone(overview['error'])
+        self.assertIsNotNone(overview['tree'])

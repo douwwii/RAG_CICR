@@ -16,7 +16,7 @@ import {
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
 import type { OCRState, SourceDocument, Selection, Dossier } from "../types";
-import { ExcerptText, ExcerptTranslations } from "./ExcerptTranslations";
+import { ExcerptTranslations, TranslatableExcerpt } from "./ExcerptTranslations";
 import { Button } from "./ui/button";
 
 type Action = "upload" | "save" | "publish" | "retry";
@@ -39,6 +39,7 @@ export function OCRPanel({
   onOpen: (selection: Selection) => void;
 }) {
   const { t, language } = useLanguage();
+  const documentLanguage = dossiers.find((item) => item.dossier_id === dossier)?.document_language;
   const [id, setId] = useState("");
   const [destination, setDestination] = useState("");
   const [state, setState] = useState<OCRState | null>(null);
@@ -529,64 +530,76 @@ export function OCRPanel({
             )}
           </div>
           <ExcerptTranslations
-            key={JSON.stringify([dossier, id, pageData.page, language])}
+            key={JSON.stringify([id, pageData.page, "translatedText"])}
             dossier={dossier}
-            excerpts={[pageData.transcription, pageData.image_description ?? "", pageData.observations]}
+            documentLanguage={documentLanguage}
+            text={pageData.transcription}
             translateLabel={t("Traduire cette page")}
           >
-            {(translations, controls) => {
-              const translatedText = translations.get(pageData.transcription);
-              const translatedDescription = translations.get(pageData.image_description ?? "");
+            {(translatedText, controls) => {
               return <>
+                  <label className="ocr-text-label" htmlFor={`${prefix}-text`}>
+                    {t("Texte de la page")}
+                  </label>
+                  {translatedText && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
+                  <textarea
+                    id={`${prefix}-text`}
+                    dir="auto"
+                    rows={13}
+                    value={translatedText ?? pageData.transcription}
+                    lang={translatedText ? language : undefined}
+                    readOnly={working || translatedText !== undefined}
+                    aria-describedby={`${prefix}-help`}
+                    onChange={(e) => editPage("transcription", e.target.value)}
+                  />
+                  <p id={`${prefix}-help`} className="ocr-hint">
+                    {t(
+                      "Conservez les mentions d’incertitude et vérifiez les noms, dates et nombres dans le PDF.",
+                    )}
+                  </p>
                 {controls}
-                <label className="ocr-text-label" htmlFor={`${prefix}-text`}>
-                  {t("Texte de la page")}
-                </label>
-                {translatedText && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
-                <textarea
-                  id={`${prefix}-text`}
-                  dir="auto"
-                  rows={13}
-                  value={translatedText ?? pageData.transcription}
-                  lang={translatedText ? language : undefined}
-                  readOnly={working || translatedText !== undefined}
-                  aria-describedby={`${prefix}-help`}
-                  onChange={(e) => editPage("transcription", e.target.value)}
-                />
-                <p id={`${prefix}-help`} className="ocr-hint">
-                  {t(
-                    "Conservez les mentions d’incertitude et vérifiez les noms, dates et nombres dans le PDF.",
-                  )}
-                </p>
-                <label htmlFor={`${prefix}-image`}>{t("Description d’image")}</label>
-                {translatedDescription && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
-                <textarea
-                  id={`${prefix}-image`}
-                  className="ocr-image-description"
-                  dir="auto"
-                  rows={4}
-                  maxLength={2000}
-                  value={translatedDescription ?? pageData.image_description ?? ""}
-                  lang={translatedDescription ? language : undefined}
-                  readOnly={working || translatedDescription !== undefined}
-                  aria-describedby={`${prefix}-image-help`}
-                  onChange={(e) => editPage("image_description", e.target.value)}
-                />
-                <p id={`${prefix}-image-help`} className="ocr-hint">
-                  {t("Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.")}
-                </p>
-                {pageData.observations && (
-                  <details className="ocr-observations">
-                    <summary>{t("Observations de cette page")}</summary>
-                    <p className="ocr-hint">
-                      {t("Ces observations ne sont pas ajoutées à la recherche.")}
-                    </p>
-                    <ExcerptText original={pageData.observations} translation={translations.get(pageData.observations)} />
-                  </details>
-                )}
               </>;
             }}
           </ExcerptTranslations>
+          <ExcerptTranslations
+            key={JSON.stringify([id, pageData.page, "translatedDescription"])}
+            dossier={dossier}
+            documentLanguage={documentLanguage}
+            text={pageData.image_description ?? ""}
+            translateLabel={t("Traduire la description")}
+          >
+            {(translatedDescription, controls) => {
+              return <>
+                  <label htmlFor={`${prefix}-image`}>{t("Description d’image")}</label>
+                  {translatedDescription && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
+                  <textarea
+                    id={`${prefix}-image`}
+                    className="ocr-image-description"
+                    dir="auto"
+                    rows={4}
+                    maxLength={2000}
+                    value={translatedDescription ?? pageData.image_description ?? ""}
+                    lang={translatedDescription ? language : undefined}
+                    readOnly={working || translatedDescription !== undefined}
+                    aria-describedby={`${prefix}-image-help`}
+                    onChange={(e) => editPage("image_description", e.target.value)}
+                  />
+                  <p id={`${prefix}-image-help`} className="ocr-hint">
+                    {t("Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.")}
+                  </p>
+                {controls}
+              </>;
+            }}
+          </ExcerptTranslations>
+          {pageData.observations && (
+            <details className="ocr-observations">
+              <summary>{t("Observations de cette page")}</summary>
+              <p className="ocr-hint">
+                {t("Ces observations ne sont pas ajoutées à la recherche.")}
+              </p>
+              <TranslatableExcerpt key={JSON.stringify([id, pageData.page])} dossier={dossier} documentLanguage={documentLanguage} text={pageData.observations} />
+            </details>
+          )}
           <div className="ocr-editor-footer">
             <Button
               variant="outline"

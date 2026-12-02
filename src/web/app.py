@@ -4,27 +4,25 @@ import logging
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator
+from pypdf.errors import PyPdfError
+from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from catalog import DossierNotFoundError
 from excerpt_translation import translate_excerpt
 from segmentation_schemas import GenerationError
+from text_extraction import InvalidUpload
 from web.service import WebService
+from web.document_analysis import dossier_sources, stream_analysis, uploaded_source
 from web.management import ImportInProgressError
 from prompt_languages import DocumentLanguage
 
-MAX_UPLOAD = 20 * 1024 * 1024
-import os
-MAX_OCR_UPLOAD = int(os.environ.get('SPOC_OCR_MAX_MIB', '100')) * 1024 * 1024
 
-
-async def validate_original_upload(file):
-    if file.size is None or file.size > MAX_OCR_UPLOAD:
-        raise HTTPException(413, 'PDF original trop volumineux.')
+async def validate_pdf_upload(file):
     if await file.read(5) != b'%PDF-':
         raise HTTPException(415, 'Sélectionnez un véritable fichier PDF.')
     await file.seek(0)
@@ -113,11 +111,6 @@ def create_app(factory=WebService):
             'http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:8000', 'http://localhost:8000',
         }:
             return JSONResponse(status_code=403, content={'detail': 'Origine non autorisée.'})
-        if request.method == 'POST' and request.url.path.endswith(('/imports', '/ocr-imports', '/original-pdf')):
-            size = request.headers.get('content-length', '')
-            limit = MAX_OCR_UPLOAD + (MAX_UPLOAD if request.url.path.endswith('/imports') else 0)
-            if not size.isdigit() or int(size) > limit + 1024 * 1024:
-                return JSONResponse(status_code=413, content={'detail': 'Fichier trop volumineux ou taille de requête absente.'})
         response = await call_next(request)
         response.headers['X-Content-Type-Options'] = 'nosniff'
         response.headers['Cache-Control'] = 'no-store'
@@ -206,6 +199,47 @@ def create_app(factory=WebService):
     def prepare_overview(dossier_id: str, request: Request):
         return request.app.state.service.general.overview(dossier_id, prepare=True)
 
+    @app.post('/api/document-analysis')
+    async def document_analysis(
+        request: Request,
+        question: str = Form(min_length=1, max_length=2000),
+        language: DocumentLanguage = Form('fr'),
+        dossier_id: str | None = Form(None),
+        document_id: str | None = Form(None),
+        file: UploadFile | None = File(None),
+    ):
+        service = request.app.state.service
+        local_source = None
+        try:
+            if not question.strip() or (file is None and not (dossier_id and document_id)) or (
+                file is not None and (dossier_id is not None or document_id is not None)
+            ):
+                raise HTTPException(422, 'Indiquez une question et une seule source.')
+            if file is not None:
+                try:
+                    source, kind = await run_in_threadpool(uploaded_source, file.filename or '', file.file)
+                except (ValueError, PyPdfError) as exc:
+                    detail = str(exc) if isinstance(exc, ValueError) else 'PDF illisible.'
+                    raise HTTPException(422, detail) from exc
+                sources, original, indexed = [source], False, False
+                local_source = {'kind': kind, 'text': source.text if kind == 'text' else None}
+            else:
+                try:
+                    sources, original, indexed = await run_in_threadpool(
+                        dossier_sources, service, dossier_id, document_id)
+                except ValueError as exc:
+                    raise HTTPException(422, str(exc)) from exc
+        finally:
+            if file is not None:
+                await file.close()
+        if not sources:
+            raise HTTPException(422, 'La pièce ne contient aucun texte exploitable.')
+
+        stream = stream_analysis(service, dossier_id if indexed else None, document_id, sources,
+                                 question, language, local_source, original)
+        return StreamingResponse(stream, media_type='application/x-ndjson',
+                                 headers={'X-Accel-Buffering': 'no'})
+
     @app.post('/api/dossiers/{dossier_id}/general/questions')
     def general_question(dossier_id: str, body: GeneralQuestion, request: Request):
         return request.app.state.service.general.answer(dossier_id, body.question, body.language)
@@ -217,27 +251,28 @@ def create_app(factory=WebService):
                                                          mode=body.mode, document_ids=body.document_ids,
                                                          diversify=body.diversify)
 
-    @app.post('/api/dossiers/{dossier_id}/excerpt-translation')
-    def excerpt_translation(dossier_id: str, body: ExcerptTranslationRequest, request: Request):
+    @app.post('/api/excerpt-translation')
+    def excerpt_translation(body: ExcerptTranslationRequest, request: Request):
         service = request.app.state.service
-        service.require_dossier(dossier_id, allow_archived=True)
         try:
             return translate_excerpt(service.llm, body.text, body.language)
         except (GenerationError, ValueError):
             raise HTTPException(502, 'Traduction de l’extrait indisponible.') from None
 
+    @app.post('/api/dossiers/{dossier_id}/excerpt-translation')
+    def dossier_excerpt_translation(dossier_id: str, body: ExcerptTranslationRequest, request: Request):
+        request.app.state.service.require_dossier(dossier_id, allow_archived=True)
+        return excerpt_translation(body, request)
+
     @app.post('/api/dossiers/{dossier_id}/ocr-imports', status_code=202)
     async def ocr_upload(dossier_id: str, request: Request, file: UploadFile = File(...)):
         try:
-            content = await file.read(MAX_OCR_UPLOAD + 1)
             name = Path((file.filename or '').replace('\\', '/')).name[:160]
-            if not name.lower().endswith('.pdf') or not content.startswith(b'%PDF-'):
+            if not name.lower().endswith('.pdf'):
                 raise HTTPException(415, 'Sélectionnez un véritable fichier PDF.')
-            if len(content) > MAX_OCR_UPLOAD:
-                raise HTTPException(413, 'PDF trop volumineux pour OCR.')
-            from starlette.concurrency import run_in_threadpool
+            await validate_pdf_upload(file)
             return await run_in_threadpool(request.app.state.service.submit,
-                                          dossier_id, name, content, ocr=True)
+                                          dossier_id, name, file.file, ocr=True)
         finally:
             await file.close()
 
@@ -253,23 +288,15 @@ def create_app(factory=WebService):
     async def upload(dossier_id: str, request: Request, response: Response, file: UploadFile = File(...),
                      original_pdf: UploadFile | None = File(None)):
         try:
-            content = await file.read(MAX_UPLOAD + 1)
             name = Path((file.filename or '').replace('\\', '/')).name
             name = ''.join(c for c in name if c.isprintable())[:160]
-            if len(content) > MAX_UPLOAD:
-                raise HTTPException(413, 'Le fichier dépasse la limite de 20 Mo.')
-            from text_extraction import import_kind
-            try:
-                import_kind(name, content)
-            except ValueError as exc:
-                raise HTTPException(415, str(exc)) from exc
-            # L’écriture et l’enregistrement ne bloquent pas la boucle HTTP.
-            from starlette.concurrency import run_in_threadpool
             if original_pdf is not None:
-                await validate_original_upload(original_pdf)
+                await validate_pdf_upload(original_pdf)
             try:
-                result = await run_in_threadpool(request.app.state.service.submit, dossier_id, name, content,
+                result = await run_in_threadpool(request.app.state.service.submit, dossier_id, name, file.file,
                                                original=original_pdf.file if original_pdf is not None else None)
+            except InvalidUpload as exc:
+                raise HTTPException(415, str(exc)) from exc
             except ValueError as exc:
                 if original_pdf is None:
                     raise
@@ -292,7 +319,8 @@ def create_app(factory=WebService):
             document = catalog.get_document(dossier_id, document_id)
         if document_id not in service.jobs.documents(dossier_id):
             raise HTTPException(415, 'Seuls les documents importés peuvent être retraités.')
-        return service.submit(dossier_id, source['name'], Path(document.source_path).read_bytes())
+        with Path(document.source_path).open('rb') as stream:
+            return service.submit(dossier_id, source['name'], stream)
 
     @app.get('/api/jobs/{job_id}')
     def job(job_id: str, request: Request):
@@ -316,7 +344,7 @@ def create_app(factory=WebService):
     async def attach_original_pdf(dossier_id: str, document_id: str, request: Request,
                                   file: UploadFile = File(...)):
         try:
-            await validate_original_upload(file)
+            await validate_pdf_upload(file)
             from starlette.concurrency import run_in_threadpool
             try:
                 return await run_in_threadpool(request.app.state.service.attach_original_pdf,

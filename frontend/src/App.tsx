@@ -4,31 +4,33 @@ import type { DeleteTarget } from "./components/DeleteDialog";
 import { useEffect, useRef, useState } from "react";
 import {
   Folder,
-  FileText,
   Plus,
   Search,
   LoaderCircle,
   Settings2,
   ArrowRight,
-  X,
 } from "lucide-react";
 import { useLanguage, LanguageSelector } from "./i18n";
 import { api } from "./api/client";
 import { useDocuments } from "./hooks/useDocuments";
 import { Button } from "./components/ui/button";
+import { DocumentList } from "./components/DocumentList";
 import { ImportDialog } from "./components/ImportDialog";
+import { DocumentAnalysisPanel } from "./components/DocumentAnalysisPanel";
 import { GeneralPanel } from "./components/GeneralPanel";
+import { HelpDialog } from "./components/HelpDialog";
 import { SourceViewer } from "./components/SourceViewer";
-import { ExcerptText, ExcerptTranslations } from "./components/ExcerptTranslations";
+import { ExcerptText, ExcerptTranslations, TranslatableExcerpt } from "./components/ExcerptTranslations";
 import { SearchAssessment } from "./components/SearchAssessment";
 import { ManageDialog } from "./components/ManageDialog";
 import type { ManagementAction } from "./components/ManageDialog";
 import type { Dossier, Hit, SearchResponse, Selection } from "./types";
 export default function App() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const ocrWorkspace = "__ocr_workspace__";
   const ocrDocuments = useDocuments(ocrWorkspace);
   const [tab, setTab] = useState<"search" | "ocr" | "general">("search");
+  const [searchMode, setSearchMode] = useState<"specific" | "document">("specific");
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [dossier, setDossier] = useState("");
@@ -46,7 +48,9 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [management, setManagement] = useState<ManagementAction | null>(null);
   const [archived, setArchived] = useState(false);
-  const [filter, setFilter] = useState("");
+  const [catalogError, setCatalogError] = useState("");
+  const catalogRequest = useRef(0);
+  const [analysisDocuments, setAnalysisDocuments] = useState<string[]>([]);
   const controller = useRef<AbortController | null>(null);
   const {
     documents,
@@ -62,6 +66,7 @@ export default function App() {
     controller.current?.abort();
     setQuestion("");
     setSearchDocuments([]);
+    setAnalysisDocuments([]);
     setSubmitted("");
     setAnalysis(null);
     setSelection(null);
@@ -71,29 +76,67 @@ export default function App() {
   function changeDossier(id: string) {
     clearSearch();
     setDossier(id);
-    setFilter("");
+  }
+  function openPublishedDossier(id: string) {
+    setArchived(false);
+    changeDossier(id);
+    setSearchMode("specific");
+    setTab("search");
+  }
+  function documentPicker(disabled: boolean, explicit = false) {
+    const selected = explicit ? analysisDocuments : searchDocuments;
+    const update = explicit ? setAnalysisDocuments : setSearchDocuments;
+    return (
+      <div className="search-options">
+        <details>
+          <summary>{explicit ? t("Sélectionner les pièces du dossier") : t("Limiter aux documents sélectionnés")} ({selected.length})</summary>
+          <div className="search-document-options">
+            {documents.filter((d) => d.dossier_id === dossier && d.status === "done").map((d) => (
+              <label key={d.document_id}>
+                <input type="checkbox" checked={selected.includes(d.document_id)}
+                  disabled={disabled || !active || active.archived}
+                  onChange={(e) => {
+                    const checked = e.currentTarget.checked;
+                    update((old) => checked
+                      ? [...old, d.document_id] : old.filter((id) => id !== d.document_id));
+                  }} />
+                {d.name}
+              </label>
+            ))}
+          </div>
+        </details>
+      </div>
+    );
   }
   async function loadCatalog(selected?: string) {
+    const request = ++catalogRequest.current;
     setCatalogLoading(true);
+    setCatalogError("");
     try {
       const data = await api.dossiers();
+      if (request !== catalogRequest.current) return;
       setDossiers(data);
-      setDossier(
-        (old) =>
-          selected ||
-          (data.some((d) => d.dossier_id === old)
-            ? old
-            : data.find((d) => !d.archived)?.dossier_id || ""),
-      );
+      const target = data.find((d) => d.dossier_id === selected);
+      if (target) {
+        setArchived(!!target.archived);
+        changeDossier(target.dossier_id);
+      } else {
+        const visible = data.filter((d) => !!d.archived === archived);
+        setDossier((old) => visible.some((d) => d.dossier_id === old)
+          ? old : visible[0]?.dossier_id ?? "");
+      }
     } catch (e) {
-      setError((e as Error).message);
+      if (request === catalogRequest.current) setCatalogError((e as Error).message);
     } finally {
-      setCatalogLoading(false);
+      if (request === catalogRequest.current) setCatalogLoading(false);
     }
   }
   useEffect(() => {
     void loadCatalog();
-    return () => controller.current?.abort();
+    return () => {
+      catalogRequest.current++;
+      controller.current?.abort();
+    };
   }, []);
   async function changed(id?: string) {
     clearSearch();
@@ -155,7 +198,12 @@ export default function App() {
             <input
               type="checkbox"
               checked={archived}
-              onChange={(e) => setArchived(e.target.checked)}
+              disabled={catalogLoading}
+              onChange={(e) => {
+                const showArchived = e.target.checked;
+                setArchived(showArchived);
+                changeDossier(dossiers.find((d) => !!d.archived === showArchived)?.dossier_id ?? "");
+              }}
             />
             {t("Archivés")}
           </label>
@@ -164,6 +212,12 @@ export default function App() {
           <p className="muted" role="status">
             {t("Chargement…")}
           </p>
+        )}
+        {catalogError && (
+          <div className="error-message" role="alert">
+            {t(catalogError)}
+            <Button variant="outline" onClick={() => void loadCatalog()}>{t("Réessayer")}</Button>
+          </div>
         )}
         <nav className="folder-list" aria-label={t("Dossiers")}>
           {dossiers
@@ -196,132 +250,16 @@ export default function App() {
             )}
         </nav>
         {active && (
-          <section className="work-documents" aria-label={t("Documents")}>
-            <div className="folder-heading">
-              <h2>{t("Documents")}</h2>
-              <span>{documents.length}</span>
-            </div>
-            {!active.archived && (
-              <Button variant="outline" onClick={() => setImporting(true)}>
-                <Plus size={16} />
-                {t("Ajouter des documents")}
-              </Button>
-            )}
-            {documents.length > 6 && (
-              <input
-                className="document-find"
-                aria-label={t("Filtrer les documents")}
-                placeholder={t("Retrouver un document…")}
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-              />
-            )}
-            {documentsLoading && (
-              <p role="status" className="muted">
-                {t("Chargement des documents…")}
-              </p>
-            )}
-            {documentError && (
-              <p role="alert" className="error-message">
-                {t(documentError)}
-              </p>
-            )}
-            <div className="work-document-list">
-              {documents
-                .slice()
-                .sort((a, b) => Number(b.has_pdf) - Number(a.has_pdf))
-                .filter((d) =>
-                  d.name
-                    .toLocaleLowerCase()
-                    .includes(filter.toLocaleLowerCase()),
-                )
-                .map((doc) => (
-                  <div
-                    key={doc.document_id}
-                    className={`work-document ${selection?.document_id === doc.document_id ? "selected" : ""}`}
-                  >
-                    <button
-                      className="work-document-open"
-                      onClick={() =>
-                        setSelection({
-                          document_id: doc.document_id,
-                          name: doc.name,
-                          page: 1,
-                        })
-                      }
-                    >
-                      <FileText size={17} />
-                      <span>
-                        <strong dir="auto">
-                          {doc.name}
-                          {doc.ocr && <small> · OCR</small>}
-                        </strong>
-                        <small>
-                          {t(
-                            {
-                              done: "Disponible",
-                              review: "OCR à vérifier",
-                              running: "En traitement",
-                              queued: "En attente",
-                              error: "Échec — Réessayer",
-                              not_indexed: "Non indexé",
-                            }[doc.status],
-                          )}
-                        </small>
-                      </span>
-                    </button>
-                    {["running", "queued"].includes(doc.status) ? (
-                      <p className="muted" role="status">
-                        {t(doc.job?.stage || "En attente")}
-                      </p>
-                    ) : (
-                      !active.archived && (
-                        <div className="document-tools">
-                          <button
-                            onClick={() =>
-                              setManagement({ kind: "move", document: doc })
-                            }
-                          >
-                            {t("Déplacer")}
-                          </button>
-                          {doc.job &&
-                            ["error", "not_indexed"].includes(doc.status) && (
-                              <button
-                                onClick={() => {
-                                  void retryDocument(doc.document_id);
-                                }}
-                              >
-                                {t("Réessayer")}
-                              </button>
-                            )}
-                        </div>
-                      )
-                    )}
-                    <button
-                      className="delete-document danger-text"
-                      onClick={() =>
-                        setDeleting({
-                          dossier,
-                          document: doc.document_id,
-                          name: doc.name,
-                        })
-                      }
-                    >
-                      {t("Supprimer")}
-                    </button>
-                    {(doc.job?.error || doc.job?.warning) && (
-                      <details>
-                        <summary>{t("Détails")}</summary>
-                        <p>{t(doc.job.error || doc.job.warning || "")}</p>
-                      </details>
-                    )}
-                  </div>
-                ))}
-            </div>
-          </section>
+          <DocumentList key={dossier} documents={documents} documentsLoading={documentsLoading}
+            documentError={documentError} archived={!!active.archived} selectedDocument={selection?.document_id}
+            onImport={() => setImporting(true)} onOpen={setSelection}
+            onMove={(document) => setManagement({ kind: "move", document })}
+            onDelete={(doc) => setDeleting({ dossier, document: doc.document_id, name: doc.name })}
+            retryDocument={retryDocument} />
         )}
-        <div className="desk-language">
+        <div className="desk-utilities">
           <LanguageSelector />
+          <HelpDialog />
         </div>
       </aside>
       <main className="desk-search">
@@ -329,19 +267,22 @@ export default function App() {
           <h1 dir="auto">
             {tab === "ocr"
               ? t("Espace OCR indépendant")
-              : active?.title || t("Choisissez un dossier")}
+              : active?.title || (tab === "search" && searchMode === "document"
+                ? t("Analyse documentaire") : t("Choisissez un dossier"))}
           </h1>
-          {active?.archived && <span>{t("Archivé")}</span>}
+          {tab !== "ocr" && active?.archived && <span>{t("Archivé")}</span>}
         </header>
         <nav className="ocr-actions" aria-label={t("Outils")}>
-          <Button variant={tab === "general" ? "default" : "outline"} onClick={() => setTab("general")}>{t("Général")}</Button>
+          <Button aria-pressed={tab === "general"} variant={tab === "general" ? "default" : "outline"} onClick={() => setTab("general")}>{t("Général")}</Button>
           <Button
+            aria-pressed={tab === "search"}
             variant={tab === "search" ? "default" : "outline"}
             onClick={() => setTab("search")}
           >
             {t("Rechercher")}
           </Button>
           <Button
+            aria-pressed={tab === "ocr"}
             variant={tab === "ocr" ? "default" : "outline"}
             onClick={() => setTab("ocr")}
           >
@@ -361,10 +302,7 @@ export default function App() {
               dossiers={dossiers}
               documents={ocrDocuments.documents}
               reload={ocrDocuments.reload}
-              onPublished={(id) => {
-                changeDossier(id);
-                setTab("search");
-              }}
+              onPublished={openPublishedDossier}
               onOpen={(s) => setSelection({ ...s, dossier_id: ocrWorkspace })}
             />
           )}
@@ -378,18 +316,32 @@ export default function App() {
                 dossiers={dossiers}
                 documents={documents}
                 reload={reload}
-                onPublished={(id) => {
-                  changeDossier(id);
-                  setTab("search");
-                }}
+                onPublished={openPublishedDossier}
                 onOpen={setSelection}
               />
             </details>
           )}
         </div>
-        {tab === "general" && active && <GeneralPanel key={dossier} dossier={dossier} onOpen={setSelection}
-          onSearch={(q) => { setQuestion(q); setTab("search"); }} />}
-        <div hidden={tab !== "search"}>
+        {tab === "general" && !active && !catalogLoading && (
+          <p className="desk-empty">{t("Choisissez un dossier ou créez-en un pour commencer.")}</p>
+        )}
+        {tab === "general" && active && <GeneralPanel key={dossier} dossier={dossier} documentLanguage={active.document_language} onOpen={setSelection}
+          onSearch={(q) => { setQuestion(q); setSearchMode("specific"); setTab("search"); }} />}
+        {tab === "search" && <nav className="ocr-actions" aria-label={t("Modes de recherche")}>
+          <Button type="button" aria-pressed={searchMode === "specific"}
+            variant={searchMode === "specific" ? "default" : "outline"}
+            onClick={() => setSearchMode("specific")}>{t("Recherche spécifique")}</Button>
+          <Button type="button" aria-pressed={searchMode === "document"}
+            variant={searchMode === "document" ? "default" : "outline"}
+            onClick={() => setSearchMode("document")}>{t("Analyse documentaire")}</Button>
+        </nav>}
+        <div hidden={tab !== "search" || searchMode !== "document"}>
+          <DocumentAnalysisPanel picker={(disabled) => tab === "search" && searchMode === "document" && active ? documentPicker(disabled, true) : null} onOpen={setSelection}
+            pieces={active && !active.archived ? documents
+              .filter((doc) => doc.dossier_id === dossier && doc.status === "done" && analysisDocuments.includes(doc.document_id))
+              .map((doc) => ({ name: doc.name, input: { dossier, document: doc.document_id } })) : []} />
+        </div>
+        <div hidden={tab !== "search" || searchMode !== "specific"}>
           <form
             onSubmit={(e) => {
               void search(e);
@@ -439,22 +391,7 @@ export default function App() {
                 <div className="search-range-bounds" aria-hidden="true"><span>1</span><span>100</span></div>
               </div>
             </div>
-            <div className="search-options">
-              <details>
-                <summary>{t("Limiter aux documents sélectionnés")} ({searchDocuments.length})</summary>
-                <div className="search-document-options">
-                  {documents.filter((d) => d.status === "done").map((d) => (
-                    <label key={d.document_id}>
-                      <input type="checkbox" checked={searchDocuments.includes(d.document_id)}
-                        disabled={searching || !active || active.archived}
-                        onChange={(e) => setSearchDocuments((old) => e.target.checked
-                          ? [...old, d.document_id] : old.filter((id) => id !== d.document_id))} />
-                      {d.name}
-                    </label>
-                  ))}
-                </div>
-              </details>
-            </div>
+            {searchMode === "specific" && documentPicker(searching)}
             <Button
               type="submit"
               disabled={
@@ -474,10 +411,7 @@ export default function App() {
               {t(error)}
               <Button
                 variant="ghost"
-                onClick={() => {
-                  if (!active) void loadCatalog();
-                  else setError("");
-                }}
+                onClick={() => setError("")}
               >
                 {t("Fermer")}
               </Button>
@@ -521,68 +455,72 @@ export default function App() {
                 {submitted}
               </p>
               <SearchAssessment analysis={analysis} onOpen={open} />
-              <ExcerptTranslations
-                key={JSON.stringify([dossier, language])}
-                dossier={dossier}
-                excerpts={[
-                  ...analysis.results.map((hit) => hit.text),
-                  ...analysis.results.flatMap((hit) => [
-                    hit.content_kind === "image_description" ? "" : hit.title,
-                    hit.relevance_reason ?? "",
-                  ]),
-                ]}
-              >
-                {(translations, controls) => <>{controls}{analysis.results.map((hit, index) => (
-                  <article
-                    key={hit.passage_id}
-                    className={`desk-result ${selection?.text === hit.text ? "selected" : ""}`}
-                  >
-                    <div className="result-source">
-                      <span>{index + 1}</span>
-                      <span dir="auto">{hit.name}</span>
-                      {hit.page_start && (
-                        <small>
-                          {t("Page")} {hit.page_start}
-                          {hit.page_end !== hit.page_start
-                            ? `–${hit.page_end}`
-                            : ""}
-                        </small>
-                      )}
-                    </div>
-                    {hit.content_kind === "image_description"
-                      ? <h2>{t("Description d’image")}</h2>
-                      : <ExcerptText as="h2" original={hit.title} translation={translations.get(hit.title)} />}
-                    {hit.relevance && (
-                      <span className={`relevance relevance-${hit.relevance}`}>
-                        {t(
-                          {
-                            direct: "Répond directement",
-                            partial: "Répond partiellement",
-                            context: "Apporte du contexte",
-                            unrelated: "Proximité thématique",
-                          }[hit.relevance],
+              {analysis.results.map((hit, index) => (
+                <ExcerptTranslations
+                  key={hit.passage_id}
+                  dossier={dossier}
+                  documentLanguage={active?.document_language}
+                  text={hit.content_kind === "image_description" ? "" : hit.title}
+                  translateLabel={t("Traduire le titre")}
+                >
+                  {(translatedTitle, titleControls) => (
+                    <article
+                      className={`desk-result ${selection?.text === hit.text ? "selected" : ""}`}
+                    >
+                      <div className="result-source">
+                        <span>{index + 1}</span>
+                        <span dir="auto">{hit.name}</span>
+                        {hit.page_start && (
+                          <small>
+                            {t("Page")} {hit.page_start}
+                            {hit.page_end !== hit.page_start
+                              ? `–${hit.page_end}`
+                              : ""}
+                          </small>
                         )}
-                      </span>
-                    )}
-                    <ExcerptText
-                      className="passage-text"
-                      original={hit.text}
-                      translation={translations.get(hit.text)}
-                    />
-                    <Button variant="outline" onClick={() => open(hit)}>
-                      {t("Voir dans le document")}
-                      <ArrowRight size={15} aria-hidden="true" />
-                    </Button>
-                    <details>
-                      <summary>{t("Détails de la recherche")}</summary>
-                      <p>
-                        {t("Similarité")} : {hit.score.toFixed(3)}
-                      </p>
-                      {hit.relevance_reason && <ExcerptText original={hit.relevance_reason} translation={translations.get(hit.relevance_reason)} />}
-                    </details>
-                  </article>
-                ))}</>}
-              </ExcerptTranslations>
+                      </div>
+                      {hit.content_kind === "image_description"
+                        ? <h2>{t("Description d’image")}</h2>
+                        : <ExcerptText as="h2" original={hit.title} translation={translatedTitle} />}
+                      {hit.relevance && (
+                        <span className={`relevance relevance-${hit.relevance}`}>
+                          {t(
+                            {
+                              direct: "Répond directement",
+                              partial: "Répond partiellement",
+                              context: "Apporte du contexte",
+                              unrelated: "Proximité thématique",
+                            }[hit.relevance],
+                          )}
+                        </span>
+                      )}
+                      <TranslatableExcerpt
+                        className="passage-text"
+                        dossier={dossier}
+                        documentLanguage={active?.document_language}
+                        text={hit.text}
+                      />
+                      <Button variant="outline" onClick={() => open(hit)}>
+                        {t("Voir dans le document")}
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </Button>
+                      <details>
+                        <summary>{t("Détails de la recherche")}</summary>
+                        <p>
+                          {t("Similarité")} : {hit.score.toFixed(3)}
+                        </p>
+                        {titleControls}
+                        {hit.relevance_reason && <TranslatableExcerpt
+                          dossier={dossier}
+                          documentLanguage={active?.document_language}
+                          text={hit.relevance_reason}
+                          translateLabel={t("Traduire la justification")}
+                        />}
+                      </details>
+                    </article>
+                  )}
+                </ExcerptTranslations>
+              ))}
               {!analysis.results.length && (
                 <p className="desk-empty">
                   {t("Aucun passage retrouvé")} —{" "}
@@ -596,19 +534,11 @@ export default function App() {
         </div>
       </main>
       <SourceViewer
-        dossier={selection?.dossier_id || dossier}
+        dossier={selection?.local ? "" : selection?.dossier_id || dossier}
+        documentLanguage={selection?.local ? undefined : dossiers.find((item) => item.dossier_id === (selection?.dossier_id || dossier))?.document_language}
         selection={selection}
         onClose={() => setSelection(null)}
       />
-      {selection && (
-        <button
-          className="desk-backdrop"
-          aria-label={t("Fermer la source")}
-          onClick={() => setSelection(null)}
-        >
-          <X />
-        </button>
-      )}
       {importing && active && (
         <ImportDialog
           dossier={dossier}

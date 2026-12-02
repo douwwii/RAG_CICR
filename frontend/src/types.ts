@@ -46,7 +46,30 @@ export interface Hit {
   has_original_pdf?: boolean;
   content_kind?: "image_description";
 }
+export type AnalysisInput =
+  | { dossier: string; document: string }
+  | { file: File };
+
+export interface AnalysisFinding {
+  finding_id?: number;
+  description: string;
+  text: string;
+  start: number;
+  end: number;
+  page: number | null;
+  page_end: number | null;
+  content_kind: "image_description" | null;
+}
+
+export type AnalysisEvent =
+  | { event: "start"; total: number; local_source: Pick<Source, "kind"> & { text: string | null } | null; has_original_pdf: boolean }
+  | { event: "section"; findings: AnalysisFinding[] | null; rejected_citations?: number }
+  | { event: "end" };
+
 export interface Selection {
+  start?: number;
+  end?: number;
+  local?: { source: Source; pdf?: File };
   dossier_id?: string;
   document_id: string;
   name: string;
@@ -85,5 +108,5 @@ export interface OCRState {
 
 export interface SummaryClaim { text: string; source_ids: string[] }
 export interface SummaryNode { key: string; title: string; level: string; claims: SummaryClaim[]; limits: string; children: SummaryNode[]; themes?: SummaryNode[]; document_id?: string; document_ids?: string[] }
-export interface Overview { generated_at: string | null; revision: string; status: string; tree: SummaryNode | null; included: number; excluded: string[];
+export interface Overview { generated_at: string | null; revision: string; status: string; error: "qwen_unreachable" | null; tree: SummaryNode | null; included: number; excluded: string[];
   sources: Record<string, Omit<Selection, "page"> & {page: number | null}> }

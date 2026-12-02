@@ -1,4 +1,6 @@
 import type {
+  AnalysisEvent,
+  AnalysisInput,
   OCRState,
   Overview,
   SummaryClaim,
@@ -29,6 +31,44 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 const scope = (id: string) => `/dossiers/${encodeURIComponent(id)}`;
 export const api = {
+  async analyzeDocument(input: AnalysisInput, question: string, language: DocumentLanguage,
+                        signal: AbortSignal, onEvent: (event: AnalysisEvent) => void) {
+    const body = new FormData();
+    body.set("question", question);
+    body.set("language", language);
+    if ("file" in input) {
+      body.set("file", input.file);
+    } else {
+      body.set("dossier_id", input.dossier);
+      body.set("document_id", input.document);
+    }
+    const response = await fetch("/api/document-analysis", { method: "POST", body, signal });
+    if (!response.ok || !response.body) {
+      const error = await response.json().catch(() => null);
+      throw new Error(typeof error?.detail === "string" ? error.detail : "La requête a échoué.");
+    }
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    let ended = false;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const event = JSON.parse(line) as AnalysisEvent;
+          if (event.event === "end") ended = true;
+          onEvent(event);
+        }
+      }
+      if (!ended) throw new Error("La connexion a été interrompue.");
+    } finally {
+      await reader.cancel().catch(() => {});
+      reader.releaseLock();
+    }
+  },
   generalSource: (id: string, reference: string) => request<Overview["sources"][string]>(scope(id) + "/overview/sources/" + encodeURIComponent(reference)),
   overview: (id: string, prepare = false) => request<Overview>(scope(id) + "/overview", {method: prepare ? "POST" : "GET"}),
   generalQuestion: (id: string, question: string, language: DocumentLanguage) =>
@@ -108,7 +148,7 @@ export const api = {
       signal,
     }),
   translateExcerpt: (id: string, text: string, language: Language, signal: AbortSignal) =>
-    request<{ translation: string }>(scope(id) + "/excerpt-translation", {
+    request<{ translation: string }>((id ? scope(id) : "") + "/excerpt-translation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text, language }),

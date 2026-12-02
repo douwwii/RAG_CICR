@@ -38,6 +38,11 @@ Navigateur React → API locale FastAPI → dossier explicite dans le catalogue
     → extraits selon la limite demandée + pages + jugement de pertinence
 ```
 
+Les dépôts multipart utilisent les fichiers temporaires du serveur HTTP lorsque
+leur taille dépasse le tampon en mémoire. Les PDF sont copiés ou lus depuis un
+flux de fichier. L’empreinte des fichiers persistés est calculée par blocs.
+Les limites d’extraction restent distinctes de la taille du fichier reçu.
+
 La recherche est exclusivement [sémantique](../README-web.md#recherche-sémantique), filtrée par dossier et documents avant la limite de candidats. Les anciens modes hybride et exact sont refusés par l’API.
 
 Les nombres de candidats et les versions de prompts sont détaillés dans le [guide d'exploitation](../README-web.md). Le navigateur ne contacte pas le service LLM.
@@ -63,7 +68,7 @@ Les répertoires de données locaux, modèles, caches et sorties ne sont pas un 
 
 - **Identité et périmètre** : un document appartient à un seul dossier. Une personne peut apparaître dans plusieurs dossiers ; un homonyme est une autre identité. Les relations passent par les identifiants, jamais par les noms. Le dossier est obligatoire pour la recherche.
 - **Langue du dossier** : choix explicite `fr`, `en`, `es` ou `ar`, indépendant de l’interface ; `null` conserve le comportement historique. Les consignes Qwen de reformulation, segmentation PDF et reranking, corrections et fusion comprises, utilisent cette langue. La reformulation cherche dans cette langue avec repli sur la question originale ; le reranker juge toujours la question originale et demande ses justifications dans la langue de celle-ci. Le prompt choisi invalide les checkpoints concernés et le cache de reranking ; les reconstructions lisent le réglage du dossier. Voir le [guide](../README-web.md#langue-majoritaire-du-dossier).
-- **Traduction des textes affichés** : `POST /api/dossiers/{dossier_id}/excerpt-translation` reçoit un texte à traduire et la langue active de l’interface (`fr`, `en`, `es` ou `ar`). [ExcerptTranslations.tsx](../frontend/src/components/ExcerptTranslations.tsx) découpe les longs textes en blocs et conserve les traductions dans la vue. [excerpt_translation.py](../src/excerpt_translation.py) utilise le client Qwen configuré pour générer une traduction structurée. Une erreur du modèle, une sortie interrompue ou un résultat vide donne une réponse HTTP 502. Les citations, offsets et pages restent associés au texte original. L’éditeur OCR affiche les traductions en lecture seule et enregistre ses propres champs source. Voir le [guide](../README-web.md#traduire-les-extraits).
+- **Traduction des textes affichés** : `POST /api/dossiers/{dossier_id}/excerpt-translation` reçoit un texte à traduire et la langue active de l’interface (`fr`, `en`, `es` ou `ar`). Pour les fichiers ouverts directement en analyse documentaire, `POST /api/excerpt-translation` accepte le même corps sans identifiant de dossier. [ExcerptTranslations.tsx](../frontend/src/components/ExcerptTranslations.tsx) découpe les longs textes en blocs et conserve les traductions dans la vue. [excerpt_translation.py](../src/excerpt_translation.py) utilise le client Qwen configuré pour générer une traduction structurée. Une erreur du modèle, une sortie interrompue ou un résultat vide donne une réponse HTTP 502. Les citations, offsets et pages restent associés au texte original. L’éditeur OCR affiche les traductions en lecture seule et enregistre ses propres champs source. Voir le [guide](../README-web.md#traduire-les-extraits).
 - **Catalogue** : cinq tables métier, contraintes de clés étrangères, schéma versionné. Une base étrangère ou de version inconnue est refusée ; l'initialisation conserve les données existantes.
 - **Champs JSON** : `FieldRecord` impose un identifiant entier unique entre 0 et `2**64 - 1` et six propriétés textuelles non vides : `document_id`, `person_id`, `field_name`, `field_label`, `value`, `source_kind`. Les types sont stricts, les propriétés inconnues refusées, les valeurs sources conservées. Le rattachement au catalogue est validé avant l'indexation.
 - **Contexte des champs** : la préparation web inclut la personne explicitement associée, sans inférer une identité depuis le texte. Les valeurs et identifiants d'origine restent conservés.
@@ -132,3 +137,29 @@ Une suppression ou un déplacement annule les tâches concernées et purge leur 
 de cache ; les travailleurs annulés purgent leurs écritures résiduelles en quittant.
 Consulter le [guide Général](../README-web.md#mode-général) pour couverture, reprise,
 API et limites de latence et de sélection du contexte.
+
+## Analyse documentaire
+
+[document_analysis.py](../src/web/document_analysis.py) prépare un instantané textuel
+par pièce à partir des artefacts publiés, d’une source texte du catalogue ou d’un
+dépôt indépendant. Les descriptions OCR approuvées sont analysées séparément et
+gardent leur page. Aucun appel Qwen ne reçoit un mélange de pièces. Les fenêtres
+chevauchantes couvrent tout le texte. Les candidats BGE-M3 peuvent avancer certaines
+fenêtres dans l’ordre de traitement des pièces indexées. Toute citation doit
+être localisable sans ambiguïté dans sa fenêtre avant restitution. Le rapprochement
+privilégie la correspondance exacte, puis tolère les blancs et certaines variantes
+typographiques. Les offsets et l’extrait proviennent toujours du texte source.
+Une relecture ciblée par section tente de localiser les citations rejetées ou
+d’étoffer celles en bord de fenêtre avec le texte voisin. Elle ne demande que les
+constats concernés. Un échec conserve les citations déjà localisées. Lorsque deux
+fenêtres produisent un même constat ancré dans un passage commun, le flux peut
+remplacer le constat précédent par une version mieux étayée.
+
+`POST /api/document-analysis` reçoit une question, une langue de réponse, et soit
+`dossier_id` avec `document_id`, soit un champ multipart `file`. Le flux NDJSON
+annonce le nombre de sections, envoie les constats et le nombre de citations non
+localisées ou signale l’échec du traitement pour chaque section. Chaque constat
+porte un `finding_id` stable dans le flux. Si l’identifiant est répété, le
+client remplace le constat associé. Il signale ensuite la fin. Le navigateur traite les pièces sélectionnées
+séquentiellement et réutilise le lecteur de sources. Les dépôts directs et le
+flux n’écrivent ni artefact ni résultat durable dans Sillage.

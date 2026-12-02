@@ -1,13 +1,17 @@
 # Sillage — guide BGE-M3
 
-Application locale du prototype SPOC : dossiers du catalogue, recherche BGE-M3 dans Qdrant, ingestion de PDF numériques et de fichiers texte par Qwen et consultation des sources. Les cartes affichent les extraits du texte source par défaut et proposent leur traduction à la demande. Qwen intervient pour préparer la recherche et juger la pertinence, sans génération de réponse factuelle dans le mode Recherche. Le mode Général ajoute des synthèses générées sourcées.
+Sillage réunit les dossiers du catalogue, la recherche BGE-M3 dans Qdrant, l’import de PDF numériques et de fichiers texte et la consultation des sources. Les cartes affichent les extraits du texte source par défaut et proposent leur traduction à la demande. Qwen intervient pour préparer la recherche et juger la pertinence. Le mode Général ajoute des synthèses générées sourcées.
 
 [Présentation](README.md) · [Architecture](wiki/Architecture.md) · [Sources et évaluations](wiki/Sources.md) · [Historique](wiki/history/README.md)
 
 ## Parcours de lecture
 
+Dans Sillage, le bouton **Aide**, près du sélecteur de langue dans la barre latérale, explique
+quand utiliser la recherche, l’analyse documentaire, la synthèse et l’OCR.
+
 - [Installation](#installation) et [démarrage](#démarrage) pour un nouveau poste ou une session existante.
 - [Qwen distant](#qwen-distant) et [démonstration](#démonstration) pour importer et chercher.
+- [OCR Inkling](#ocr-inkling) pour relire un scan, [mode Général](#mode-général) pour interroger tout un dossier et [analyse documentaire](#analyse-documentaire) pour examiner des pièces choisies.
 - [Prompts actifs](#prompts-actifs) et [profil BGE-M3](#profil-bge-m3) pour comprendre la configuration courante.
 - [Reconstruction de l'index](#reconstruction-de-lindex-bge-m3) pour une nouvelle génération ; ce n'est pas une étape du démarrage habituel.
 - [Vérifications](#vérifications), [documents longs](#documents-longs), [gestion](#bureau-documentaire-et-gestion-des-dossiers) et [suppression](#suppression-avec-confirmation) selon la tâche.
@@ -55,7 +59,7 @@ Pour reconstruire une session existante, suivre plutôt les précautions de [rec
 ./scripts/start-web.sh
 ```
 
-Ouvrir **http://127.0.0.1:5173**. `Ctrl+C` arrête les deux serveurs. Ports : frontend 5173, backend 8000. Un seul processus backend doit ouvrir ce stockage Qdrant local. Fermer une éventuelle commande CLI qui détient déjà ce stockage.
+Ouvrir **http://127.0.0.1:5173**. `Ctrl+C` arrête les deux serveurs. Le lanceur vérifie que les ports 5173 (interface) et 8000 (API) sont libres avant d’ouvrir le stockage local. Si Sillage fonctionne déjà, rejoindre la session ouverte. Un seul processus backend doit ouvrir ce stockage Qdrant local. Fermer une éventuelle commande CLI qui détient déjà ce stockage.
 
 Alternative, dans deux terminaux depuis la racine :
 
@@ -72,14 +76,19 @@ L'application écoute sur la boucle locale. Elle ne fournit pas d'authentificati
 
 ## Qwen distant
 
-Qwen sert à la segmentation des imports, à la reformulation et au reranking. Sur les documents déjà indexés, une panne Qwen entraîne les replis décrits ci-dessous ; la recherche cosinus reste possible. Un import nécessite le tunnel SSH déjà configuré sur ce poste :
+L’import d’un PDF numérique utilise Qwen pour segmenter ses pages. L’import de texte fonctionne localement. Qwen intervient aussi pour la reformulation et le reranking. Si le service est indisponible, la recherche sur les documents déjà indexés peut utiliser le classement cosinus. Pour ouvrir le tunnel SSH configuré sur ce poste, exécuter la commande suivante.
 
 ```bash
 ssh -N -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
   -L 127.0.0.1:11435:127.0.0.1:11434 wired-insa
 ```
 
 Si SSH expire, rétablir au préalable l'accès réseau/VPN INSA. Garder ce terminal ouvert. Le navigateur ne contacte jamais Ollama : seul le backend utilise `http://127.0.0.1:11435`.
+
+Si l’interface indique que Qwen ne répond pas, vérifier le tunnel avec
+`curl --fail --max-time 5 http://127.0.0.1:11435/api/tags`. Si cet appel échoue,
+fermer le tunnel existant et rouvrir le tunnel avec la commande ci-dessus avant de relancer la synthèse.
 
 Variables facultatives à définir **avant** de démarrer :
 
@@ -106,10 +115,10 @@ Les anciennes sources JSON et TXT s'ouvrent comme texte ; aucune page PDF n'est 
 
 ## Fonctionnement et limites explicites
 
-- Fichiers texte : `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, code source et toute autre extension (ou sans extension), si le contenu est du texte UTF-8, avec ou sans BOM, ou UTF-16/UTF-32 avec BOM. Limites : 20 Mo et 2 millions de caractères. Les fichiers vides, binaires et les encodages non reconnus sont refusés ; exporter en UTF-8 si nécessaire. Les conteneurs Word, Excel, ODT, EPUB et archives ne sont pas extraits.
+- Fichiers texte : `.txt`, `.md`, `.csv`, `.json`, `.xml`, `.html`, code source et toute autre extension (ou sans extension), si le contenu est du texte UTF-8, avec ou sans BOM, ou UTF-16/UTF-32 avec BOM. Limite de traitement : 2 millions de caractères. Les fichiers vides, binaires et les encodages non reconnus sont refusés ; exporter en UTF-8 si nécessaire. Les conteneurs Word, Excel, ODT, EPUB et archives ne sont pas extraits.
 - Le texte est conservé sans normalisation des retours à la ligne ; Markdown, HTML et formats structurés sont indexés et affichés comme texte brut, sans exécution ni rendu. Les sources texte utilisent un découpage local déterministe par paragraphes et phrases, visant 1 400 caractères, puis les mêmes embeddings, recherche, reprise, gestion et reconstruction que les PDF, sans pages artificielles (`page_count=0`, pages des passages à `null`). Le nom et les octets du fichier reçu sont conservés ; le stockage interne utilise une extension `.txt`.
 - L’import des fichiers texte ne contacte pas Qwen et ne dépend pas du tunnel SSH. Les frontières sont techniques, sans prétention thématique ; les réserves doivent être lues dans le contexte source. La provenance `pipeline=local_text_v1` et `prompt_version=local-paragraph-v1` distingue ce mode du découpage Qwen.
-- PDF de 20 Mo maximum, 1 000 pages et 2 millions de caractères extraits. Les PDF protégés, illisibles et pages sans texte sont refusés. Pas d'OCR ; les documents mixtes contenant des pages sans texte sont également refusés.
+- L’import numérique accepte les PDF jusqu’à 1 000 pages et 2 millions de caractères extraits. Les PDF protégés, illisibles ou contenant des pages sans texte extractible sont refusés. Utiliser l’[onglet OCR](#ocr-inkling) pour un scan ou un document mixte.
 - Extraction `pypdf`, page par page. Le texte et ses positions sont persistés avant indexation. « Texte original » signifie texte numérique extrait du PDF ; la disposition visuelle, les ligatures et l'ordre de lecture de tableaux peuvent différer de l'affichage. Le PDF reste la référence visuelle.
 - Pour les PDF, Qwen reçoit le texte brut, par fenêtres pour les documents longs. L’ancrage cohérent projette les frontières proposées sur la source et conserve le contenu omis par le modèle ; les textes affichés restent ceux de la source.
 - Pour les PDF, si la segmentation est invalide, le document est indexé en extraits techniques exacts, avec avertissement explicite. Un échec réseau, délai ou sortie tronquée produit une erreur à réessayer, sans succès artificiel.
@@ -124,6 +133,7 @@ Les anciennes sources JSON et TXT s'ouvrent comme texte ; aucune page PDF n'est 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m unittest discover -s tests -v
+node frontend/scripts/check-i18n.cjs
 cd frontend
 pnpm build
 ```
@@ -225,27 +235,27 @@ Le chevauchement sert seulement au contexte : chaque caractère est attribué un
 
 Les fenêtres terminées sont sauvegardées atomiquement sous `checkpoints/<document>/`, dans le répertoire d’artefacts actif. Leur empreinte inclut texte, source, prompt, configuration LLM et version du traitement. Une panne de transport arrête l’import sans publier un succès. Après rétablissement du tunnel ou redémarrage du serveur, réimporter le même PDF dans le même dossier : les fenêtres compatibles sont relues, les autres recalculées. La reprise n’est pas automatique ; la préparation des embeddings et l’indexation sont réexécutées. Les checkpoints sont des données documentaires locales et restent conservés avec les artefacts.
 
-La progression indique les caractères traités. La limite de taille du fichier reste 20 Mo et les PDF sans texte numérique sont toujours refusés. Les documents anciens restent consultables sans migration ; ces changements s’appliquent aux nouveaux imports et réimports.
+La progression indique les caractères traités. Les imports n’ont plus de plafond en octets. Ils dépendent de l’espace disque temporaire et des ressources du poste. Les PDF sans texte numérique passent par l’OCR. Les documents anciens restent consultables sans migration ; ces changements s’appliquent aux nouveaux imports et réimports.
 
 Validation : tests synthétiques d’un PDF de 120 pages, texte multilingue, absence de séparateurs, couverture exacte, coupure réseau, cache et checkpoint corrompu. Ces tests utilisent un LLM simulé : la qualité du découpage Qwen de vrais documents longs reste à évaluer sur la machine distante.
 
 
 ## Mode multilingue
 
-Le sélecteur en haut de l’interface propose français, anglais, espagnol et arabe. Le choix est mémorisé localement dans le navigateur et reste indépendant de la question et des documents. Le mode arabe définit `lang=ar` et `dir=rtl` ; les extraits utilisent leur propre direction de lecture. Les noms de dossiers, les noms de fichiers et les textes sources restent inchangés. Les libellés, les statuts, l’import, le lecteur de sources et les bilans de pertinence fixes sont traduits sans appel LLM. Des erreurs détaillées non répertoriées du serveur peuvent rester en français.
+Le sélecteur de langue dans la barre des dossiers propose français, anglais, espagnol et arabe. Le choix est mémorisé localement dans le navigateur et reste indépendant de la question et des documents. Le mode arabe définit `lang=ar` et `dir=rtl` ; les extraits utilisent leur propre direction de lecture. Les noms de dossiers, les noms de fichiers et les textes sources restent inchangés. Les libellés, les statuts, l’import, le lecteur de sources et les bilans de pertinence fixes sont traduits sans appel LLM. Des erreurs détaillées non répertoriées du serveur peuvent rester en français.
 
 Le prompt de segmentation demande des titres dans la langue du passage et préserve le texte original. Le reranker compare les sens entre langues, juge toujours la question originale et demande des justifications dans la langue de cette question, même si les consignes sont rédigées dans une autre langue. Cette consigne reste imparfaitement suivie sur certains cas entre langues ; les justifications libres peuvent encore apparaître en français. Les anciennes versions de prompts restent disponibles. Aucun ancien document n’est traduit ou réindexé automatiquement.
 
 ### Traduire les extraits
 
-Qwen détecte la langue du texte et le traduit vers la langue active de Sillage. La traduction est proposée à la demande dans chaque vue de lecture :
+Qwen détecte la langue du texte sélectionné et le traduit vers la langue active de Sillage. Si la langue majoritaire du dossier correspond à celle de l’interface, les boutons de traduction sont masqués. Si la langue du dossier est indéfinie, ils restent disponibles, y compris dans l’espace OCR indépendant.
 
-- **Recherche** traduit les passages affichés, leurs titres et les justifications de pertinence.
-- **Général** propose un bouton par synthèse, thème ou résumé ouvert, ainsi que pour chaque réponse sourcée. Les réserves sont incluses et les liens de citation restent accessibles.
-- **OCR** traduit la transcription, la description d’image et les observations de la page courante. L’aperçu traduit est en lecture seule. La correction, la publication et les exports utilisent le texte original.
+- **Recherche** propose un bouton par passage. Les détails de chaque résultat permettent de traduire séparément son titre et sa justification de pertinence.
+- **Général** permet de traduire séparément le texte de chaque extrait ou réserve, ainsi que les titres des thèmes et des sections. Les liens de citation restent accessibles.
+- **OCR** propose une action distincte pour la transcription, la description d’image et les observations de la page courante. L’aperçu traduit est en lecture seule. La correction, la publication et les exports utilisent le texte original.
 - **Lecteur de source** traduit le passage sélectionné, le contenu d’un document texte ou le texte sélectionnable de la page PDF affichée. Pour un scan sans texte sélectionnable, la traduction est disponible à partir de sa transcription dans **OCR**.
 
-Les textes sont envoyés au [serveur Qwen configuré](#qwen-distant), par blocs pour les documents longs. Les traductions restent en mémoire dans la vue. **Afficher les originaux** permet de les comparer. En cas d’échec, le texte original reste lisible et **Réessayer la traduction** relance les textes en échec. La traduction automatique peut altérer le sens d’un passage et se vérifie dans la source.
+Un clic envoie le texte choisi au [serveur Qwen configuré](#qwen-distant), par blocs pour les documents longs. La traduction reste en mémoire dans la vue. **Afficher l’original** permet de la comparer au texte source. **Réessayer la traduction** relance la traduction du texte en cas d’échec. La traduction automatique peut altérer le sens d’un passage et se vérifie dans la source.
 
 ### Langue majoritaire du dossier
 
@@ -315,7 +325,6 @@ Variables facultatives avant démarrage :
 
 - `SPOC_OCR_URL` : entrée du serveur Ollama, par défaut `http://127.0.0.1:11435`.
 - `SPOC_OCR_MODEL` : nom exact du modèle Inkling.
-- `SPOC_OCR_MAX_MIB` : limite des imports OCR, 100 Mio par défaut ; l’import numérique reste à 20 Mio.
 
 Le [prompt V3](prompts/ocr/v3.txt) sépare transcription, observations et descriptions d’image.
 Pour chaque photo, Inkling propose un court paragraphe en français si des éléments
@@ -421,3 +430,30 @@ chemin prépare ou reprend ; `POST /api/dossiers/{id}/general/questions` accepte
 chemins système. Les lectures chaudes réutilisent l’instantané tant que les artefacts
 et métadonnées n’ont pas changé. Aucun objectif chiffré de latence ou de qualité
 sémantique n’est encore validé sur le serveur distant.
+
+## Analyse documentaire
+
+Sous **Rechercher → Analyse documentaire**, sélectionnez les pièces disponibles du
+dossier actif ou ajoutez directement des PDF numériques et des fichiers texte. Les
+deux peuvent être combinés. La sélection des pièces à analyser est indépendante du filtre de recherche spécifique. Les dépôts directs sont traités le temps de la requête et conservés dans le navigateur pendant la session
+d’interface. Sillage ne fixe pas de plafond en octets pour le dépôt. Les limites de traitement PDF et texte s’appliquent. Les dépôts directs n’alimentent ni le dossier ni son index. Pour un scan, utilisez
+l’onglet OCR puis sélectionnez la transcription publiée dans le dossier.
+
+Posez une question en précisant les éléments à relever. Les constats apparaissent
+par pièce au fil du traitement. Chaque
+extrait ouvre le lecteur de sources, à la page physique si elle est connue. Les
+écarts mineurs d’espaces ou de ponctuation typographique sont tolérés lorsque
+le passage peut être localisé sans ambiguïté. Le lecteur restitue le texte source. Le
+traitement peut être arrêté et relancé depuis les mêmes pièces. Les résultats
+d’une exécution restent en mémoire dans l’onglet jusqu’à la suivante ou au
+rechargement de la page.
+
+L’analyse utilise Qwen et son tunnel. Les pièces indexées profitent de la
+priorisation BGE-M3 si elle est disponible. L’indicateur de couverture compte les
+sections traitées, celles en erreur et les citations non localisées. Une citation
+non localisée écarte seulement le constat concerné. Sillage tente une relecture
+ciblée si un extrait manque ou atteint le bord d’une section. Les constats déjà
+affichés peuvent être mis à jour avec un extrait plus complet lorsque les sections
+se chevauchent. En cas de panne du service modèle, une pièce
+peut aussi contenir des sections non parcourues. Même avec une couverture complète,
+Qwen peut omettre un constat ou mal interpréter un extrait.

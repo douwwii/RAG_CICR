@@ -41,10 +41,6 @@ export function ImportDialog({
     setOriginal(null);
     if (originalInput.current) originalInput.current.value = "";
     if (!candidate) return;
-    if (candidate.size > 20 * 1024 * 1024) {
-      setError(t("Le fichier dépasse la limite de 20 Mo."));
-      return;
-    }
     setFile(candidate);
   }
   async function submit() {
@@ -129,7 +125,7 @@ export function ImportDialog({
             ? `${(file.size / 1024).toFixed(0)} KB · ${t("Prêt à envoyer")}`
             : t("ou cliquez pour choisir un fichier")}
         </span>
-        <small>{t("PDF ou fichier texte (TXT, MD, CSV…) · 20 Mo maximum")}</small>
+        <small>{t("PDF ou fichier texte (TXT, MD, CSV…)")}</small>
       </button>
       <input
         ref={input}

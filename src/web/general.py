@@ -110,18 +110,18 @@ class GeneralService:
         revision = snapshot['revision']
         with self.lock:
             node = self.scoped(dossier).get('dossier:'+revision)
-            state = self.states.get(revision, 'missing')
+            state, error = self.states.get(revision, ('missing', None))
             if prepare and not node and state != 'preparing' and snapshot['documents']:
                 if len(self.states) > 128:
-                    self.states = {k: v for k, v in self.states.items() if v == 'preparing'}
-                self.states[revision] = 'preparing'
+                    self.states = {k: v for k, v in self.states.items() if v[0] == 'preparing'}
+                state, error = self.states[revision] = ('preparing', None)
                 cancel = self.cancelled.setdefault(dossier, Event())
                 self.executor.submit(self.build, snapshot, cancel)
-                state = 'preparing'
             legacy = None if node else self.scoped(dossier).get('dossier:'+snapshot['legacy_revision'])
             tree = node or legacy
             return dict(revision=revision if node else snapshot['legacy_revision'] if legacy else revision,
-                        generated_at=tree.get('generated_at') if tree else None, status='ready' if node else state, tree=tree,
+                        generated_at=tree.get('generated_at') if tree else None, status='ready' if node else state,
+                        error=None if node else error, tree=tree,
                         sources={ref: {k: v for k, v in source.items() if k != 'text'}
                                  for ref, source in snapshot['sources'].items()} if tree else {},
                         included=len(snapshot['documents']), excluded=snapshot['excluded'])
@@ -183,7 +183,8 @@ class GeneralService:
             reason = exc.kind if isinstance(exc, GenerationError) else type(exc).__name__
             logging.getLogger(__name__).warning('Préparation de synthèse interrompue (%s)', reason)
             with self.lock:
-                self.states[revision] = 'error'
+                error = 'qwen_unreachable' if reason in {'connection', 'timeout'} else None
+                self.states[revision] = ('error', error)
         finally:
             if cancel.is_set():
                 self.scoped(snapshot['dossier']).clear()

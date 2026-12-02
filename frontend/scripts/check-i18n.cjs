@@ -18,5 +18,12 @@ function inspect(file) {
   }
   visit(src);
 }
-for (const file of ['App.tsx','components/GeneralPanel.tsx','components/OCRPanel.tsx','components/DeleteDialog.tsx','components/ManageDialog.tsx','components/ImportDialog.tsx','components/SourceViewer.tsx','components/SearchAssessment.tsx','components/ExcerptTranslations.tsx']) inspect(path.join(root,file));
+function inspectDirectory(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) inspectDirectory(file);
+    else if (/\.tsx?$/.test(entry.name)) inspect(file);
+  }
+}
+inspectDirectory(root);
 console.log(`${Object.keys(messages).length} libellés vérifiés en anglais, espagnol et arabe.`);

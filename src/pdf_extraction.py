@@ -1,6 +1,7 @@
 """Extraction numérique uniquement ; positions dans un texte conservé intégralement."""
 from dataclasses import dataclass
 from pathlib import Path
+from typing import BinaryIO
 
 from pypdf import PdfReader
 
@@ -28,7 +29,10 @@ class ExtractedPDF:
         return pages[0], pages[-1]
 
 
-def extract_pdf(path: Path, *, max_pages: int = 1000, max_characters: int = 2_000_000) -> ExtractedPDF:
+def extract_pdf(path: Path | BinaryIO, *, max_pages: int = 1000, max_characters: int = 2_000_000) -> ExtractedPDF:
+    if isinstance(path, Path):
+        with path.open('rb') as stream:
+            return extract_pdf(stream, max_pages=max_pages, max_characters=max_characters)
     reader = PdfReader(path)
     if reader.is_encrypted:
         raise ValueError('Les PDF protégés par un mot de passe ne sont pas pris en charge.')
@@ -43,7 +47,7 @@ def extract_pdf(path: Path, *, max_pages: int = 1000, max_characters: int = 2_00
         text = page.extract_text() or ''
         # Une page vide ou numérisée n'est jamais présentée comme ingérée avec succès.
         if not text.strip():
-            raise ValueError(f'Page {number} sans texte numérique exploitable ; OCR non pris en charge.')
+            raise ValueError(f'Page {number} sans texte numérique exploitable. Transcrivez le PDF depuis l’onglet OCR.')
         part = text + ('\n\n' if number < len(reader.pages) else '')
         parts.append(part)
         spans.append(PageSpan(number, cursor, cursor + len(part)))

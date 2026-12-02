@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from pypdf import PdfReader
 from config import ROOT, OllamaConfig
+from file_storage import sha256_stream
 from ollama_client import OllamaClient
 from pdf_extraction import ExtractedPDF, PageSpan
 
@@ -83,10 +84,13 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
     if not digest:
         raise ValueError('Modèle Inkling absent. Vérifiez le tunnel et SPOC_OCR_MODEL.')
     prompt = (ROOT / 'prompts/ocr/v3.txt').read_text(encoding='utf-8')
-    reader = PdfReader(pdf)
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= 1000:
-        raise ValueError('PDF protégé ou nombre de pages invalide.')
-    fingerprint_inputs = [sha256(pdf.read_bytes()).hexdigest(), digest,
+    with pdf.open('rb') as stream:
+        reader = PdfReader(stream)
+        if reader.is_encrypted or not 1 <= len(reader.pages) <= 1000:
+            raise ValueError('PDF protégé ou nombre de pages invalide.')
+        page_count = len(reader.pages)
+        pdf_digest = sha256_stream(stream)
+    fingerprint_inputs = [pdf_digest, digest,
         prompt, llm.config.model_dump(), 'pdftoppm-200dpi-scale2400-v1']
     fingerprint = sha256(json.dumps(fingerprint_inputs, sort_keys=True).encode()).hexdigest()
     # Retirer le plafond ne change pas les pages déjà terminées. Vérifier aussi
@@ -103,8 +107,8 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
         state.update(pages=[], fingerprint=fingerprint, revisions=[], approved=None)
         state.pop('retry_page', None)
     state.update(model=llm.config.model_name, model_digest=digest, prompt=prompt,
-                 page_count=len(reader.pages), config=llm.config.model_dump())
-    if len(state['pages']) > len(reader.pages):
+                 page_count=page_count, config=llm.config.model_dump())
+    if len(state['pages']) > page_count:
         raise ValueError('Checkpoint OCR incohérent.')
     for number, page in enumerate(state['pages'], 1):
         if page.get('page') != number:
@@ -112,9 +116,9 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
         OCRPage.model_validate({k: v for k, v in page.items() if k not in ('page', 'raw')})
     save(path, state)
     numbers = ([state['retry_page']] if state.get('retry_page') else
-               range(len(state['pages']) + 1, len(reader.pages) + 1))
+               range(len(state['pages']) + 1, page_count + 1))
     for number in numbers:
-        progress(f'OCR : {number}/{len(reader.pages)}')
+        progress(f'OCR : {number}/{page_count}')
         with TemporaryDirectory(prefix='sillage-ocr-') as directory:
             target = Path(directory) / 'page'
             if renderer:

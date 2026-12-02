@@ -2,6 +2,8 @@
 from dataclasses import dataclass
 import re
 
+MAX_TEXT_CHARACTERS = 2_000_000
+
 
 def transcript_page_starts(text):
     """Repères de pages physiques numérotés depuis 1 dans une transcription."""
@@ -20,7 +22,7 @@ class ExtractedText:
         return None, None
 
 
-def decode_text(content: bytes, *, max_characters=2_000_000) -> str:
+def decode_text(content: bytes, *, max_characters=MAX_TEXT_CHARACTERS) -> str:
     if content.startswith((b'\xff\xfe\x00\x00', b'\x00\x00\xfe\xff')):
         encoding = 'utf-32'
     elif content.startswith((b'\xff\xfe', b'\xfe\xff')):
@@ -40,10 +42,25 @@ def decode_text(content: bytes, *, max_characters=2_000_000) -> str:
     return text
 
 
-def import_kind(filename, content):
-    if filename.lower().endswith('.pdf'):
-        if not content.startswith(b'%PDF-'):
-            raise ValueError('Sélectionnez un véritable fichier PDF.')
-        return 'pdf'
-    decode_text(content)
-    return 'text'
+class InvalidUpload(ValueError):
+    """Le contenu reçu ne correspond pas à un format d’import pris en charge."""
+
+
+def inspect_upload(filename, stream):
+    """Identifie le PDF ou décode le texte dans la limite de traitement."""
+    stream.seek(0)
+    try:
+        if filename.lower().endswith('.pdf'):
+            if stream.read(5) != b'%PDF-':
+                raise ValueError('Sélectionnez un véritable fichier PDF.')
+            return 'pdf', None
+        # Quatre octets par caractère et quatre pour le BOM UTF-32.
+        max_bytes = 4 * MAX_TEXT_CHARACTERS + 4
+        content = stream.read(max_bytes + 1)
+        if len(content) > max_bytes:
+            raise ValueError(f'Document trop long ({MAX_TEXT_CHARACTERS} caractères maximum).')
+        return 'text', decode_text(content)
+    except ValueError as exc:
+        raise InvalidUpload(str(exc)) from exc
+    finally:
+        stream.seek(0)

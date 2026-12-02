@@ -76,6 +76,199 @@ class WebTests(unittest.TestCase):
             time.sleep(.02)
         self.fail('Import non terminé dans le délai de test.')
 
+    def test_upload_and_analysis_accept_a_pdf_over_the_previous_byte_limit(self):
+        quote = 'La pompe de secours est hors service.'
+        content = pdf_bytes(quote)
+        path = self.root / 'volumineux.pdf'
+        with path.open('wb') as stream:
+            stream.write(content)
+            # Une ligne de commentaire PDF d'un Mio, puis répéter la fin du PDF
+            # en conservant la position de la table des références d'origine.
+            comment = b'%' + b' ' * (1024 * 1024 - 2) + b'\n'
+            for _ in range(21):
+                stream.write(comment)
+            stream.write(content[content.rindex(b'startxref'):])
+
+        with path.open('rb') as stream:
+            imported = self.client.post('/api/dossiers/A/imports', files={'file': (path.name, stream)})
+        self.assertEqual(imported.status_code, 202, imported.text)
+        job = self.wait(imported.json()['job'])
+        self.assertEqual(job['status'], 'done')
+        self.assertEqual((self.service.data_path / (job['document_id'] + '.pdf')).stat().st_size,
+                         path.stat().st_size)
+        answer = Generation(content=json.dumps({'findings': [{'description': 'Panne', 'quote': quote}]}))
+        with path.open('rb') as stream, patch.object(self.service.llm, 'generate', return_value=answer):
+            analyzed = self.client.post('/api/document-analysis', data={'question': 'Quel équipement est en panne ?'},
+                                        files={'file': (path.name, stream)})
+        self.assertEqual(analyzed.status_code, 200, analyzed.text)
+        events = [json.loads(line) for line in analyzed.iter_lines()]
+        self.assertEqual(events[1]['findings'][0]['page'], 1)
+        self.assertEqual(events[1]['findings'][0]['text'], quote)
+
+    def test_analysis_keeps_locatable_citations_when_another_is_rejected(self):
+        quote = 'Le devis a été refusé faute de financement.'
+        original = "La décision \n a été refusée — ' faute de financement."
+        text = original + '\n' + 'un contexte sans lien ' * 140 + quote + '\n' + 'autre contexte ' * 250
+        calls = []
+
+        def generate(prompt, payload, schema):
+            data = json.loads(payload)
+            self.assertEqual(data['question'], 'Quels motifs de refus sont mentionnés ?')
+            if 'candidates' in data:
+                self.assertEqual(data['candidates'], {'0': 'Citation inventée'})
+                return Generation(content='{"findings": []}')
+            self.assertIn("Applique l'ensemble des conditions formulées dans la question", prompt)
+            calls.append(data['text'])
+            if len(calls) == 1:
+                findings = [
+                    {'description': 'Citation inventée', 'quote': "La décision n'a pas été refusée."},
+                    {'description': 'Refus pour manque de financement',
+                     'quote': 'La décision a été refusée - faute de financement.'},
+                ]
+            else:
+                findings = [{'description': 'Refus pour manque de financement',
+                             'quote': quote}] if quote in data['text'] else []
+            return Generation(content=json.dumps({'findings': findings}))
+
+        with patch.object(self.service.llm, 'generate', side_effect=generate):
+            response = self.client.post('/api/document-analysis',
+                data={'question': 'Quels motifs de refus sont mentionnés ?'},
+                files={'file': ('rapport.txt', text.encode())})
+        self.assertEqual(response.status_code, 200, response.text)
+        events = [json.loads(line) for line in response.iter_lines()]
+        self.assertEqual(events[0]['local_source'], {'kind': 'text', 'text': text})
+        self.assertEqual(events[0]['total'], len(calls))
+        self.assertEqual(events[-1], {'event': 'end'})
+        sections = [event for event in events if event['event'] == 'section']
+        self.assertTrue(all(section['findings'] is not None for section in sections))
+        self.assertEqual(sum(section['rejected_citations'] for section in sections), 1)
+        findings = [item for section in sections for item in section['findings']]
+        self.assertEqual([item['text'] for item in findings], [original, quote])
+        for item in findings:
+            self.assertEqual(text[item['start']:item['end']], item['text'])
+        self.assertEqual(self.client.get('/api/dossiers/A/documents').json(), [])
+        self.assertEqual(self.client.get('/api/dossiers/B/documents').json(), [])
+
+    def test_analysis_rejects_overlapping_occurrences_even_after_normalization(self):
+        for quote in ('mot mot', 'mot  mot'):
+            with self.subTest(quote=quote):
+                findings = {'findings': [{'description': 'Répétition', 'quote': quote}]}
+                with patch.object(self.service.llm, 'generate', return_value=Generation(content=json.dumps(findings))):
+                    response = self.client.post('/api/document-analysis', data={'question': 'Quel motif ?'},
+                                                files={'file': ('mots.txt', b'mot mot mot')})
+                self.assertEqual(response.status_code, 200)
+                events = [json.loads(line) for line in response.iter_lines()]
+                self.assertEqual(events[1], {'event': 'section', 'findings': [], 'rejected_citations': 1})
+
+    def test_analysis_semantic_priority_preserves_coverage_and_deduplicates_overlap(self):
+        quote = 'Le témoin conteste la version du rapport.'
+        priority = 'Information prioritaire près de la fin.'
+        text = 'contexte ' * 315 + quote + '\n' + 'contexte ' * 300 + priority
+        imported = self.client.post('/api/dossiers/A/imports', files={'file': ('long.txt', text.encode())})
+        job = self.wait(imported.json()['job'])
+        self.assertEqual(job['status'], 'done')
+        windows = []
+
+        def generate(prompt, payload, schema):
+            passage = json.loads(payload)['text']
+            windows.append(passage)
+            findings = [{'description': 'Le témoin conteste le rapport', 'quote': quote}] if quote in passage else []
+            return Generation(content=json.dumps({'findings': findings}))
+
+        with patch.object(self.service, 'retrieve_candidates', return_value=[{'text': priority}]) as retrieve:
+            with patch.object(self.service.llm, 'generate', side_effect=generate):
+                response = self.client.post('/api/document-analysis',
+                    data=dict(question='Quels désaccords sont rapportés ?', dossier_id='A', document_id=job['document_id']))
+        self.assertEqual(response.status_code, 200, response.text)
+        retrieve.assert_called_once_with('A', 'Quels désaccords sont rapportés ?', document_ids=[job['document_id']])
+        self.assertIn(priority, windows[0])
+        self.assertEqual(sum(quote in window for window in windows), 2)
+        events = [json.loads(line) for line in response.iter_lines()]
+        self.assertEqual(events[0]['total'], len(windows))
+        sections = [event['findings'] for event in events if event['event'] == 'section']
+        self.assertEqual(len(sections), len(windows))
+        self.assertEqual(sum(map(len, sections)), 1)
+
+    def test_analysis_recovers_a_citation_with_context_and_reuses_the_finding_id(self):
+        lost = 'Le technicien confirme le remplacement du filtre.'
+        anchor = 'Le contrôle du moteur confirme une panne après remplacement.'
+        full = anchor + ' Le moteur doit être démonté avant la remise en service.'
+        text = lost + '\n' + 'contexte ' * 343 + full + '\n' + 'autre contexte ' * 100
+        reviews = []
+        windows = []
+
+        def generate(prompt, payload, schema):
+            data = json.loads(payload)
+            section = data['text']
+            if 'candidates' in data:
+                reviews.append(data)
+                self.assertIn(full, section)
+                self.assertEqual(set(data['candidates']), {'0', '1'})
+                findings = [
+                    {'candidate': 0, 'description': 'Remplacement du filtre', 'quote': lost},
+                    {'candidate': 1, 'description': 'Le contrôle du moteur confirme une panne après remplacement', 'quote': anchor},
+                    {'candidate': 42, 'description': 'Réponse non sollicitée', 'quote': full},
+                ]
+            elif not windows:
+                self.assertIn('Le contrôle', section)
+                cut = section[section.index('Le contrôle'):].strip()
+                self.assertLess(len(cut), len(full))
+                findings = [
+                    {'description': 'Le technicien confirme le remplacement du filtre', 'quote': 'Citation absente'},
+                    {'description': 'Le contrôle confirme une panne du moteur après remplacement', 'quote': cut},
+                ]
+                windows.append(section)
+            else:
+                findings = [
+                    {'description': 'Une panne du moteur après remplacement est confirmée par le contrôle', 'quote': full},
+                    {'description': 'La remise en service exige le démontage préalable', 'quote': full},
+                ] if full in section else []
+                windows.append(section)
+            return Generation(content=json.dumps({'findings': findings}))
+
+        with patch.object(self.service.llm, 'generate', side_effect=generate):
+            response = self.client.post('/api/document-analysis', data={'question': 'Que rapporte le contrôle ?'},
+                                        files={'file': ('rapport.txt', text.encode())})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(len(reviews), 1)
+        events = [json.loads(line) for line in response.iter_lines()]
+        sections = [event for event in events if event['event'] == 'section']
+        self.assertEqual(sum(event['rejected_citations'] for event in sections), 0)
+        first, second = [event['findings'] for event in sections]
+        self.assertEqual([item['text'] for item in first], [lost, anchor])
+        self.assertEqual(first[1]['description'], 'Le contrôle du moteur confirme une panne après remplacement')
+        self.assertEqual([item['text'] for item in second], [full, full])
+        self.assertEqual(first[1]['finding_id'], second[0]['finding_id'])
+        self.assertNotEqual(second[0]['finding_id'], second[1]['finding_id'])
+
+    def test_analysis_cites_physical_pages_for_direct_and_catalog_pdf(self):
+        quote = 'La pompe de secours est hors service.'
+        content = pdf_bytes('Page sans constat.', quote)
+        job = self.wait(self.upload(content=content).json()['job'])
+        self.assertEqual(job['status'], 'done')
+        request = {'question': 'Quels équipements sont indisponibles ?', 'language': 'en'}
+        answer = Generation(content=json.dumps({'findings': [{'description': 'Backup pump unavailable', 'quote': quote.replace(' est ', '\n est ')}]}))
+        with patch.object(self.service.llm, 'generate', return_value=answer) as generate:
+            direct = self.client.post('/api/document-analysis', data=request, files={'file': ('rapport.pdf', content)})
+            registered = self.client.post('/api/document-analysis',
+                data=dict(request, dossier_id='A', document_id=job['document_id']))
+            wrong_scope = self.client.post('/api/document-analysis',
+                data=dict(request, dossier_id='B', document_id=job['document_id']))
+            mixed = self.client.post('/api/document-analysis',
+                data=dict(request, dossier_id='A', document_id=job['document_id']),
+                files={'file': ('rapport.pdf', content)})
+        self.assertEqual(generate.call_count, 2)
+        self.assertTrue(all(call.args[0].endswith('en') for call in generate.call_args_list))
+        self.assertEqual(wrong_scope.status_code, 404)
+        self.assertEqual(mixed.status_code, 422)
+        for response in (direct, registered):
+            self.assertEqual(response.status_code, 200, response.text)
+            start, section, end = [json.loads(line) for line in response.iter_lines()]
+            self.assertEqual(start['total'], 1)
+            self.assertEqual(section['findings'][0]['page'], 2)
+            self.assertEqual(section['findings'][0]['text'], quote)
+            self.assertEqual(end['event'], 'end')
+
     def test_excerpt_translation_uses_interface_language_and_full_text(self):
         self.service.jobs.set_language('A', 'en')
         original = '  Witness 42 said: “Maybe.”\n\nNo one confirmed it.  '
@@ -91,6 +284,18 @@ class WebTests(unittest.TestCase):
         self.assertIn('Arabic', prompt)
         self.assertEqual(json.loads(text), {'excerpt': original})
         self.assertEqual(schema['required'], ['translation'])
+
+    def test_local_excerpt_translation_without_a_dossier(self):
+        with patch.object(self.service, 'require_dossier', side_effect=AssertionError('Dossier superflu')), \
+                patch.object(self.service.llm, 'generate', return_value=Generation(
+                    content='{"translation":"Un extrait local."}')) as generate:
+            response = self.client.post('/api/excerpt-translation',
+                                        json={'text': 'A local excerpt.', 'language': 'fr'})
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual(response.json(), {'translation': 'Un extrait local.'})
+            invalid = self.client.post('/api/excerpt-translation', json={'text': ' ', 'language': 'fr'})
+            self.assertEqual(invalid.status_code, 422)
+            generate.assert_called_once()
 
     def test_excerpt_translation_rejects_invalid_input_before_model_call(self):
         with patch.object(self.service.llm, 'generate') as generate:
@@ -195,6 +400,21 @@ class WebTests(unittest.TestCase):
                 self.assertEqual(generate.call_args.args[0], prompts_for(language)['reranking'])
                 self.assertTrue(self.service.search_analysis('A', 'Où est Lina ?')['reranking']['cached'])
             self.assertEqual(generate.call_count, 2)
+
+    def test_import_only_dossiers_are_independent_of_legacy_corpus(self):
+        job = self.wait(self.upload().json()['job'])
+        self.assertEqual(job['status'], 'done')
+        with patch('web.service.DATA_FILE', self.root / 'absent.json'):
+            documents = self.client.get('/api/dossiers/A/documents')
+            self.assertEqual(documents.status_code, 200, documents.text)
+            self.assertEqual(documents.json()[0]['name'], 'rapport.pdf')
+            self.assertEqual(self.client.get('/api/dossiers/B/documents').json(), [])
+
+    def test_empty_search_scope_does_not_load_models(self):
+        with patch.object(self.service, 'encoder', side_effect=AssertionError('Chargement inattendu')):
+            self.assertEqual(self.service.retrieve_candidates('A', 'Qui ?'), [])
+            with self.assertRaisesRegex(ValueError, 'absent'):
+                self.service.retrieve_candidates('A', 'Qui ?', document_ids=['inconnu'])
 
     def test_search_rejects_removed_modes(self):
         for mode in ('exact', 'hybrid', 'other'):
@@ -676,6 +896,7 @@ class WebTests(unittest.TestCase):
             blank = self.wait(self.upload(content=pdf_bytes('')).json()['job'])
         self.assertEqual(blank['status'], 'error')
         self.assertIn('sans texte', blank['error'])
+        self.assertIn('onglet OCR', blank['error'])
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': 'Lina'}).json()['results'], [])
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': '  '}).status_code, 422)
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': 'x'}, headers={'Origin': 'https://example.org'}).status_code, 403)

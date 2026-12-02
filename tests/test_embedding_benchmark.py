@@ -5,9 +5,9 @@ import sys
 import unittest
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'src'))
-sys.path.insert(0,str(ROOT/'experiments/embedding_benchmark'))
-from alignment import recover_boundaries
-from run import overlap_coverage,evaluate
+sys.path.insert(0, str(ROOT))
+from experiments.embedding_benchmark.alignment import recover_boundaries
+from experiments.embedding_benchmark.run import overlap_coverage, evaluate
 
 class BenchmarkTests(unittest.TestCase):
     def test_union_requires_all_evidence_without_gaps(self):

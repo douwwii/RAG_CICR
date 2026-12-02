@@ -37,7 +37,7 @@ Les guides courants décrivent le fonctionnement de la version utilisée. Les an
 ## Sources locales et inconnues
 
 - Le catalogue, les générations d'index, PDF reçus et caches sont locaux et généralement ignorés par Git. Un clone ne reproduit pas automatiquement la session du poste.
-- Lors de la revue, `experiments/mancha4/` et `output/` étaient non suivis par Git. Leur conservation/versionnement relève d'une décision séparée ; ne pas les supprimer ni les ajouter automatiquement.
+- Le [banc Mancha 4](../experiments/mancha4/README.md), ses résultats de référence et les rapports déjà publiés dans `output/` sont versionnés. Les nouvelles sorties locales dans `output/` et les rendus intermédiaires dans `tmp/` sont ignorés par Git.
 - Mancha 4 attend `../transcription.md`, depuis la racine du projet. Cette source extérieure était présente sur le poste ; sa disponibilité ailleurs et ses droits de diffusion ne sont pas établis ici. Le rapport PDF est généré dans `output/pdf/`.
 - Les générations et mesures détaillées de plusieurs expériences sont dans des sorties ignorées par Git. Vérifier leur disponibilité avant de promettre une reproduction exacte.
 - Les révisions de modèles sont épinglées ; les dépendances Python sont déclarées par plages. Le profil inclut les versions logicielles : un changement d'environnement peut nécessiter une nouvelle génération d'index.
