@@ -14,6 +14,7 @@ import {
 import { api } from "../api/client";
 import type { Selection, Source } from "../types";
 import { Button } from "./ui/button";
+import { ExcerptText, ExcerptTranslations } from "./ExcerptTranslations";
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 
@@ -31,27 +32,33 @@ export function SourceViewer({
   selection: Selection | null;
   onClose: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const excerpt = selection?.text;
   const [expanded, setExpanded] = useState(false);
   const [source, setSource] = useState<Source | null>(null);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
+  const [pdfText, setPdfText] = useState<{ source: Source; page: number; text: string } | null>(null);
   const [width, setWidth] = useState(400);
   const [zoom, setZoom] = useState(1);
   const container = useRef<HTMLDivElement>(null);
+  const pageText = pdfText?.source === source && pdfText?.page === page ? pdfText.text : "";
   useEffect(() => {
     setExpanded(false);
     setSource(null);
     setError("");
     setPages(0);
+    setPdfText(null);
     setPage(selection?.page || 1);
     setZoom(1);
     if (!selection) return;
     const controller = new AbortController();
     void api
-      .source(dossier, selection.document_id, controller.signal)
-      .then(setSource)
+      .source(dossier, selection.document_id, controller.signal, selection.has_original_pdf)
+      .then((result) => {
+        if (!controller.signal.aborted) setSource(result);
+      })
       .catch((e) => {
         if (!controller.signal.aborted) setError(e.message);
       });
@@ -101,7 +108,7 @@ export function SourceViewer({
               <FileSearch size={20} />
             </span>
             <div>
-              <h2>{selection.name}</h2>
+              <h2>{source?.kind === "pdf" ? source.name : selection.name}</h2>
               <p>
                 {source?.kind === "pdf"
                   ? t("Document original · PDF")
@@ -152,9 +159,7 @@ export function SourceViewer({
               </Button>
               <Button variant="ghost" size="icon" asChild>
                 <a
-                  href={
-                    api.file(dossier, selection.document_id) + `#page=${page}`
-                  }
+                  href={api.file(dossier, selection.document_id, page)}
                   target="_blank"
                   rel="noreferrer"
                   aria-label={t("Ouvrir le PDF dans un nouvel onglet")}
@@ -177,51 +182,88 @@ export function SourceViewer({
               </div>
             )}
             {source?.kind === "pdf" && (
-              <Document
-                file={api.file(dossier, selection.document_id)}
-                onLoadSuccess={({ numPages }) => {
-                  setPages(numPages);
-                  setPage((p) => Math.min(p, numPages));
-                }}
-                onLoadError={() =>
-                  setError(
-                    t(
-                      "Impossible de lire ce PDF. Vous pouvez essayer de l’ouvrir dans un nouvel onglet.",
-                    ),
-                  )
-                }
-                loading={
-                  <div className="loading">
-                    <LoaderCircle className="spin" size={20} />
-                    {t("Chargement du PDF…")}
-                  </div>
-                }
-              >
-                <Page
-                  pageNumber={page}
-                  width={width * zoom}
-                  loading={
-                    <div className="loading">{t("Chargement de la page…")}</div>
+              <>
+                {pageText.trim() && <div className="source-page-translation">
+                  <ExcerptTranslations
+                    key={JSON.stringify([dossier, selection.document_id, page, language])}
+                    dossier={dossier}
+                    excerpts={[pageText]}
+                    translateLabel={t("Traduire cette page")}
+                    single
+                  >
+                    {(translations, controls) => <>{controls}{translations.has(pageText) && (
+                      <ExcerptText original={pageText} translation={translations.get(pageText)} />
+                    )}</>}
+                  </ExcerptTranslations>
+                </div>}
+                <Document
+                  file={api.file(dossier, selection.document_id)}
+                  onLoadSuccess={({ numPages }) => {
+                    setPages(numPages);
+                    setPage((p) => Math.min(p, numPages));
+                  }}
+                  onLoadError={() =>
+                    setError(
+                      t(
+                        "Impossible de lire ce PDF. Vous pouvez essayer de l’ouvrir dans un nouvel onglet.",
+                      ),
+                    )
                   }
-                />
-              </Document>
+                  loading={
+                    <div className="loading">
+                      <LoaderCircle className="spin" size={20} />
+                      {t("Chargement du PDF…")}
+                    </div>
+                  }
+                >
+                  <Page
+                    pageNumber={page}
+                    width={width * zoom}
+                    onGetTextSuccess={({ items }) => setPdfText({
+                      source,
+                      page,
+                      text: items.flatMap((item) => "str" in item ? [item.str + (item.hasEOL ? "\n" : "")] : []).join(""),
+                    })}
+                    loading={
+                      <div className="loading">{t("Chargement de la page…")}</div>
+                    }
+                  />
+                </Document>
+              </>
             )}
             {source?.kind === "text" && (
               <div className="text-source">
-                <span className="eyebrow">{t("TEXTE ORIGINAL")}</span>
-                <pre dir="auto">{source.text}</pre>
+                <span className="eyebrow">{t("Texte du document")}</span>
+                <ExcerptTranslations
+                  key={JSON.stringify([dossier, selection.document_id, language])}
+                  dossier={dossier}
+                  excerpts={[source.text ?? ""]}
+                  translateLabel={t("Traduire le document")}
+                  single
+                >
+                  {(translations, controls) => <>{controls}<ExcerptText
+                    as="pre" original={source.text ?? ""} translation={translations.get(source.text ?? "")}
+                  /></>}
+                </ExcerptTranslations>
                 <p className="muted">
                   {t("Cette source ne possède pas de PDF associé.")}
                 </p>
               </div>
             )}
           </div>
-          {selection.text && (
+          {excerpt && (
             <div className="source-excerpt">
               <span className="eyebrow">
                 {selection.content_kind === "image_description" ? t("Description d’image") : t("PASSAGE SÉLECTIONNÉ")}
               </span>
-              <p dir="auto">{selection.text}</p>
+              <ExcerptTranslations
+                key={JSON.stringify([dossier, selection.document_id, language, excerpt])}
+                dossier={dossier}
+                excerpts={[excerpt]}
+                single
+              >
+                {(translations, controls) => <>{controls}<ExcerptText original={excerpt} translation={translations.get(excerpt)} /></>}
+              </ExcerptTranslations>
             </div>
           )}
         </>

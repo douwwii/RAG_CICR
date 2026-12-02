@@ -2,8 +2,10 @@ import json
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
+from config import OllamaConfig
+from ollama_client import OllamaClient
 from reranking import rerank, validate_proposal
 from segmentation_schemas import Generation, GenerationError
 
@@ -59,6 +61,27 @@ class RerankingTests(unittest.TestCase):
         result = rerank(client, 'Question ?', candidates())
         client.generate.assert_called_once()
         self.assertEqual(result['reranking']['status'], 'applied')
+        self.assertEqual([item['passage_id'] for item in result['results']], ['4'])
+        self.assertEqual(result['assessment']['coverage'], 'context')
+
+    def test_truncated_output_retries_with_more_tokens_and_no_justifications(self):
+        client = OllamaClient(OllamaConfig(num_predict=16384))
+        budgets = []
+
+        def generate(current, prompt, payload, schema):
+            budgets.append(current.config.num_predict)
+            properties = schema['$defs']['Choice']['properties']
+            if 'reason' in properties or current.config.num_predict <= 4096:
+                generation = Generation(content='{"selected":[{"passage_id":"4"',
+                                        done_reason='length')
+                raise GenerationError('truncated', 'Génération tronquée', generation)
+            return Generation(content='{"selected":[{"passage_id":"4","label":"context"}]}')
+
+        with patch.object(OllamaClient, 'generate', generate):
+            result = rerank(client, 'Question ?', candidates(6), limit=6)
+        self.assertEqual(result['reranking']['status'], 'applied')
+        self.assertEqual(result['reranking']['calls'], 2)
+        self.assertLess(budgets[0], budgets[1])
         self.assertEqual([item['passage_id'] for item in result['results']], ['4'])
         self.assertEqual(result['assessment']['coverage'], 'context')
 

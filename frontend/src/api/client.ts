@@ -9,6 +9,7 @@ import type {
   Source,
   SourceDocument,
 } from "../types";
+import type { Language } from "../i18n";
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -106,19 +107,31 @@ export const api = {
       body: JSON.stringify({ question, top_k, candidate_k, document_ids, diversify }),
       signal,
     }),
-  upload: (id: string, file: File) => {
+  translateExcerpt: (id: string, text: string, language: Language, signal: AbortSignal) =>
+    request<{ translation: string }>(scope(id) + "/excerpt-translation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, language }),
+      signal,
+    }),
+  upload: (id: string, file: File, original?: File) => {
     const body = new FormData();
     body.append("file", file);
+    if (original) body.append("original_pdf", original);
     return request<{ job: Job; duplicate: boolean }>(scope(id) + "/imports", {
       method: "POST",
       body,
     });
   },
-  source: (id: string, document: string, signal: AbortSignal) =>
+  source: (id: string, document: string, signal: AbortSignal, originalPdf = false) =>
     request<Source>(
-      scope(id) + `/documents/${encodeURIComponent(document)}/source`,
+      scope(id) + `/documents/${encodeURIComponent(document)}/source` +
+        (originalPdf ? "?original_pdf=true" : ""),
       { signal },
     ),
-  file: (id: string, document: string) =>
-    "/api" + scope(id) + `/documents/${encodeURIComponent(document)}/file`,
+  file: (id: string, document: string, page?: number) =>
+    "/api" +
+    scope(id) +
+    `/documents/${encodeURIComponent(document)}/file` +
+    (page === undefined ? "" : `#page=${page}`),
 };

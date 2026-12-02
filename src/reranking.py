@@ -1,4 +1,5 @@
 """Reranking Qwen : identifiants contrôlés, bilan de pertinence, sources inchangées."""
+from copy import deepcopy
 import json
 from hashlib import sha256
 import logging
@@ -111,7 +112,8 @@ def cache_key(question, candidates, limit, model, *, document_language=None):
     return sha256((prompt_identity + model + scope + _payload(question, candidates, limit)).encode()).hexdigest()
 
 
-def rerank(client, question, candidates, *, limit=5, input_budget=MAX_INPUT_BYTES, document_language=None):
+def rerank(client, question, candidates, *, limit=5, input_budget=MAX_INPUT_BYTES,
+           document_language=None, seconds_per_extra_candidate=0):
     bundle = prompts_for(document_language) if document_language is not None else None
     if not 1 <= limit <= 100 or len(candidates) > 100:
         raise ValueError('Cent résultats maximum et cent candidats maximum.')
@@ -147,35 +149,53 @@ def rerank(client, question, candidates, *, limit=5, input_budget=MAX_INPUT_BYTE
             validate = validate_proposal
         size = min(limit, len(items))
         schema['properties']['selected']['maxItems'] = size
-        model_client = client
-        if isinstance(client, OllamaClient):
-            budget = max(512, size * 12) if compact else max(1024, size * 96)
-            config = client.config
-            model_client = OllamaClient(config.model_copy(update={'num_predict': min(config.num_predict, budget)}))
+        budget = max(2048, size * 64) if compact else max(4096, size * 512)
 
-        def generate_proposal(instructions):
+        def generate_proposal(instructions, response_schema, token_budget):
+            model_client = client
+            if isinstance(client, OllamaClient):
+                config = client.config
+                if config.num_predict > 0:
+                    token_budget = min(config.num_predict, token_budget)
+                timeout = config.timeout_seconds
+                if timeout is not None:
+                    timeout += (len(items) - 1) * seconds_per_extra_candidate
+                model_client = OllamaClient(config.model_copy(update={
+                    'num_predict': token_budget, 'timeout_seconds': timeout,
+                }))
             try:
-                generation = model_client.generate(instructions, payload, schema)
+                generation = model_client.generate(instructions, payload, response_schema)
             except GenerationError as exc:
                 if exc.kind != 'truncated' or exc.generation is None:
                     raise
                 # Une fin interrompue peut suivre des jugements complets.
-                partial = from_json(exc.generation.content, allow_partial=True)
-                if isinstance(partial, dict) and isinstance(partial.get('selected'), list):
-                    if not compact:
-                        fields = {'passage_id', 'label'}
-                        partial['selected'] = [item for item in partial['selected']
-                                               if isinstance(item, dict) and fields <= item.keys()]
-                    return validate(json.dumps(partial), model_items, limit)
-                raise ValueError('Aucune sélection lisible dans la génération interrompue.') from exc
+                try:
+                    partial = from_json(exc.generation.content, allow_partial=True)
+                    if isinstance(partial, dict) and isinstance(partial.get('selected'), list):
+                        if not compact:
+                            fields = {'passage_id', 'label'}
+                            partial['selected'] = [item for item in partial['selected']
+                                                   if isinstance(item, dict) and fields <= item.keys()]
+                        return validate(json.dumps(partial), model_items, limit)
+                except ValueError:
+                    pass
+                raise exc from None
             return validate(generation.content, model_items, limit)
 
         try:
-            proposal = generate_proposal(prompt)
-        except ValueError:
+            proposal = generate_proposal(prompt, schema, budget)
+        except (GenerationError, ValueError) as exc:
+            truncated = isinstance(exc, GenerationError) and exc.kind == 'truncated'
+            if isinstance(exc, GenerationError) and not truncated:
+                raise
             metadata['calls'] += 1
             repair = bundle['reranking_retry'] if bundle else 'Retourne un objet JSON avec les passages que tu peux juger, en utilisant leurs identifiants dans la liste fournie.'
-            proposal = generate_proposal(prompt + '\n' + repair)
+            if truncated:
+                budget *= 2
+                if not compact:
+                    schema = deepcopy(schema)
+                    del schema['$defs']['Choice']['properties']['reason']
+            proposal = generate_proposal(prompt + '\n' + repair, schema, budget)
         selected = [choice.model_copy(update={'passage_id': source_ids[choice.passage_id]})
                     for choice in proposal.selected]
         return proposal.model_copy(update={'selected': selected})

@@ -173,6 +173,8 @@ class Management:
                         (doc.document_id + ('.pdf' if doc.source_kind == 'pdf' else '.txt'))):
                     paths.append(Path(doc.source_path))
                     paths.append(Path(doc.source_path).with_suffix('.ocr.json'))
+                    if doc.source_kind == 'text':
+                        paths.append(self.original_pdf(doc.document_id))
                 for path in paths:
                     if path.exists() and path.resolve().is_relative_to(self.data_path):
                         files.append(str(path.resolve().relative_to(self.data_path)))

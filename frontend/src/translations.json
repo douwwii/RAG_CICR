@@ -1,4 +1,124 @@
 {
+  "Traduire la synthèse": {
+    "en": "Translate overview",
+    "es": "Traducir la síntesis",
+    "ar": "ترجمة الملخص"
+  },
+  "Traduire cette section": {
+    "en": "Translate this section",
+    "es": "Traducir esta sección",
+    "ar": "ترجمة هذا القسم"
+  },
+  "Traduire la réponse": {
+    "en": "Translate answer",
+    "es": "Traducir la respuesta",
+    "ar": "ترجمة الإجابة"
+  },
+  "Traduire cette page": {
+    "en": "Translate this page",
+    "es": "Traducir esta página",
+    "ar": "ترجمة هذه الصفحة"
+  },
+  "Traduire le document": {
+    "en": "Translate document",
+    "es": "Traducir el documento",
+    "ar": "ترجمة المستند"
+  },
+  "Texte du document": {
+    "en": "Document text",
+    "es": "Texto del documento",
+    "ar": "نص المستند"
+  },
+  "Traduire les extraits affichés": {
+    "en": "Translate displayed excerpts",
+    "es": "Traducir los fragmentos mostrados",
+    "ar": "ترجمة المقتطفات المعروضة"
+  },
+  "Traduire l’extrait": {
+    "en": "Translate excerpt",
+    "es": "Traducir el fragmento",
+    "ar": "ترجمة المقتطف"
+  },
+  "Traduction en cours…": {
+    "en": "Translating…",
+    "es": "Traduciendo…",
+    "ar": "جارٍ الترجمة…"
+  },
+  "Traduction automatique": {
+    "en": "Machine translation",
+    "es": "Traducción automática",
+    "ar": "ترجمة آلية"
+  },
+  "Afficher l’original": {
+    "en": "Show original",
+    "es": "Mostrar el original",
+    "ar": "عرض النص الأصلي"
+  },
+  "Afficher les originaux": {
+    "en": "Show originals",
+    "es": "Mostrar los originales",
+    "ar": "عرض النصوص الأصلية"
+  },
+  "Afficher la traduction": {
+    "en": "Show translation",
+    "es": "Mostrar la traducción",
+    "ar": "عرض الترجمة"
+  },
+  "Afficher les traductions": {
+    "en": "Show translations",
+    "es": "Mostrar las traducciones",
+    "ar": "عرض الترجمات"
+  },
+  "Réessayer la traduction": {
+    "en": "Retry translation",
+    "es": "Reintentar la traducción",
+    "ar": "إعادة محاولة الترجمة"
+  },
+  "La traduction a échoué pour un ou plusieurs extraits.": {
+    "en": "Translation failed for one or more excerpts.",
+    "es": "No se pudieron traducir uno o más fragmentos.",
+    "ar": "تعذّرت ترجمة مقتطف واحد أو أكثر."
+  },
+  "PDF original de la transcription (facultatif)": {
+    "en": "Original PDF for the transcript (optional)",
+    "es": "PDF original de la transcripción (opcional)",
+    "ar": "ملف PDF الأصلي للتفريغ النصي (اختياري)"
+  },
+  "Retirer le PDF": {
+    "en": "Remove PDF",
+    "es": "Quitar PDF",
+    "ar": "إزالة ملف PDF"
+  },
+  "Les titres « ## Page N » de la transcription doivent correspondre aux pages du PDF.": {
+    "en": "The transcript’s “## Page N” headings must match the PDF pages.",
+    "es": "Los encabezados «## Page N» de la transcripción deben corresponder a las páginas del PDF.",
+    "ar": "يجب أن تطابق عناوين «## Page N» في التفريغ النصي صفحات ملف PDF."
+  },
+  "PDF original trop volumineux.": {
+    "en": "The original PDF is too large.",
+    "es": "El PDF original es demasiado grande.",
+    "ar": "حجم ملف PDF الأصلي كبير جدًا."
+  },
+  "La transcription doit contenir des titres « ## Page N » consécutifs depuis 1.": {
+    "en": "The transcript must contain consecutive “## Page N” headings starting at 1.",
+    "es": "La transcripción debe contener encabezados consecutivos «## Page N» a partir del 1.",
+    "ar": "يجب أن يحتوي التفريغ النصي على عناوين متتالية «## Page N» تبدأ بالرقم 1."
+  },
+  "Le nombre de pages du PDF diffère de celui de la transcription.": {
+    "en": "The PDF and transcript have different page counts.",
+    "es": "El PDF y la transcripción tienen un número diferente de páginas.",
+    "ar": "عدد صفحات ملف PDF يختلف عن عدد صفحات التفريغ النصي."
+  },
+  "Le PDF original est illisible ou chiffré.": {
+    "en": "The original PDF is unreadable or encrypted.",
+    "es": "El PDF original no se puede leer o está cifrado.",
+    "ar": "ملف PDF الأصلي غير قابل للقراءة أو مشفّر."
+  },
+  "Un autre PDF original est déjà rattaché à cette transcription.": {
+    "en": "A different original PDF is already attached to this transcript.",
+    "es": "Ya hay otro PDF original asociado a esta transcripción.",
+    "ar": "يوجد ملف PDF أصلي آخر مرتبط بهذا التفريغ النصي بالفعل."
+  },
   "Passages à examiner": {
     "en": "Passages to examine",
     "es": "Pasajes que examinar",

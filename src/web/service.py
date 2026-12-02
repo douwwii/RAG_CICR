@@ -1,4 +1,5 @@
 """Ressources locales partagées : un encodeur, un client Qdrant, une file d’import."""
+from bisect import bisect_right
 from concurrent.futures import ThreadPoolExecutor
 from collections import OrderedDict
 from copy import deepcopy
@@ -20,6 +21,7 @@ from ollama_client import OllamaClient
 from passage_index import PassageIndex
 from qdrant_store import QdrantVectorStore
 from schemas import DocumentMetadata
+from text_extraction import transcript_page_starts
 from search import retrieve
 from query_rewriting import rewrite_question
 from reranking import rerank, cache_key as reranking_key
@@ -83,8 +85,8 @@ class WebService(Management):
                          document_language=self.jobs.language(d.dossier_id))
                     for d in catalog.list_dossiers() if d.dossier_id != OCR_WORKSPACE]
 
-    def require_dossier(self, dossier_id):
-        if dossier_id in self.jobs.archived():
+    def require_dossier(self, dossier_id, *, allow_archived=False):
+        if not allow_archived and dossier_id in self.jobs.archived():
             raise ValueError('Ce dossier est archivé. Restaurez-le pour continuer.')
         with Catalog(self.catalog_path, read_only=True) as catalog:
             catalog.list_documents(dossier_id)
@@ -129,16 +131,22 @@ class WebService(Management):
                          ocr=d.source_kind == 'pdf' and Path(d.source_path).with_suffix('.ocr.json').exists())
                     for d in documents]
 
-    def submit(self, dossier_id, filename, content, *, ocr=False):
+    def submit(self, dossier_id, filename, content, *, ocr=False, original=None):
         if ocr and dossier_id != OCR_WORKSPACE:
             raise ValueError('Lancez la transcription depuis l’espace OCR indépendant.')
         self.require_dossier(dossier_id)
-        from text_extraction import import_kind
+        from text_extraction import decode_text, import_kind
         kind = import_kind(filename, content)
+        if original is not None:
+            if kind != 'text' or ocr:
+                raise ValueError('Le rattachement requiert une transcription textuelle importée.')
+            self.validate_original_pdf(decode_text(content), original)
         digest = sha256(content).hexdigest()
         with self.lock:
             previous = self.jobs.duplicate(dossier_id, digest)
             if previous:
+                if original is not None:
+                    self.store_original_pdf(previous['document_id'], original)
                 missing_artifact = previous['status'] == 'done' and not (self.artifact_path / (previous['document_id'] + '.json')).exists()
                 if previous['status'] != 'error' and not missing_artifact:
                     return dict(job=self.jobs.public(previous), duplicate=True)
@@ -151,12 +159,19 @@ class WebService(Management):
             else:
                 job_id, document_id = str(uuid4()), 'DOC-' + str(uuid4())
                 path = self.data_path / (document_id + ('.pdf' if kind == 'pdf' else '.txt'))
-                path.write_bytes(content)
                 source = DocumentMetadata(document_id=document_id, dossier_id=dossier_id,
                                           source_kind=kind, source_path=str(path))
-                with Catalog(self.catalog_path) as catalog:
-                    catalog.register(documents=[source])
-                self.jobs.create(job_id, document_id, dossier_id, digest, filename)
+                try:
+                    if original is not None:
+                        self.store_original_pdf(document_id, original)
+                    path.write_bytes(content)
+                    with Catalog(self.catalog_path) as catalog:
+                        catalog.register(documents=[source])
+                    self.jobs.create(job_id, document_id, dossier_id, digest, filename)
+                except Exception:
+                    if original is not None:
+                        self.original_pdf(document_id).unlink(missing_ok=True)
+                    raise
             from ocr import sidecar, save
             ocr_path = sidecar(Path(source.source_path))
             if ocr and not ocr_path.exists():
@@ -300,6 +315,12 @@ class WebService(Management):
                     name=ready[p.document_id]['filename'], kind=documents[p.document_id].source_kind)
         if image_description:
             hit['content_kind'] = p.content_kind
+        if hit['kind'] == 'text' and self.original_pdf(p.document_id).is_file():
+            starts = transcript_page_starts(source_text)
+            last = bisect_right(starts, p.end - 1)
+            if last:
+                hit.update(has_original_pdf=True, page_start=max(1, bisect_right(starts, p.start)),
+                           page_end=last)
         return hit
 
     @staticmethod
@@ -394,11 +415,9 @@ class WebService(Management):
                 return response
         client = self.llm
         if isinstance(client, OllamaClient):
-            client = OllamaClient(client.config.model_copy(update={
-                'num_predict': max(2048, min(top_k, len(candidates)) * 160),
-                'timeout_seconds': max(90.0, min(top_k, len(candidates)) * 3.0),
-            }))
-        response = rerank(client, question, candidates, limit=top_k, document_language=document_language)
+            client = OllamaClient(client.config.model_copy(update={'timeout_seconds': 600.0}))
+        response = rerank(client, question, candidates, limit=top_k,
+                          document_language=document_language, seconds_per_extra_candidate=15)
         response['reranking']['cached'] = False
         response['retrieval'] = dict(mode=mode, document_ids=document_ids, diversify=diversify)
         if response['reranking']['status'] == 'applied':
@@ -411,7 +430,58 @@ class WebService(Management):
     def search(self, dossier_id, question, top_k):
         return self.search_analysis(dossier_id, question, top_k)['results']
 
-    def source(self, dossier_id, document_id):
+    def original_pdf(self, document_id):
+        return self.data_path / (document_id + '.original.pdf')
+
+    @staticmethod
+    def validate_original_pdf(text, stream):
+        from pypdf import PdfReader
+        from pypdf.errors import PdfReadError
+
+        starts = transcript_page_starts(text)
+        if not starts:
+            raise ValueError('La transcription doit contenir des titres « ## Page N » consécutifs depuis 1.')
+        try:
+            page_count = len(PdfReader(stream).pages)
+        except PdfReadError as exc:
+            raise ValueError('Le PDF original est illisible ou chiffré.') from exc
+        if page_count != len(starts):
+            raise ValueError('Le nombre de pages du PDF diffère de celui de la transcription.')
+        return page_count
+
+    def store_original_pdf(self, document_id, stream):
+        from shutil import copyfileobj
+        from tempfile import NamedTemporaryFile
+
+        path = self.original_pdf(document_id)
+        stream.seek(0)
+        if path.exists():
+            if path.resolve() == path:
+                with path.open('rb') as existing:
+                    blocks = iter(lambda: stream.read(1024 * 1024), b'')
+                    if all(existing.read(len(block)) == block for block in blocks) and not existing.read(1):
+                        return
+            raise ValueError('Un autre PDF original est déjà rattaché à cette transcription.')
+        with NamedTemporaryFile(dir=self.data_path, delete=False) as output:
+            temporary = Path(output.name)
+            try:
+                copyfileobj(stream, output)
+                output.close()
+                temporary.replace(path)
+            finally:
+                temporary.unlink(missing_ok=True)
+
+    def attach_original_pdf(self, dossier_id, document_id, stream):
+        with self.lock:
+            self.require_dossier(dossier_id)
+            source = self.source(dossier_id, document_id)
+            if source['kind'] != 'text' or document_id not in self.jobs.documents(dossier_id):
+                raise ValueError('Le rattachement requiert une transcription textuelle importée.')
+            page_count = self.validate_original_pdf(source['text'], stream)
+            self.store_original_pdf(document_id, stream)
+            return {'page_count': page_count}
+
+    def source(self, dossier_id, document_id, *, prefer_pdf=False):
         with Catalog(self.catalog_path, read_only=True) as catalog:
             doc = catalog.get_document(dossier_id, document_id)
         if doc is None:
@@ -428,6 +498,12 @@ class WebService(Management):
             job = self.jobs.documents(dossier_id).get(document_id)
             if not job or path != self.data_path / (document_id + '.txt'):
                 raise FileNotFoundError('Texte importé indisponible.')
+            if prefer_pdf:
+                original = self.original_pdf(document_id)
+                if original.resolve() == original and original.is_file():
+                    name = Path(job['filename']).stem.removesuffix(' - transcription') + '.pdf'
+                    return dict(kind='pdf', path=original, name=name)
+                return dict(kind='text')
             from text_extraction import decode_text
             return dict(kind='text', text=decode_text(path.read_bytes()), name=job['filename'])
         if path.suffix == '.json':

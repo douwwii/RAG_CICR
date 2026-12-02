@@ -43,6 +43,7 @@ export interface Hit {
   page_end: number | null;
   name: string;
   kind: string;
+  has_original_pdf?: boolean;
   content_kind?: "image_description";
 }
 export interface Selection {
@@ -50,6 +51,7 @@ export interface Selection {
   document_id: string;
   name: string;
   page: number;
+  has_original_pdf?: boolean;
   text?: string;
   content_kind?: "image_description";
 }

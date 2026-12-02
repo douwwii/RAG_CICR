@@ -3,9 +3,9 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
   Download,
-  FileText,
   FileUp,
   LoaderCircle,
   RotateCcw,
@@ -16,6 +16,7 @@ import {
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
 import type { OCRState, SourceDocument, Selection, Dossier } from "../types";
+import { ExcerptText, ExcerptTranslations } from "./ExcerptTranslations";
 import { Button } from "./ui/button";
 
 type Action = "upload" | "save" | "publish" | "retry";
@@ -37,7 +38,7 @@ export function OCRPanel({
   reload: () => Promise<void>;
   onOpen: (selection: Selection) => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [id, setId] = useState("");
   const [destination, setDestination] = useState("");
   const [state, setState] = useState<OCRState | null>(null);
@@ -514,52 +515,78 @@ export function OCRPanel({
                 <ArrowRight size={17} />
               </Button>
             </div>
-            <Button variant="outline" onClick={() => show(page)}>
-              <FileText size={17} />
-              {t("Voir le PDF original")}
-            </Button>
-          </div>
-          <label className="ocr-text-label" htmlFor={`${prefix}-text`}>
-            {t("Texte de la page")}
-          </label>
-          <textarea
-            id={`${prefix}-text`}
-            dir="auto"
-            rows={13}
-            value={pageData.transcription}
-            readOnly={working}
-            aria-describedby={`${prefix}-help`}
-            onChange={(e) => editPage("transcription", e.target.value)}
-          />
-          <p id={`${prefix}-help`} className="ocr-hint">
-            {t(
-              "Conservez les mentions d’incertitude et vérifiez les noms, dates et nombres dans le PDF.",
+            {doc && (
+              <Button variant="outline" asChild>
+                <a
+                  href={api.file(dossier, doc.document_id, pageData.page)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("Voir le PDF original")}
+                  <ArrowUpRight size={17} aria-hidden="true" />
+                </a>
+              </Button>
             )}
-          </p>
-          <label htmlFor={`${prefix}-image`}>{t("Description d’image")}</label>
-          <textarea
-            id={`${prefix}-image`}
-            className="ocr-image-description"
-            dir="auto"
-            rows={4}
-            maxLength={2000}
-            value={pageData.image_description ?? ""}
-            readOnly={working}
-            aria-describedby={`${prefix}-image-help`}
-            onChange={(e) => editPage("image_description", e.target.value)}
-          />
-          <p id={`${prefix}-image-help`} className="ocr-hint">
-            {t("Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.")}
-          </p>
-          {pageData.observations && (
-            <details className="ocr-observations">
-              <summary>{t("Observations de cette page")}</summary>
-              <p className="ocr-hint">
-                {t("Ces observations ne sont pas ajoutées à la recherche.")}
-              </p>
-              <p dir="auto">{pageData.observations}</p>
-            </details>
-          )}
+          </div>
+          <ExcerptTranslations
+            key={JSON.stringify([dossier, id, pageData.page, language])}
+            dossier={dossier}
+            excerpts={[pageData.transcription, pageData.image_description ?? "", pageData.observations]}
+            translateLabel={t("Traduire cette page")}
+          >
+            {(translations, controls) => {
+              const translatedText = translations.get(pageData.transcription);
+              const translatedDescription = translations.get(pageData.image_description ?? "");
+              return <>
+                {controls}
+                <label className="ocr-text-label" htmlFor={`${prefix}-text`}>
+                  {t("Texte de la page")}
+                </label>
+                {translatedText && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
+                <textarea
+                  id={`${prefix}-text`}
+                  dir="auto"
+                  rows={13}
+                  value={translatedText ?? pageData.transcription}
+                  lang={translatedText ? language : undefined}
+                  readOnly={working || translatedText !== undefined}
+                  aria-describedby={`${prefix}-help`}
+                  onChange={(e) => editPage("transcription", e.target.value)}
+                />
+                <p id={`${prefix}-help`} className="ocr-hint">
+                  {t(
+                    "Conservez les mentions d’incertitude et vérifiez les noms, dates et nombres dans le PDF.",
+                  )}
+                </p>
+                <label htmlFor={`${prefix}-image`}>{t("Description d’image")}</label>
+                {translatedDescription && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
+                <textarea
+                  id={`${prefix}-image`}
+                  className="ocr-image-description"
+                  dir="auto"
+                  rows={4}
+                  maxLength={2000}
+                  value={translatedDescription ?? pageData.image_description ?? ""}
+                  lang={translatedDescription ? language : undefined}
+                  readOnly={working || translatedDescription !== undefined}
+                  aria-describedby={`${prefix}-image-help`}
+                  onChange={(e) => editPage("image_description", e.target.value)}
+                />
+                <p id={`${prefix}-image-help`} className="ocr-hint">
+                  {t("Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.")}
+                </p>
+                {pageData.observations && (
+                  <details className="ocr-observations">
+                    <summary>{t("Observations de cette page")}</summary>
+                    <p className="ocr-hint">
+                      {t("Ces observations ne sont pas ajoutées à la recherche.")}
+                    </p>
+                    <ExcerptText original={pageData.observations} translation={translations.get(pageData.observations)} />
+                  </details>
+                )}
+              </>;
+            }}
+          </ExcerptTranslations>
           <div className="ocr-editor-footer">
             <Button
               variant="outline"

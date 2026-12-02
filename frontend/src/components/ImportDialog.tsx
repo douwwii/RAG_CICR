@@ -24,7 +24,9 @@ export function ImportDialog({
   const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const originalInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
+  const [original, setOriginal] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -36,6 +38,8 @@ export function ImportDialog({
     setError("");
     setMessage("");
     setFile(null);
+    setOriginal(null);
+    if (originalInput.current) originalInput.current.value = "";
     if (!candidate) return;
     if (candidate.size > 20 * 1024 * 1024) {
       setError(t("Le fichier dépasse la limite de 20 Mo."));
@@ -48,7 +52,7 @@ export function ImportDialog({
     setBusy(true);
     setError("");
     try {
-      const result = await api.upload(dossier, file);
+      const result = await api.upload(dossier, file, original ?? undefined);
       setMessage(
         result.duplicate
           ? t(
@@ -59,6 +63,8 @@ export function ImportDialog({
             ),
       );
       setFile(null);
+      setOriginal(null);
+      if (input.current) input.current.value = "";
       await onImported();
     } catch (e) {
       setError((e as Error).message);
@@ -136,6 +142,39 @@ export function ImportDialog({
           "Texte UTF-8 ou Unicode avec BOM, 2 millions de caractères maximum. PDF : 1 000 pages maximum, avec texte numérique.",
         )}
       </p>
+      {file && !file.name.toLowerCase().endsWith(".pdf") && (
+        <div className="import-original">
+          <label htmlFor="import-original-file">
+            {t("PDF original de la transcription (facultatif)")}
+          </label>
+          <input
+            id="import-original-file"
+            ref={originalInput}
+            type="file"
+            accept=".pdf,application/pdf"
+            disabled={busy}
+            onChange={(e) => {
+              setError("");
+              setOriginal(e.target.files?.[0] ?? null);
+            }}
+          />
+          {original && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                setOriginal(null);
+                if (originalInput.current) originalInput.current.value = "";
+              }}
+            >
+              {t("Retirer le PDF")}
+            </Button>
+          )}
+          <p className="import-limit">
+            {t("Les titres « ## Page N » de la transcription doivent correspondre aux pages du PDF.")}
+          </p>
+        </div>
+      )}
       {error && (
         <div className="error-message" role="alert">
           <AlertCircle size={17} />

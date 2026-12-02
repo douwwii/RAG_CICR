@@ -1063,6 +1063,13 @@ h1 span {
   color: #a2b0bb;
   margin-top: 5px;
 }
+.import-original {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.import-original input { max-width: 100%; }
+.import-original .button { justify-self: start; }
 .import-limit {
   font-size: 9px;
   line-height: 1.8;
@@ -1477,6 +1484,12 @@ h1 span {
 .processing-note { display:flex; align-items:center; gap:8px; color:#647689; font-size:12px; margin-top:20px; }
 .desk-results { margin-top:30px; }
 .submitted { color:#647689; font-size:13px; margin-bottom:18px; overflow-wrap:anywhere; }
+.excerpt-translation-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:10px 0; font-size:12px; color:var(--muted); }
+.excerpt-translation-actions [role="alert"] { color:#9b3232; }
+.excerpt-translation-label { display:block; margin-top:10px; font-size:11px; color:var(--muted); }
+.source-page-translation { margin:12px 16px; }
+.source-page-translation p { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.6; font-size:13px; }
+.general-claims p[lang], .general-limits p[lang] { white-space:pre-wrap; }
 .desk .assessment { border:0; border-inline-start:3px solid #b9cad5; background:#f5f8fa; border-radius:0 5px 5px 0; padding:14px 16px; margin-bottom:24px; }
 .desk .assessment .eyebrow, .desk .assessment small { display:none; }
 .desk .assessment h3 { font-size:13px; margin:0 0 6px; }
@@ -1504,6 +1517,7 @@ h1 span {
 .desk .source-content { flex:1; min-height:0; overflow:auto; }
 .desk .source-excerpt { flex-shrink:0; max-height:28vh; overflow:auto; background:#fff9e9; padding:16px; border-top:1px solid #e9dfc6; }
 .desk .source-excerpt p { line-height:1.7; font-size:13px; }
+.desk .source-excerpt p { overflow-wrap:anywhere; }
 .desk .source-panel.source-expanded { position:fixed; inset:16px; width:auto; height:auto; z-index:80; border:1px solid var(--line); box-shadow:0 0 0 100vmax #25354688; border-radius:10px; }
 .desk-backdrop { display:none; }
 .manage-dialog { width:min(440px,calc(100vw - 32px)); padding:28px; border:1px solid var(--line); border-radius:12px; color:inherit; }

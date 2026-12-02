@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / 'src'))
 from catalog import Catalog
 from pdf_extraction import extract_pdf
 from schemas import Dossier
-from segmentation_schemas import Generation
+from segmentation_schemas import Generation, GenerationError
 from unittest.mock import patch
 from segmentation_validation import validate_source_alignment, SegmentationValidationError
 from web.app import create_app
@@ -75,6 +75,58 @@ class WebTests(unittest.TestCase):
                 return job
             time.sleep(.02)
         self.fail('Import non terminé dans le délai de test.')
+
+    def test_excerpt_translation_uses_interface_language_and_full_text(self):
+        self.service.jobs.set_language('A', 'en')
+        original = '  Witness 42 said: “Maybe.”\n\nNo one confirmed it.  '
+        translated = 'الشاهد 42 قال: «ربما».\n\nلم يؤكد أحد ذلك.'
+        body = {'text': original, 'language': 'ar'}
+        with patch.object(self.service.llm, 'generate', return_value=Generation(
+            content=json.dumps({'translation': translated})
+        )) as generate:
+            response = self.client.post('/api/dossiers/A/excerpt-translation', json=body)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {'translation': translated})
+        prompt, text, schema = generate.call_args.args
+        self.assertIn('Arabic', prompt)
+        self.assertEqual(json.loads(text), {'excerpt': original})
+        self.assertEqual(schema['required'], ['translation'])
+
+    def test_excerpt_translation_rejects_invalid_input_before_model_call(self):
+        with patch.object(self.service.llm, 'generate') as generate:
+            for dossier, text, language, status in (
+                ('A', ' \n ', 'fr', 422),
+                ('A', 'A passage.', 'de', 422),
+                ('absent', 'A passage.', 'fr', 404),
+            ):
+                with self.subTest(dossier=dossier, text=text, language=language):
+                    response = self.client.post(f'/api/dossiers/{dossier}/excerpt-translation',
+                                                json={'text': text, 'language': language})
+                    self.assertEqual(response.status_code, status, response.text)
+            generate.assert_not_called()
+
+    def test_excerpt_translation_is_available_for_archived_sources(self):
+        response = self.client.patch('/api/dossiers/A', json={'archived': True})
+        self.assertEqual(response.status_code, 200, response.text)
+        with patch.object(self.service.llm, 'generate', return_value=Generation(
+            content='{"translation":"Un extrait du dossier."}'
+        )):
+            response = self.client.post('/api/dossiers/A/excerpt-translation',
+                                        json={'text': 'A case excerpt.', 'language': 'fr'})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), {'translation': 'Un extrait du dossier.'})
+
+    def test_excerpt_translation_fails_cleanly_on_invalid_or_truncated_output(self):
+        url = '/api/dossiers/A/excerpt-translation'
+        body = {'text': 'A passage.', 'language': 'fr'}
+        with patch.object(self.service.llm, 'generate', side_effect=[
+            Generation(content='{"translation":"  "}'),
+            GenerationError('truncated', 'Génération incomplète.'),
+        ]):
+            for _ in range(2):
+                response = self.client.post(url, json=body)
+                self.assertEqual(response.status_code, 502, response.text)
+                self.assertEqual(response.json(), {'detail': 'Traduction de l’extrait indisponible.'})
 
     def test_case_language_creation_update_validation_and_legacy_default(self):
         from web.jobs import JobRepository
@@ -150,6 +202,72 @@ class WebTests(unittest.TestCase):
             self.assertEqual(response.status_code, 422)
             with self.assertRaises(ValueError):
                 self.service.retrieve_candidates('A', 'Lina', mode=mode)
+
+    def test_import_transcript_with_its_original_pdf(self):
+        text = '## Page 1\n\nLina au hangar.\n\n## Page 2\n\nUn véhicule.\n'
+        pdf = pdf_bytes('première page', 'deuxième page')
+
+        def upload(original):
+            return self.client.post('/api/dossiers/A/imports', files={
+                'file': ('scan - transcription.md', text),
+                'original_pdf': ('scan.pdf', original),
+            })
+
+        self.assertEqual(upload(pdf_bytes('page unique')).status_code, 400)
+        self.assertEqual(self.client.get('/api/dossiers/A/documents').json(), [])
+        imported = upload(pdf)
+        self.assertEqual(imported.status_code, 202, imported.text)
+        job = self.wait(imported.json()['job'])
+        self.assertEqual(job['status'], 'done')
+        doc = job['document_id']
+        duplicate = upload(pdf)
+        self.assertEqual(duplicate.status_code, 200)
+        self.assertEqual(duplicate.json()['job']['document_id'], doc)
+        self.assertEqual(upload(pdf_bytes('autre page 1', 'autre page 2')).status_code, 400)
+        hits = self.client.post('/api/dossiers/A/search', json={
+            'question': 'Lina', 'document_ids': [doc],
+        }).json()['results']
+        self.assertTrue(hits)
+        self.assertTrue(all(hit['has_original_pdf'] for hit in hits))
+        self.assertEqual((min(hit['page_start'] for hit in hits), max(hit['page_end'] for hit in hits)), (1, 2))
+        self.assertEqual(self.client.get(f'/api/dossiers/A/documents/{doc}/file').content, pdf)
+
+    def test_search_links_transcription_to_original_physical_pages(self):
+        text = '# Transcription\n\n## Page 1\n\nLina au hangar.\n\n## Page 2\n\nUn véhicule.\n'
+        imported = self.client.post('/api/dossiers/A/imports', files={'file': ('scan - transcription.md', text)})
+        job = self.wait(imported.json()['job'])
+        self.assertEqual(job['status'], 'done')
+        doc = job['document_id']
+        url = f'/api/dossiers/A/documents/{doc}'
+        search = {'question': 'Lina', 'document_ids': [doc]}
+        initial = self.client.post('/api/dossiers/A/search', json=search).json()['results']
+        self.assertEqual(self.client.get(url + '/file').status_code, 415)
+        self.assertEqual(self.client.get(url + '/source?original_pdf=true').status_code, 404)
+        self.assertTrue(initial)
+        self.assertTrue(all(hit['page_start'] is None for hit in initial))
+
+        def attach(pdf):
+            return self.client.post(url + '/original-pdf', files={'file': ('scan.pdf', pdf)})
+
+        self.assertEqual(attach(pdf_bytes('scan incomplet')).status_code, 400)
+        original = pdf_bytes('scan première page', 'scan deuxième page')
+        self.assertEqual(attach(original).status_code, 201)
+        self.assertEqual(attach(original).status_code, 201)
+        self.assertEqual(attach(pdf_bytes('autre page 1', 'autre page 2')).status_code, 400)
+        hits = self.client.post('/api/dossiers/A/search', json=search).json()['results']
+        self.assertEqual([hit['passage_id'] for hit in hits], [hit['passage_id'] for hit in initial])
+        self.assertTrue(all(hit['kind'] == 'text' and hit['has_original_pdf'] for hit in hits))
+        self.assertEqual((min(hit['page_start'] for hit in hits), max(hit['page_end'] for hit in hits)), (1, 2))
+        source = self.client.get(url + '/file')
+        self.assertEqual(source.content, original)
+        self.assertEqual(source.headers['content-type'], 'application/pdf')
+        self.assertEqual(self.client.get(url.replace('/A/', '/B/') + '/file').status_code, 404)
+        self.assertEqual(self.client.get(url + '/source').json()['text'], text)
+        self.assertEqual(self.client.get(url + '/source?original_pdf=true').json(),
+                         {'kind': 'pdf', 'name': 'scan.pdf'})
+        self.assertTrue(self.service.original_pdf(doc).exists())
+        self.assertEqual(self.client.delete(url + '?confirmed=true').status_code, 200)
+        self.assertFalse(self.service.original_pdf(doc).exists())
 
     def test_text_import_search_source_retry_move_and_delete(self):
         text = '# Témoignage\r\n\r\nLina a été vue près du hangar. هو نص أصلي.\n'
@@ -462,6 +580,39 @@ class WebTests(unittest.TestCase):
         self.assertEqual(body['results'][0]['passage_id'],'24')
         self.assertIsNotNone(body['assessment'])
         retrieve.assert_called_once_with('A','Question originale ?',self.service.rerank_candidates)
+
+    def test_qwen_timeout_scales_with_candidates_sent_in_each_call(self):
+        from config import OllamaConfig
+        from ollama_client import OllamaClient
+        from test_reranking import candidates, proposal
+
+        self.service.llm = OllamaClient(OllamaConfig())
+        for count, top_k, expected_timeouts in (
+            (1, 1, [600.0]),
+            (30, 1, [1035.0]),
+            (30, 30, [765.0, 765.0, 675.0, 1035.0]),
+        ):
+            with self.subTest(count=count, top_k=top_k):
+                timeouts = []
+
+                def generate(client, system, text, schema):
+                    timeouts.append(client.config.timeout_seconds)
+                    data = json.loads(text)
+                    chosen = data['candidates'][:data['select_count']]
+                    if 'text' in chosen[0]:
+                        result = proposal(chosen)
+                    else:
+                        result = {'selected': [item['passage_id'] for item in chosen]}
+                    return Generation(content=json.dumps(result))
+
+                with (patch.object(self.service, 'retrieve_candidates', return_value=candidates(count)),
+                      patch.object(OllamaClient, 'generate', generate)):
+                    response = self.client.post('/api/dossiers/A/search', json={
+                        'question': 'Question ?', 'candidate_k': count, 'top_k': top_k,
+                    })
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.json()['reranking']['status'], 'applied')
+                self.assertEqual(timeouts, expected_timeouts)
 
     def test_reranking_cache_requires_identical_verified_candidates(self):
         from test_reranking import candidates, proposal

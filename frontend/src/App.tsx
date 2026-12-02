@@ -19,12 +19,13 @@ import { Button } from "./components/ui/button";
 import { ImportDialog } from "./components/ImportDialog";
 import { GeneralPanel } from "./components/GeneralPanel";
 import { SourceViewer } from "./components/SourceViewer";
+import { ExcerptText, ExcerptTranslations } from "./components/ExcerptTranslations";
 import { SearchAssessment } from "./components/SearchAssessment";
 import { ManageDialog } from "./components/ManageDialog";
 import type { ManagementAction } from "./components/ManageDialog";
 import type { Dossier, Hit, SearchResponse, Selection } from "./types";
 export default function App() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const ocrWorkspace = "__ocr_workspace__";
   const ocrDocuments = useDocuments(ocrWorkspace);
   const [tab, setTab] = useState<"search" | "ocr" | "general">("search");
@@ -129,9 +130,11 @@ export default function App() {
   }
   function open(hit: Hit) {
     setSelection({
+      dossier_id: hit.dossier_id,
       document_id: hit.document_id,
       name: hit.name,
-      page: hit.page_start || 1,
+      page: hit.page_start ?? 1,
+      has_original_pdf: hit.has_original_pdf,
       text: hit.text,
       content_kind: hit.content_kind,
     });
@@ -518,52 +521,68 @@ export default function App() {
                 {submitted}
               </p>
               <SearchAssessment analysis={analysis} onOpen={open} />
-              {analysis.results.map((hit, index) => (
-                <article
-                  key={hit.passage_id}
-                  className={`desk-result ${selection?.text === hit.text ? "selected" : ""}`}
-                >
-                  <div className="result-source">
-                    <span>{index + 1}</span>
-                    <span dir="auto">{hit.name}</span>
-                    {hit.page_start && (
-                      <small>
-                        {t("Page")} {hit.page_start}
-                        {hit.page_end !== hit.page_start
-                          ? `–${hit.page_end}`
-                          : ""}
-                      </small>
-                    )}
-                  </div>
-                  <h2 dir="auto">{hit.content_kind === "image_description" ? t("Description d’image") : hit.title}</h2>
-                  {hit.relevance && (
-                    <span className={`relevance relevance-${hit.relevance}`}>
-                      {t(
-                        {
-                          direct: "Répond directement",
-                          partial: "Répond partiellement",
-                          context: "Apporte du contexte",
-                          unrelated: "Proximité thématique",
-                        }[hit.relevance],
+              <ExcerptTranslations
+                key={JSON.stringify([dossier, language])}
+                dossier={dossier}
+                excerpts={[
+                  ...analysis.results.map((hit) => hit.text),
+                  ...analysis.results.flatMap((hit) => [
+                    hit.content_kind === "image_description" ? "" : hit.title,
+                    hit.relevance_reason ?? "",
+                  ]),
+                ]}
+              >
+                {(translations, controls) => <>{controls}{analysis.results.map((hit, index) => (
+                  <article
+                    key={hit.passage_id}
+                    className={`desk-result ${selection?.text === hit.text ? "selected" : ""}`}
+                  >
+                    <div className="result-source">
+                      <span>{index + 1}</span>
+                      <span dir="auto">{hit.name}</span>
+                      {hit.page_start && (
+                        <small>
+                          {t("Page")} {hit.page_start}
+                          {hit.page_end !== hit.page_start
+                            ? `–${hit.page_end}`
+                            : ""}
+                        </small>
                       )}
-                    </span>
-                  )}
-                  <p className="passage-text" dir="auto">
-                    {hit.text}
-                  </p>
-                  <Button variant="outline" onClick={() => open(hit)}>
-                    {t("Voir dans le document")}
-                    <ArrowRight size={15} />
-                  </Button>
-                  <details>
-                    <summary>{t("Détails de la recherche")}</summary>
-                    <p>
-                      {t("Similarité")} : {hit.score.toFixed(3)}
-                    </p>
-                    <p dir="auto">{hit.relevance_reason}</p>
-                  </details>
-                </article>
-              ))}
+                    </div>
+                    {hit.content_kind === "image_description"
+                      ? <h2>{t("Description d’image")}</h2>
+                      : <ExcerptText as="h2" original={hit.title} translation={translations.get(hit.title)} />}
+                    {hit.relevance && (
+                      <span className={`relevance relevance-${hit.relevance}`}>
+                        {t(
+                          {
+                            direct: "Répond directement",
+                            partial: "Répond partiellement",
+                            context: "Apporte du contexte",
+                            unrelated: "Proximité thématique",
+                          }[hit.relevance],
+                        )}
+                      </span>
+                    )}
+                    <ExcerptText
+                      className="passage-text"
+                      original={hit.text}
+                      translation={translations.get(hit.text)}
+                    />
+                    <Button variant="outline" onClick={() => open(hit)}>
+                      {t("Voir dans le document")}
+                      <ArrowRight size={15} aria-hidden="true" />
+                    </Button>
+                    <details>
+                      <summary>{t("Détails de la recherche")}</summary>
+                      <p>
+                        {t("Similarité")} : {hit.score.toFixed(3)}
+                      </p>
+                      {hit.relevance_reason && <ExcerptText original={hit.relevance_reason} translation={translations.get(hit.relevance_reason)} />}
+                    </details>
+                  </article>
+                ))}</>}
+              </ExcerptTranslations>
               {!analysis.results.length && (
                 <p className="desk-empty">
                   {t("Aucun passage retrouvé")} —{" "}

@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field, field_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from catalog import DossierNotFoundError
+from excerpt_translation import translate_excerpt
+from segmentation_schemas import GenerationError
 from web.service import WebService
 from web.management import ImportInProgressError
 from prompt_languages import DocumentLanguage
@@ -18,6 +20,14 @@ from prompt_languages import DocumentLanguage
 MAX_UPLOAD = 20 * 1024 * 1024
 import os
 MAX_OCR_UPLOAD = int(os.environ.get('SPOC_OCR_MAX_MIB', '100')) * 1024 * 1024
+
+
+async def validate_original_upload(file):
+    if file.size is None or file.size > MAX_OCR_UPLOAD:
+        raise HTTPException(413, 'PDF original trop volumineux.')
+    if await file.read(5) != b'%PDF-':
+        raise HTTPException(415, 'Sélectionnez un véritable fichier PDF.')
+    await file.seek(0)
 
 
 class OCREdit(BaseModel):
@@ -48,6 +58,18 @@ class SearchRequest(BaseModel):
 class GeneralQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
     language: DocumentLanguage = 'fr'
+
+
+class ExcerptTranslationRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=60_000)
+    language: DocumentLanguage
+
+    @field_validator('text')
+    @classmethod
+    def text_not_blank(cls, value):
+        if not value.strip():
+            raise ValueError('L’extrait est vide.')
+        return value
 
 
 class DossierName(BaseModel):
@@ -91,9 +113,10 @@ def create_app(factory=WebService):
             'http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:8000', 'http://localhost:8000',
         }:
             return JSONResponse(status_code=403, content={'detail': 'Origine non autorisée.'})
-        if request.url.path.endswith(('/imports', '/ocr-imports')):
+        if request.method == 'POST' and request.url.path.endswith(('/imports', '/ocr-imports', '/original-pdf')):
             size = request.headers.get('content-length', '')
-            if not size.isdigit() or int(size) > (MAX_OCR_UPLOAD if request.url.path.endswith('/ocr-imports') else MAX_UPLOAD) + 1024 * 1024:
+            limit = MAX_OCR_UPLOAD + (MAX_UPLOAD if request.url.path.endswith('/imports') else 0)
+            if not size.isdigit() or int(size) > limit + 1024 * 1024:
                 return JSONResponse(status_code=413, content={'detail': 'Fichier trop volumineux ou taille de requête absente.'})
         response = await call_next(request)
         response.headers['X-Content-Type-Options'] = 'nosniff'
@@ -194,6 +217,15 @@ def create_app(factory=WebService):
                                                          mode=body.mode, document_ids=body.document_ids,
                                                          diversify=body.diversify)
 
+    @app.post('/api/dossiers/{dossier_id}/excerpt-translation')
+    def excerpt_translation(dossier_id: str, body: ExcerptTranslationRequest, request: Request):
+        service = request.app.state.service
+        service.require_dossier(dossier_id, allow_archived=True)
+        try:
+            return translate_excerpt(service.llm, body.text, body.language)
+        except (GenerationError, ValueError):
+            raise HTTPException(502, 'Traduction de l’extrait indisponible.') from None
+
     @app.post('/api/dossiers/{dossier_id}/ocr-imports', status_code=202)
     async def ocr_upload(dossier_id: str, request: Request, file: UploadFile = File(...)):
         try:
@@ -218,7 +250,8 @@ def create_app(factory=WebService):
         return request.app.state.service.edit_ocr(dossier_id, document_id, **body.model_dump())
 
     @app.post('/api/dossiers/{dossier_id}/imports', status_code=202)
-    async def upload(dossier_id: str, request: Request, response: Response, file: UploadFile = File(...)):
+    async def upload(dossier_id: str, request: Request, response: Response, file: UploadFile = File(...),
+                     original_pdf: UploadFile | None = File(None)):
         try:
             content = await file.read(MAX_UPLOAD + 1)
             name = Path((file.filename or '').replace('\\', '/')).name
@@ -232,12 +265,22 @@ def create_app(factory=WebService):
                 raise HTTPException(415, str(exc)) from exc
             # L’écriture et l’enregistrement ne bloquent pas la boucle HTTP.
             from starlette.concurrency import run_in_threadpool
-            result = await run_in_threadpool(request.app.state.service.submit, dossier_id, name, content)
+            if original_pdf is not None:
+                await validate_original_upload(original_pdf)
+            try:
+                result = await run_in_threadpool(request.app.state.service.submit, dossier_id, name, content,
+                                               original=original_pdf.file if original_pdf is not None else None)
+            except ValueError as exc:
+                if original_pdf is None:
+                    raise
+                raise HTTPException(400, str(exc)) from exc
             if result['duplicate']:
                 response.status_code = 200
             return result
         finally:
             await file.close()
+            if original_pdf is not None:
+                await original_pdf.close()
 
     @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/retry', status_code=202)
     def retry_import(dossier_id: str, document_id: str, request: Request):
@@ -261,15 +304,31 @@ def create_app(factory=WebService):
         return service.jobs.public(result)
 
     @app.get('/api/dossiers/{dossier_id}/documents/{document_id}/source')
-    def source(dossier_id: str, document_id: str, request: Request):
-        result = request.app.state.service.source(dossier_id, document_id)
+    def source(dossier_id: str, document_id: str, request: Request, original_pdf: bool = False):
+        result = request.app.state.service.source(dossier_id, document_id, prefer_pdf=original_pdf)
         if result['kind'] == 'pdf':
             return {'kind': 'pdf', 'name': result['name']}
+        if original_pdf:
+            raise HTTPException(404, 'PDF indisponible.')
         return result
+
+    @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/original-pdf', status_code=201)
+    async def attach_original_pdf(dossier_id: str, document_id: str, request: Request,
+                                  file: UploadFile = File(...)):
+        try:
+            await validate_original_upload(file)
+            from starlette.concurrency import run_in_threadpool
+            try:
+                return await run_in_threadpool(request.app.state.service.attach_original_pdf,
+                                               dossier_id, document_id, file.file)
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+        finally:
+            await file.close()
 
     @app.get('/api/dossiers/{dossier_id}/documents/{document_id}/file')
     def file(dossier_id: str, document_id: str, request: Request):
-        result = request.app.state.service.source(dossier_id, document_id)
+        result = request.app.state.service.source(dossier_id, document_id, prefer_pdf=True)
         if result['kind'] != 'pdf':
             raise HTTPException(415, 'Cette source est un document texte.')
         return FileResponse(result['path'], media_type='application/pdf', filename=result['name'], content_disposition_type='inline')

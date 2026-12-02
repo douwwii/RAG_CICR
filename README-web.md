@@ -1,6 +1,6 @@
 # Sillage — guide BGE-M3
 
-Application locale du prototype SPOC : dossiers du catalogue, recherche BGE-M3 dans Qdrant, ingestion de PDF numériques et de fichiers texte par Qwen et consultation des sources. Les cartes affichent uniquement des extraits du texte source ; Qwen intervient pour préparer la recherche et juger la pertinence, sans génération de réponse factuelle dans le mode Recherche. Le mode Général ajoute des synthèses générées sourcées.
+Application locale du prototype SPOC : dossiers du catalogue, recherche BGE-M3 dans Qdrant, ingestion de PDF numériques et de fichiers texte par Qwen et consultation des sources. Les cartes affichent les extraits du texte source par défaut et proposent leur traduction à la demande. Qwen intervient pour préparer la recherche et juger la pertinence, sans génération de réponse factuelle dans le mode Recherche. Le mode Général ajoute des synthèses générées sourcées.
 
 [Présentation](README.md) · [Architecture](wiki/Architecture.md) · [Sources et évaluations](wiki/Sources.md) · [Historique](wiki/history/README.md)
 
@@ -202,9 +202,9 @@ Le reranker juge la question originale, pas uniquement sa reformulation. Il ne r
 
 Le bilan affiché décrit la pertinence et les limites des extraits à partir des catégories de Qwen, avec des liens vers les passages. Il n’est pas une synthèse factuelle libre : les premiers essais ont montré une perte possible de conditionnel dans une telle synthèse. Les faits et leurs réserves restent lisibles dans les passages exacts. Les catégories et justifications demeurent des jugements du modèle, à vérifier.
 
-En cas de réponse invalide, délai, modèle occupé ou budget dépassé, les premiers résultats du classement choisi, dans la limite demandée, sont retournés avec un avertissement et sans bilan prétendument réussi. Le nombre de résultats est un maximum. Une sélection plus courte est acceptée. Le backend ignore les doublons et les identifiants inconnus, accepte les jugements sans justification et déduit le bilan des catégories si nécessaire. Qwen reçoit des identifiants courts propres à chaque appel et le backend rétablit les identifiants des passages pour les liens aux sources. Si la génération est interrompue, les jugements déjà lisibles sont conservés. Une réponse illisible ou sans passage reconnu déclenche une seule nouvelle tentative avant le repli. Un lot contient au plus 60 000 octets JSON UTF-8 ; les extraits restent entiers. Les passages sont analysés par lots, puis les finalistes sont départagés. Quand plus de 12 résultats peuvent être restitués, chaque lot contient au plus 12 extraits. Dans ce cas, ou si les textes des finalistes réunis dépassent le budget, Qwen classe leurs identifiants à partir des catégories et justifications des lots, avec un avertissement visible. Le backend réutilise ces jugements pour les passages retenus. Chaque passage a été examiné intégralement dans son lot. Cette fusion peut perdre des nuances et ne remplace pas la vérification des sources. Si même les jugements dépassent le budget, le repli est explicite. Aucune troncature silencieuse.
+En cas de réponse invalide, délai, modèle occupé ou budget dépassé, les premiers résultats du classement choisi, dans la limite demandée, sont retournés avec un avertissement et sans bilan prétendument réussi. Le nombre de résultats est un maximum. Une sélection plus courte est acceptée. Le backend ignore les doublons et les identifiants inconnus, accepte les jugements sans justification et déduit le bilan des catégories si nécessaire. Qwen reçoit des identifiants courts propres à chaque appel et le backend rétablit les identifiants des passages pour les liens aux sources. Si la génération est interrompue, les jugements déjà lisibles sont conservés. Une réponse illisible ou sans passage reconnu déclenche une seule nouvelle tentative avant le repli. Si la génération a atteint sa limite sans jugement exploitable, cette relance augmente le budget de sortie dans la limite de 16 384 jetons et retire les justifications facultatives du schéma des passages. Un lot contient au plus 60 000 octets JSON UTF-8 ; les extraits restent entiers. Les passages sont analysés par lots, puis les finalistes sont départagés. Quand plus de 12 résultats peuvent être restitués, chaque lot contient au plus 12 extraits. Dans ce cas, ou si les textes des finalistes réunis dépassent le budget, Qwen classe leurs identifiants à partir des catégories et justifications des lots, avec un avertissement visible. Le backend réutilise ces jugements pour les passages retenus. Chaque passage a été examiné intégralement dans son lot. Cette fusion peut perdre des nuances et ne remplace pas la vérification des sources. Si même les jugements dépassent le budget, le repli est explicite. Aucune troncature silencieuse.
 
-Une seule analyse de reranking est exécutée à la fois dans ce backend local. La première analyse peut prendre plusieurs dizaines de secondes sur la machine distante, davantage en cas d’attente sur la machine partagée. Les 32 dernières analyses réussies sont conservées en mémoire, uniquement pour une question, une liste de candidats et une limite de résultats identiques. Les sources sont relues/vérifiées avant consultation de ce cache. Le budget de génération est calculé par lot. Le délai par appel augmente avec le nombre de résultats demandé ; plusieurs lots et une nouvelle tentative peuvent allonger le temps total. Les erreurs ne sont pas mises en cache ; redémarrer le backend vide ce cache, notamment après un changement du modèle distant.
+Une seule analyse de reranking est exécutée à la fois dans ce backend local. La première analyse peut prendre plusieurs dizaines de secondes sur la machine distante, davantage en cas d’attente sur la machine partagée. Les 32 dernières analyses réussies sont conservées en mémoire, uniquement pour une question, une liste de candidats et une limite de résultats identiques. Les sources sont relues/vérifiées avant consultation de ce cache. Le budget de génération est calculé par lot. Chaque appel de reclassement dispose de dix minutes d’attente pour le premier candidat, puis de 15 secondes supplémentaires par candidat envoyé. Le délai est calculé séparément pour chaque lot et pour la fusion finale, d’après le nombre de candidats transmis. Une nouvelle tentative dispose du même délai. Les erreurs ne sont pas mises en cache ; redémarrer le backend vide ce cache, notamment après un changement du modèle distant.
 
 Le [banc de classement](experiments/reranking/README.md) utilise les sources fictives de `data/reranking_demo/`. Ce corpus est séparé du catalogue de démonstration pour ne pas le polluer avec des copies et références fictives adversariales.
 
@@ -236,11 +236,22 @@ Le sélecteur en haut de l’interface propose français, anglais, espagnol et a
 
 Le prompt de segmentation demande des titres dans la langue du passage et préserve le texte original. Le reranker compare les sens entre langues, juge toujours la question originale et demande des justifications dans la langue de cette question, même si les consignes sont rédigées dans une autre langue. Cette consigne reste imparfaitement suivie sur certains cas entre langues ; les justifications libres peuvent encore apparaître en français. Les anciennes versions de prompts restent disponibles. Aucun ancien document n’est traduit ou réindexé automatiquement.
 
+### Traduire les extraits
+
+Qwen détecte la langue du texte et le traduit vers la langue active de Sillage. La traduction est proposée à la demande dans chaque vue de lecture :
+
+- **Recherche** traduit les passages affichés, leurs titres et les justifications de pertinence.
+- **Général** propose un bouton par synthèse, thème ou résumé ouvert, ainsi que pour chaque réponse sourcée. Les réserves sont incluses et les liens de citation restent accessibles.
+- **OCR** traduit la transcription, la description d’image et les observations de la page courante. L’aperçu traduit est en lecture seule. La correction, la publication et les exports utilisent le texte original.
+- **Lecteur de source** traduit le passage sélectionné, le contenu d’un document texte ou le texte sélectionnable de la page PDF affichée. Pour un scan sans texte sélectionnable, la traduction est disponible à partir de sa transcription dans **OCR**.
+
+Les textes sont envoyés au [serveur Qwen configuré](#qwen-distant), par blocs pour les documents longs. Les traductions restent en mémoire dans la vue. **Afficher les originaux** permet de les comparer. En cas d’échec, le texte original reste lisible et **Réessayer la traduction** relance les textes en échec. La traduction automatique peut altérer le sens d’un passage et se vérifie dans la source.
+
 ### Langue majoritaire du dossier
 
 À la création d’un dossier, choisir la langue majoritaire de ses documents : français, anglais, espagnol ou arabe. Ce réglage est modifiable dans **Gérer le dossier**, indépendamment de la langue de l’interface. Il est enregistré côté serveur pour ce seul dossier dans `jobs.sqlite`, table `dossier_settings`, colonne `document_language` ; l’ajout de la colonne est automatique et conserve l’archivage existant.
 
-La langue choisie détermine celle de toutes les consignes Qwen, y compris les corrections : préparation des recherches, segmentation des nouveaux imports PDF ou reconstructions, puis reranking. Les recherches demandent une reformulation de la question dans cette langue. Les noms, lieux, identifiants et nombres restent inchangés ; les noms de mois peuvent être traduits à date constante. Une erreur Qwen, une sortie invalide ou un dépassement de longueur conserve la question originale. Les documents et extraits ne sont jamais traduits. Le texte importé conserve son découpage local ; l’OCR Inkling de l’espace de préparation reste indépendant.
+La langue choisie détermine celle des consignes Qwen de préparation des recherches, de segmentation des nouveaux imports PDF ou reconstructions et de reranking, y compris les corrections. Les recherches demandent une reformulation de la question dans cette langue. Les noms, lieux, identifiants et nombres restent inchangés ; les noms de mois peuvent être traduits à date constante. Une erreur Qwen, une sortie invalide ou un dépassement de longueur conserve la question originale. Le texte importé conserve son découpage local ; l’OCR Inkling de l’espace de préparation reste indépendant.
 
 Les dossiers existants restent sans langue définie et conservent leur comportement. L’option **Non définie (comportement actuel)** permet de rétablir ce fonctionnement. Le changement s’applique aux recherches suivantes et aux futurs découpages, sans modifier l’index existant. Une amélioration de pertinence n’est pas garantie et nécessite une évaluation sur le dossier réel.
 
@@ -251,7 +262,7 @@ L’API expose `document_language` dans la liste et la création des dossiers. `
 
 ## Bureau documentaire et gestion des dossiers
 
-L’interface se répartit entre gestion des dossiers et documents, recherche, et lecteur source. Les introductions et statistiques permanentes ont été retirées ; les scores et justifications détaillées sont accessibles dans « Détails de la recherche ». Les passages affichés restent sourcés, avec accès à la page originale. Le lecteur peut être agrandi ; sur écran étroit il s’ouvre au-dessus des résultats. Les quatre langues et le mode RTL sont conservés.
+L’interface se répartit entre gestion des dossiers et documents, recherche, et lecteur source. Les introductions et statistiques permanentes ont été retirées ; les scores et justifications détaillées sont accessibles dans « Détails de la recherche ». « Voir dans le document » ouvre la source dans le lecteur de droite. Pour un PDF ou une transcription reliée à son PDF, le lecteur affiche le fichier d’origine à la première page physique de l’extrait. Le lecteur peut être agrandi et s’affiche au-dessus des résultats sur écran étroit. Les quatre langues et le mode RTL sont conservés.
 
 Le bouton « Nouveau dossier » crée un dossier nommé. L’action « Gérer le dossier » permet de renommer, archiver après confirmation et restaurer. Le filtre « Archivés » donne accès aux dossiers retirés de la liste active. L’archivage conserve les documents et interdit les nouveaux imports et recherches jusqu’à restauration. La lecture des documents existants reste possible. La suppression définitive dispose d’une confirmation distincte.
 
@@ -271,13 +282,27 @@ La confirmation vérifie les traitements du dossier et désactive la suppression
 Les routes DELETE correspondantes exigent `confirmed=true`. La suppression retire les références du catalogue, les passages des collections Qdrant actives, les tâches d’import, les fichiers reçus, les artefacts actifs et leurs checkpoints. Les sources historiques JSON/TXT peuvent être partagées : leur fichier original reste conservé, seule la référence documentaire est supprimée. Les sauvegardes et anciennes générations d’index ne sont pas purgées ; il ne s’agit pas d’un effacement sécurisé de toutes les copies. Les imports en cours empêchent la suppression. Le journal `document-delete.json` termine une suppression interrompue au redémarrage, de manière idempotente.
 
 
+## Rattacher le PDF original à une transcription Markdown
+
+Pour une transcription produite en dehors de Sillage, sélectionner le fichier Markdown dans **Ajouter des documents**, puis joindre son PDF dans **PDF original de la transcription**. Les titres « ## Page N » doivent suivre les pages physiques du PDF à partir de 1. Les deux fichiers sont reçus dans la même requête et le PDF est associé à la transcription avant l’indexation.
+
+Pour rattacher un original à une transcription déjà importée, utiliser la route ci-dessous. Récupérer les identifiants depuis `GET /api/dossiers` et `GET /api/dossiers/<dossier_id>/documents`.
+
+```bash
+curl --fail-with-body --form 'file=@/chemin/vers/le-document.pdf' \
+  'http://127.0.0.1:8000/api/dossiers/<dossier_id>/documents/<document_id>/original-pdf'
+```
+
+Le serveur vérifie le nombre de pages et conserve une copie du PDF dans le stockage web. Relancer la recherche pour obtenir les liens vers l’original. Si un extrait traverse plusieurs pages, le lien ouvre sa première page. L’index et le fichier de transcription restent disponibles. La suppression du document retire également la copie jointe.
+
 ## OCR Inkling
 
 L’onglet **OCR** utilise un espace de préparation indépendant des dossiers d’enquête et conserve le lecteur PDF. Aucune destination n’est présélectionnée. Choisir un PDF puis cliquer « Lancer la transcription ». Le choix du fichier seul
 ne démarre aucun traitement. Le document en cours est sélectionné automatiquement ;
 la progression indique les pages terminées et la page en cours de lecture.
-Sélectionner un document, naviguer par page et utiliser
-« Voir dans le document » pour comparer au scan. Le traitement s’effectue sur le serveur
+Sélectionner un document puis naviguer par page pour comparer la transcription
+au scan dans le lecteur intégré. « Voir le PDF original » ouvre la page en cours
+du scan dans un nouvel onglet. Le traitement s’effectue sur le serveur
 Inkling accessible par le tunnel SSH, pas sur le poste utilisateur. Aucun fournisseur
 cloud ni repli distant supplémentaire n’est utilisé.
 
@@ -322,8 +347,9 @@ Comparer le texte et les descriptions à la page originale. Corriger ou effacer 
 description dans le champ **Description d’image**. Séparer les photos d’une même page
 par une ligne vide. « Ajouter à la recherche » enregistre et indexe le texte et les
 descriptions vérifiés. Les observations restent consultables dans l’onglet OCR.
-Une description peut apparaître comme résultat en mode Recherche ou être citée en
-mode Général. La source ouvre la page originale du PDF. Les marqueurs d’incertitude
+L’OCR intégré conserve automatiquement le PDF reçu et les pages physiques lors de
+l’ajout au dossier. Les résultats de recherche ouvrent la page d’origine du passage
+ou de la description d’image. Une description peut également être citée en mode Général. Les marqueurs d’incertitude
 restent visibles dans la transcription.
 Une correction d’un document déjà indexé le retire de la recherche jusqu’à une nouvelle
 publication. Il faut une lecture OCR terminée et au moins du texte transcrit ou une

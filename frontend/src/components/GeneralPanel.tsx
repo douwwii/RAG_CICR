@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
 import type { Overview, Selection, SummaryClaim, SummaryNode } from "../types";
+import { ExcerptText, ExcerptTranslations } from "./ExcerptTranslations";
 import { Button } from "./ui/button";
 
 export function GeneralPanel({ dossier, onOpen, onSearch }: {
@@ -78,11 +79,11 @@ export function GeneralPanel({ dossier, onOpen, onSearch }: {
     }
   }
 
-  function content(items: SummaryClaim[], limits: string) {
+  function content(items: SummaryClaim[], limits: string, translations: ReadonlyMap<string, string>) {
     return <>
       {items.length > 0 && <ul className="general-claims">{items.map(claim => (
         <li key={JSON.stringify(claim)}>
-          <p dir="auto">{claim.text}</p>
+          <ExcerptText original={claim.text} translation={translations.get(claim.text)} />
           <div className="general-citations">{claim.source_ids.map((ref, index) => {
             const source = overview?.sources[ref];
             if (!source) return null;
@@ -97,20 +98,41 @@ export function GeneralPanel({ dossier, onOpen, onSearch }: {
         </li>
       ))}</ul>}
       {limits && <aside className="general-limits">
-        <strong>{t("Réserves et limites")}</strong><p dir="auto">{limits}</p>
+        <strong>{t("Réserves et limites")}</strong>
+        <ExcerptText original={limits} translation={translations.get(limits)} />
       </aside>}
     </>;
   }
 
-  function disclosure(node: SummaryNode, title = node.title) {
-    return <details className="general-disclosure" key={node.key}>
-      <summary><span dir="auto">{title}</span><ChevronDown size={16} aria-hidden="true" /></summary>
-      <div className="general-disclosure-body">
-        {content(node.claims, node.limits)}
-        {node.children.map((child, i) => disclosure(child, child.title === "Extrait du document"
-          ? `${t("Section")} ${i + 1}` : child.title))}
-      </div>
-    </details>;
+  function translatableContent(items: SummaryClaim[], limits: string, key: string, label: string) {
+    return <ExcerptTranslations key={JSON.stringify([language, overview?.revision, key])}
+      dossier={dossier} excerpts={[...items.map((item) => item.text), limits]} translateLabel={label}>
+      {(translations, controls) => <>{controls}{content(items, limits, translations)}</>}
+    </ExcerptTranslations>;
+  }
+
+  function disclosure(node: SummaryNode, fallbackTitle?: string) {
+    const title = fallbackTitle ?? node.title;
+    const translateTitle = !fallbackTitle && !node.document_id;
+    return <ExcerptTranslations key={JSON.stringify([language, overview?.revision, node.key])}
+      dossier={dossier} translateLabel={t("Traduire cette section")}
+      excerpts={[translateTitle ? title : "", ...node.claims.map((claim) => claim.text), node.limits]}>
+      {(translations, controls) => {
+        const translatedTitle = translateTitle ? translations.get(title) : undefined;
+        return <details className="general-disclosure">
+          <summary>
+            <span dir="auto" lang={translatedTitle ? language : undefined}>{translatedTitle ?? title}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </summary>
+          <div className="general-disclosure-body">
+            {controls}
+            {content(node.claims, node.limits, translations)}
+            {node.children.map((child, i) => disclosure(child, child.title === "Extrait du document"
+              ? `${t("Section")} ${i + 1}` : undefined))}
+          </div>
+        </details>;
+      }}
+    </ExcerptTranslations>;
   }
 
   const tree = overview?.tree;
@@ -132,7 +154,8 @@ export function GeneralPanel({ dossier, onOpen, onSearch }: {
               {new Date(overview.generated_at).toLocaleString(language, { dateStyle: "medium", timeStyle: "short" })}
             </time>}
           </div>
-          {tree ? content(tree.claims, tree.limits) : !preparing && <p>{t(overview ? "Synthèse indisponible" : "Chargement…")}</p>}
+          {tree ? translatableContent(tree.claims, tree.limits, tree.key, t("Traduire la synthèse"))
+            : !preparing && <p>{t(overview ? "Synthèse indisponible" : "Chargement…")}</p>}
           {preparing && <p className="general-progress" role="status"><LoaderCircle size={16} aria-hidden="true" />{t("Synthèse en préparation…")}</p>}
           {overview && overview.status !== "ready" && !preparing && <Button
             disabled={busy !== null || !overview.included} onClick={() => void prepare()}>
@@ -170,7 +193,7 @@ export function GeneralPanel({ dossier, onOpen, onSearch }: {
         </form>
         {answer && answer.revision === overview?.revision && <article className="general-card" aria-live="polite">
           <div className="general-card-heading"><h2>{t("Réponse sourcée")}</h2></div>
-          {content(answer.claims, answer.limits)}
+          {translatableContent(answer.claims, answer.limits, "answer", t("Traduire la réponse"))}
         </article>}
       </div>
     </div>

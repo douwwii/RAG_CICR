@@ -200,6 +200,10 @@ class OCRWebTests(unittest.TestCase):
             hits = self.client.post('/api/dossiers/A/search', json={
                 'question': 'Quel véhicule voit-on ?', 'top_k': 5,
             }).json()['results']
+            passages = [hit for hit in hits if hit.get('content_kind') != 'image_description']
+            self.assertTrue(passages)
+            self.assertTrue(all(hit['document_id'] == doc and hit['kind'] == 'pdf'
+                                and 1 <= hit['page_start'] <= hit['page_end'] <= 2 for hit in passages))
             images = [hit for hit in hits if hit.get('content_kind') == 'image_description']
             descriptions_page_two = descriptions[1].split('\n\n')
             self.assertCountEqual([(hit['text'], hit['page_start'], hit['page_end']) for hit in images],

@@ -1,5 +1,14 @@
 """Lecture stricte des sources textuelles, sans conversion ni pages artificielles."""
 from dataclasses import dataclass
+import re
+
+
+def transcript_page_starts(text):
+    """Repères de pages physiques numérotés depuis 1 dans une transcription."""
+    headings = list(re.finditer(r'(?m)^##[ \t]+Page[ \t]+([1-9][0-9]*)[ \t]*\r?$', text))
+    if any(heading[1] != str(page) for page, heading in enumerate(headings, 1)):
+        return []
+    return [heading.start() for heading in headings]
 
 
 @dataclass(frozen=True)
