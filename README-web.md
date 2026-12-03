@@ -173,11 +173,24 @@ Le fichier `web_data/<document_id>.ocr.json`, adjacent au PDF, conserve réponse
 
 Les nouvelles transcriptions appartiennent au dossier technique `__ocr_workspace__`, invisible dans la liste des dossiers. Les transcriptions rattachées à un dossier par une version antérieure restent accessibles sous « Anciennes transcriptions de ce dossier ». Ne pas interrompre un OCR en cours sans décision explicite.
 
+## Carnet de l’enquêteur
+
+L’onglet **Carnet** conserve ce que l’enquêteur déduit d’un dossier. Rien n’y est ajouté par Qwen : les cartes portent l’étiquette « Écrit par l’enquêteur » ou, pour un texte copié d’une pièce, « Extrait de la pièce ». Le carnet est stocké dans `web_data/workspace.sqlite`, séparé de l’index. **Sauvegardez ce fichier avec le catalogue : il ne peut pas être régénéré.**
+
+- **Passages épinglés** : le bouton « Épingler » figure sur chaque résultat de recherche et sur chaque constat d’analyse portant sur une pièce du dossier. Le serveur refuse un extrait qu’il ne retrouve pas dans la source. Chaque passage reçoit un statut (« À vérifier », « Confirmé », « Contredit », « Écarté ») et une annotation.
+- **Notes** : titre, texte brut et passages épinglés liés.
+- **Protagonistes et relations** : personnes, lieux, organisations, avec leurs variantes de nom telles qu’écrites dans les pièces. Deux protagonistes ne sont jamais fusionnés automatiquement. Une relation relie deux protagonistes par un libellé libre, avec statut et passages à l’appui. Le graphe indique le type par la forme du nœud et le statut par le trait ; la liste sous le graphe en est la version textuelle.
+- **Export** : « Exporter le carnet » télécharge un fichier Markdown où notes et relations renvoient aux passages cités par un numéro.
+
+Le carnet d’un dossier archivé reste lisible et exportable, mais n’est plus modifiable.
+
+API, sous `/api/dossiers/{id}/workspace` : `GET` (état complet), `GET /export`, puis `POST`, `PATCH` et `DELETE` sur `/items`, `/notes`, `/entities` et `/relations`.
+
 ## Gestion des dossiers et des documents
 
 - **Dossiers** : créer, renommer, archiver et restaurer. Un dossier archivé reste lisible mais refuse imports et recherches.
-- **Déplacer** un document transfère ses passages, son journal d’import et ses associations vers un autre dossier actif. Un import en cours ou un doublon dans la destination est refusé.
-- **Supprimer** un document ou un dossier demande une confirmation explicite (`confirmed=true` côté API) et est refusé pendant un import (HTTP 409). La suppression retire catalogue, passages, tâches, fichiers reçus et artefacts actifs ; elle ne purge ni les sauvegardes ni les anciennes générations d’index.
+- **Déplacer** un document transfère ses passages, son journal d’import et ses associations vers un autre dossier actif. Un import en cours ou un doublon dans la destination est refusé. Les passages épinglés dans le [carnet](#carnet-de-lenquêteur) restent dans le dossier d’origine, signalés « Pièce déplacée vers un autre dossier ».
+- **Supprimer** un document ou un dossier demande une confirmation explicite (`confirmed=true` côté API) et est refusé pendant un import (HTTP 409). La suppression retire catalogue, passages, tâches, fichiers reçus et artefacts actifs ; elle ne purge ni les sauvegardes ni les anciennes générations d’index. Les passages épinglés d’un document supprimé restent lisibles dans le carnet ; supprimer un dossier supprime aussi son carnet.
 
 Les journaux `document-move.json` et `document-delete.json` terminent ou annulent une mutation interrompue au redémarrage. Si la restauration échoue, le démarrage est refusé tant que la cohérence n’est pas rétablie.
 
@@ -190,7 +203,7 @@ PYTHONPATH=src .venv/bin/python -m web.migrate_index
 ./scripts/start-web.sh
 ```
 
-La migration écrit une génération distincte dans `web_data/indexes/`, vérifie empreintes, références et décomptes, puis remplace `active_index.json` en dernier. Un PDF en repli technique interrompt la migration avant activation.
+La migration écrit une génération distincte dans `web_data/indexes/`, vérifie empreintes, références et décomptes, puis remplace `active_index.json` en dernier. Un PDF en repli technique interrompt la migration avant activation. Le carnet de l’enquêteur n’est pas touché.
 
 `previous_index.json` référence la génération précédente. La réactiver revient à copier ce fichier sur `active_index.json`, serveurs arrêtés. **Ne jamais le faire après un déplacement ou une suppression de document** : le manifeste ne restaure ni le catalogue ni les fichiers. Les documents importés depuis la migration apparaissent alors « Non indexé » jusqu’à leur réimport.
 
