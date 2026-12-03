@@ -128,6 +128,8 @@ export interface Chronology {
   progress: { done: number; total: number } | null;
   coverage: { units: number; errors: number; rejected: number } | null;
   included: number; excluded: string[]; mentions: ChronologyMention[];
+}
+
 export type WorkspaceStatus = "to_check" | "confirmed" | "contradicted" | "dismissed";
 export type WorkspaceOrigin = "search" | "analysis" | "chronology";
 export type EntityKind = "person" | "place" | "organization" | "other";
