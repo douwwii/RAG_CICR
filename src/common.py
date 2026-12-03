@@ -9,7 +9,6 @@ COLLECTION = VECTOR_STORE_CONFIG.collection_name
 TEXT_BUILDER_VERSION = 'field_label_value_v1'
 CATALOG_FILE = ROOT / 'catalogue.sqlite'
 CATALOG_SEED_FILE = ROOT / 'data' / 'catalog_seed.json'
-SCOPED_QUERIES_FILE = ROOT / 'data' / 'scoped_queries.json'
 
 
 def load_documents():

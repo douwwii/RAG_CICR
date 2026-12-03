@@ -1,12 +1,12 @@
 # Architecture actuelle
 
-Révisée le 26 novembre 2026 à partir du code et du manifeste web local. Référence : BGE-M3 avec préparation contexte + cohérent. Le manifeste de chaque installation reste l'autorité pour le profil chargé.
+Révisée le 3 décembre 2026 à partir du code versionné. Le profil de référence utilise BGE-M3 avec préparation contexte + cohérent. Le manifeste de chaque installation reste l'autorité pour le profil chargé.
 
 ## Composants et points d'entrée
 
 | Responsabilité | Fichiers à lire selon la tâche |
 |---|---|
-| API FastAPI et contrôles HTTP | [app.py](../src/web/app.py) |
+| API FastAPI et contrôles HTTP | [app.py](../src/web/app.py), [tests HTTP](../tests/test_web.py) |
 | Orchestration, recherche et imports | [service.py](../src/web/service.py) |
 | Gestion des dossiers, déplacements et suppressions | [management.py](../src/web/management.py) |
 | Profil actif et reconstruction d'une génération | [index_config.py](../src/web/index_config.py), [migrate_index.py](../src/web/migrate_index.py) |
@@ -17,8 +17,16 @@ Révisée le 26 novembre 2026 à partir du code et du manifeste web local. Réf�
 | Extraction et ingestion documentaire | [pdf_extraction.py](../src/pdf_extraction.py), [text_extraction.py](../src/text_extraction.py), [ingestion.py](../src/ingestion.py), [passage_index.py](../src/passage_index.py) |
 | Segmentation et documents longs | [segmentation.py](../src/segmentation.py), [coherent_segmentation.py](../src/coherent_segmentation.py), [long_segmentation.py](../src/long_segmentation.py) |
 | Reformulation, reranking et transport LLM | [query_rewriting.py](../src/query_rewriting.py), [reranking.py](../src/reranking.py), [ollama_client.py](../src/ollama_client.py) |
+| Synthèses et questions générales | [general.py](../src/web/general.py), [summaries.py](../src/summaries.py), [GeneralPanel.tsx](../frontend/src/components/GeneralPanel.tsx) |
+| Analyse documentaire et citations | [document_analysis.py](../src/web/document_analysis.py), [DocumentAnalysisPanel.tsx](../frontend/src/components/DocumentAnalysisPanel.tsx) |
+| Traduction et consultation des sources | [excerpt_translation.py](../src/excerpt_translation.py), [ExcerptTranslations.tsx](../frontend/src/components/ExcerptTranslations.tsx), [SourceViewer.tsx](../frontend/src/components/SourceViewer.tsx) |
 | Langue majoritaire du dossier et consignes Qwen | [prompt_languages.py](../src/prompt_languages.py), [consignes versionnées](../prompts/case_languages/v1/), [réglage persistant](../src/web/jobs.py) |
-| Interface React | [App.tsx](../frontend/src/App.tsx), [client API](../frontend/src/api/client.ts), [composants](../frontend/src/components), [i18n.tsx](../frontend/src/i18n.tsx) |
+| Interface React | [App.tsx](../frontend/src/App.tsx), [client API](../frontend/src/api/client.ts), [types](../frontend/src/types.ts), [i18n.tsx](../frontend/src/i18n.tsx), [traductions](../frontend/src/translations.json) |
+
+Le [lanceur](../scripts/start-web.sh) démarre Vite sur le port 5173 et Uvicorn sur
+le port 8000, sur la boucle locale. [Vite](../frontend/vite.config.ts) relaie
+`/api` vers FastAPI. Pour une évolution de l’API, vérifier la route FastAPI,
+le client TypeScript et les tests du parcours concerné.
 
 ## Parcours des données
 
@@ -51,9 +59,11 @@ Les nombres de candidats et les versions de prompts sont détaillés dans le [gu
 
 | Emplacement | Responsabilité et précaution |
 |---|---|
-| `data/` et PDF reçus | Contenu source ; les fichiers de démonstration versionnés sont fictifs. |
+| `data/` | Sources de démonstration versionnées et fictives. |
 | `catalogue.sqlite` | Identifiants, relations dossier/personne/document et provenance. |
+| `web_data/<id>.pdf`, `<id>.txt`, `<id>.original.pdf` | Fichiers reçus et éventuel PDF original associé à une transcription. Pour l’OCR, le sidecar est adjacent au PDF. |
 | `web_data/jobs.sqlite` | Tâches d'import et réglages des dossiers : archivage et langue majoritaire (`dossier_settings.document_language`, nullable, ajout conservateur au démarrage). |
+| `web_data/summaries.sqlite` | Nœuds dérivés du mode Général et checkpoints de synthèse par révision. |
 | `web_data/active_index.json` | Profil web chargé : encodeur, collections, préparation et emplacement des artefacts. |
 | `web_data/indexes/<génération>/` | Stockage Qdrant et artefacts propres à une génération BGE-M3. |
 | Artefacts de la génération | Texte extrait, pages, segmentation et passages exacts ; checkpoints dans le sous-répertoire `checkpoints/`. |
@@ -86,11 +96,11 @@ Les imports n’imposent pas de durée maximale locale : le transport Qwen de l�
 
 ## Frontières de configuration et validation
 
-Le [profil BGE-M3](../src/web/index_config.py) est distinct des valeurs par défaut de [config.py](../src/config.py). La classe `WebIndexConfig.load()` conserve un comportement de compatibilité en l'absence de manifeste ; ce chemin n'est pas le parcours d'installation courant. Voir l'[historique](history/README.md) seulement pour ces anciennes commandes.
+Le [profil BGE-M3](../src/web/index_config.py) est distinct des valeurs par défaut de [config.py](../src/config.py). La classe `WebIndexConfig.load()` conserve un comportement de compatibilité en l'absence de manifeste : profil MiniLM et préparation sans contexte, également utilisés par les scripts `src/index.py` et `src/search.py`. Ce chemin n'est pas le parcours d'installation courant.
 
 Une migration construit une génération distincte, vérifie les sources et profils, puis remplace atomiquement le manifeste. Les instructions et restrictions de retour arrière sont regroupées dans le [guide web](../README-web.md#reconstruction-de-lindex-bge-m3).
 
-Les [tests](../tests) vérifient les contrats, reprises et erreurs avec des modèles simulés et des stockages temporaires. Les [évaluations](Sources.md#évaluations-et-portée) ont des corpus et des limites propres ; leurs résultats ne valent pas validation générale de l'application.
+Les [tests](../tests) vérifient les contrats, reprises et erreurs avec des modèles simulés et des stockages temporaires. Les [évaluations](Sources.md#bancs-de-mesure) ont des corpus et des limites propres ; leurs résultats ne valent pas validation générale de l'application.
 
 
 ## OCR et publication
@@ -120,7 +130,7 @@ Les nouvelles transcriptions utilisent le dossier technique réservé `__ocr_wor
 
 ## Synthèses hiérarchiques et mode Général
 
-[summary engine](../src/summaries.py) contrôle les sorties structurées et les références,
+Le [moteur de synthèse](../src/summaries.py) contrôle les sorties structurées et les références,
 réduit les sections par lots bornés, puis produit les résumés documentaires, les thèmes transversaux et la synthèse du dossier. Les thèmes relient les pièces citées et alimentent les questions générales.
 [general.py](../src/web/general.py) orchestre une file séquentielle indépendante,
 les instantanés des documents publiés et les questions générales. Le mode Recherche
@@ -155,11 +165,18 @@ constats concernés. Un échec conserve les citations déjà localisées. Lorsqu
 fenêtres produisent un même constat ancré dans un passage commun, le flux peut
 remplacer le constat précédent par une version mieux étayée.
 
-`POST /api/document-analysis` reçoit une question, une langue de réponse, et soit
-`dossier_id` avec `document_id`, soit un champ multipart `file`. Le flux NDJSON
-annonce le nombre de sections, envoie les constats et le nombre de citations non
-localisées ou signale l’échec du traitement pour chaque section. Chaque constat
-porte un `finding_id` stable dans le flux. Si l’identifiant est répété, le
-client remplace le constat associé. Il signale ensuite la fin. Le navigateur traite les pièces sélectionnées
-séquentiellement et réutilise le lecteur de sources. Les dépôts directs et le
-flux n’écrivent ni artefact ni résultat durable dans Sillage.
+`POST /api/document-analysis` reçoit en multipart une `question`, une langue
+`language` (`fr` par défaut, ou `en`, `es`, `ar`) et une seule pièce, désignée
+par `dossier_id` avec `document_id` ou par un champ `file`. Le flux
+`application/x-ndjson` émet les événements suivants.
+
+| Événement | Contrat |
+|---|---|
+| `start` | Nombre total de sections (`total`), métadonnées du dépôt direct (`local_source`) et disponibilité du PDF original associé (`has_original_pdf`). |
+| `section` | Constats et compteur de citations non localisées (`rejected_citations`). `findings: null` signale une section en erreur. Un `finding_id` répété remplace le constat associé dans ce flux. |
+| `end` | Fin du flux. Une erreur de transport peut laisser des sections non parcourues. |
+
+Le navigateur envoie une requête par pièce, séquentiellement, et réutilise le
+lecteur de sources. Les dépôts directs et les résultats d’analyse restent
+temporaires. L’arrêt côté navigateur interrompt la lecture du flux. Un appel
+Qwen déjà engagé peut encore se terminer côté serveur.

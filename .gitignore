@@ -1,27 +1,27 @@
+# Environnements et caches
 .venv/
 .env
 .env.*
 !.env.example
 __pycache__/
+*.pyc
 .pytest_cache/
 .ruff_cache/
+.claude/
+
+# Données locales : catalogue, index, fichiers reçus
+catalogue.sqlite*
 qdrant_data/
-*.pyc
-catalogue.sqlite
-catalogue.sqlite-journal
-catalogue.sqlite-wal
-catalogue.sqlite-shm
-experiments/segmentation/results/
 web_data/
+
+# Frontend
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
-/tmp/
-/output/
-experiments/query_rewriting/results/
-experiments/embedding_benchmark/results/
-experiments/reranking/results/
-experiments/reranking/results-v1-calibration/
-experiments/reranking/results-v2-pilot/
 
+# Sorties locales ; seuls les rapports de output/pdf/ sont versionnés
+/tmp/
+/output/*
+!/output/pdf/
+experiments/*/results*/
 experiments/multilingual/raw.json

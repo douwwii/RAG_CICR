@@ -18,6 +18,4 @@ Avec les dépendances du projet, BGE-M3 en cache et le tunnel Qwen opérationnel
 
 ## Mesures archivées
 
-Le [protocole](../../wiki/history/reranking-protocole-2026-11-24.md) et les [résultats du 24 novembre](../../wiki/history/reranking-resultats-2026-11-24.md) utilisaient la reformulation V4 et le reranker V2. Ils ont motivé le réglage à 30 candidats, mais ne mesurent pas les prompts multilingues actuels.
-
-Les petits corpus adversariaux et les justifications Qwen ne démontrent pas une fiabilité générale. Les limites détaillées et la distinction calibration/validation restent dans le rapport archivé.
+Les mesures du 24 novembre 2026 (reformulation V4, reranker V2) ont motivé le réglage à 30 candidats ; leur résumé est dans les [sources](../../wiki/Sources.md#décisions-issues-des-mesures-passées). Elles ne mesurent pas les prompts multilingues actuels, et ce petit corpus adversarial ne démontre pas une fiabilité générale.

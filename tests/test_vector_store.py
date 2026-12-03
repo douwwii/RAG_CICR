@@ -333,7 +333,6 @@ class VectorStoreContractTests(unittest.TestCase):
             import vector_store
             import index
             import search
-            import evaluate
             print('independent')
         ''')
         result = subprocess.run([

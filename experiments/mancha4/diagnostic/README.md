@@ -6,9 +6,9 @@ Jeu de diagnostic créé le 1er décembre 2026 à partir du PDF de 80 pages four
 
 - [questions.json](questions.json) : les 10 questions, réponses de référence, points obligatoires, pièges et groupes de preuves, utilisables par un futur évaluateur.
 - Ce document : version lisible du même jeu et protocole manuel.
-- PDF source : [Mancha 4.pdf](</home/douwwii/Documents/Obsidian Vault/My life/Studies/INSA/SPOC/transfer_14117673_files_9796f602/mancha 2 y 3 ilovepdf_ocr/Mancha 4.pdf>).
+- PDF source : `Mancha 4.pdf`, fichier extérieur au dépôt, attendu dans le répertoire parent du projet.
 
-Les pages sont les **pages physiques du PDF à partir de 1**, pages blanches incluses. Les numéros manuscrits diffèrent. L’empreinte SHA-256 du PDF figure dans le JSON. Les ancres sont des transcriptions visuelles normalisées, parfois composées de plusieurs fragments ; ne pas imposer leur correspondance exacte avec un OCR bruité. Les 11 pages utilisées dans les réponses ont été contrôlées visuellement sur le PDF. Ce jeu est adapté du jeu existant `experiments/mancha4/questions.json`, avec vérification des preuves sur le fichier fourni ; les identifiants d’origine sont conservés dans `adapted_from`. Ce n’est donc pas un test aveugle indépendant.
+Les pages sont les **pages physiques du PDF à partir de 1**, pages blanches incluses. Les numéros manuscrits diffèrent. L’empreinte SHA-256 du PDF figure dans le JSON. Les ancres sont des transcriptions visuelles normalisées, parfois composées de plusieurs fragments ; ne pas imposer leur correspondance exacte avec un OCR bruité. Les 11 pages utilisées dans les réponses ont été contrôlées visuellement sur le PDF. Ce jeu est adapté du jeu existant [`../questions.json`](../questions.json), avec vérification des preuves sur le fichier fourni ; les identifiants d’origine sont conservés dans `adapted_from`. Ce n’est donc pas un test aveugle indépendant.
 
 ## Utilisation et notation
 

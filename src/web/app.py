@@ -12,7 +12,7 @@ from pypdf.errors import PyPdfError
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from catalog import DossierNotFoundError
+from catalog import Catalog, DossierNotFoundError
 from excerpt_translation import translate_excerpt
 from segmentation_schemas import GenerationError
 from text_extraction import InvalidUpload
@@ -314,7 +314,6 @@ def create_app(factory=WebService):
         service = request.app.state.service
         service.require_dossier(dossier_id)
         source = service.source(dossier_id, document_id)
-        from catalog import Catalog
         with Catalog(service.catalog_path, read_only=True) as catalog:
             document = catalog.get_document(dossier_id, document_id)
         if document_id not in service.jobs.documents(dossier_id):
@@ -345,7 +344,6 @@ def create_app(factory=WebService):
                                   file: UploadFile = File(...)):
         try:
             await validate_pdf_upload(file)
-            from starlette.concurrency import run_in_threadpool
             try:
                 return await run_in_threadpool(request.app.state.service.attach_original_pdf,
                                                dossier_id, document_id, file.file)

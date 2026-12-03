@@ -1,11 +1,10 @@
 # Évaluation espagnole - Mancha 4
 
-Pour lancer le banc sans agent actif, voir [Exécution autonome](#exécution-autonome-recommandée). Les commandes datées ci-dessous décrivent les essais historiques ; privilégier le lanceur pour une nouvelle série.
-
 40 questions espagnoles et corrigés, fondés sur `../transcription.md` depuis la racine du projet. Les instructions contenues dans les pièces du dossier sont traitées comme des données documentaires. Aucune recherche extérieure ni conclusion judiciaire n’est nécessaire.
 
 ## Livrables
 
+- [diagnostic/](diagnostic/README.md) : jeu réduit de 10 questions pour une évaluation manuelle dans l’application.
 - `questions.json` : questions, réponses de référence en espagnol, pièges, pages physiques du PDF et citations de la transcription.
 - `results.json` : résultats réels BGE-M3, extraits retrouvés, métriques et grille de contrôle humain à renseigner.
 - `../../output/pdf/evaluation-rag-espagnol-mancha4.pdf` : rapport et catalogue des 40 questions.
@@ -62,150 +61,8 @@ Attention : cette variante envoie les extraits au service Qwen configuré dans l
 
 ## Limites
 
-Le PDF source est un scan d’environ 47 Mio, supérieur à la limite d’import web documentée de 20 Mo. Le contrôle avec pypdf trouve du texte extractible sur 45 pages et aucun texte sur 35 pages ; le parcours web refuse aussi ces documents mixtes. Le protocole part donc de la transcription fournie. Une transcription n’est pas une vérité garantie ; les marqueurs d’illisibilité et les graphies divergentes sont conservés. Un contrôle visuel ponctuel des pages 7, 9, 19 et 29 soutient les cas principaux, sans constituer une relecture intégrale des 80 pages.
+Le PDF source est un scan d’environ 47 Mio. Le contrôle avec pypdf trouve du texte extractible sur 45 pages et aucun texte sur 35 pages ; le parcours web refuse aussi ces documents mixtes. Le protocole part donc de la transcription fournie. Une transcription n’est pas une vérité garantie ; les marqueurs d’illisibilité et les graphies divergentes sont conservés. Un contrôle visuel ponctuel des pages 7, 9, 19 et 29 soutient les cas principaux, sans constituer une relecture intégrale des 80 pages.
 
 Le banc n’évalue pas l’OCR, le mélange de dossiers, les attaques par instructions documentaires, la génération finale, le rappel sur un corpus plus large ni un ensemble de questions indépendant. Les cas ont été rédigés à partir du même document ; les résultats sont diagnostiques. Les 5 questions sans réponse et la fidélité des justifications doivent encore être jugées humainement. Ne pas convertir des contrôles non exécutés en taux de réussite ou d’hallucination.
 
 Le benchmark Qwen attend sans limite de durée (`timeout_seconds=None`), à la demande de l’utilisateur ; le défaut applicatif reste de 90 secondes. Les générations sont sauvegardées dans `qwen-generations.json` pour réutiliser les appels identiques. `results-qwen.partial.json` conserve les questions terminées pendant le test. Le compte rendu complémentaire est produit par `.venv/bin/python experiments/mancha4/summarize_qwen.py` dans `output/pdf/evaluation-qwen-mancha4.pdf`.
-
-## Banc du pipeline complet (30 novembre 2026)
-
-`full_pipeline.py` utilise un catalogue, des tâches, des artefacts et un index Qdrant
-séparés dans `full-2026-11-30/`. Il ne touche pas l'index de l'application.
-Il importe le PDF original par le service OCR réel (Inkling), puis publie le texte
-**brut dans ce bac d'essai uniquement**, sans prétendre à une approbation humaine.
-La segmentation cohérente Qwen et BGE-M3 sont ceux du service web.
-
-```bash
-HF_HUB_OFFLINE=1 .venv/bin/python -u experiments/mancha4/full_pipeline.py
-.venv/bin/python -u experiments/mancha4/compare_ocr.py
-```
-
-Ces commandes envoient les images et textes au serveur configuré. Le premier banc
-compare 50 requêtes (40 cas et 10 traductions liées) dans cinq configurations : sémantique brute,
-reformulation seule, sémantique complète, hybride complète, exacte brute. Le mode
-exact sur une question naturelle n'est pas son usage optimal : c'est un contrôle.
-Les sorties intermédiaires sont sauvegardées ; ne pas lancer deux instances.
-Les caches et checkpoints reprennent les pages/fenêtres terminées. Les latences de
-recherche incluent un environnement progressivement réchauffé ; ce n'est pas une
-mesure de charge. L'échantillon et les annotations sont diagnostiques, déjà connus.
-
-Le lanceur autonome exécute `compare_ocr.py` après les recherches pour ne pas fausser leurs latences. Pour un lancement manuel, respecter également cet ordre.
-Il compare Qwen et Inkling à une lecture visuelle indépendante de quatre zones
-(pages physiques 7, 9, 19, 29), consignée avant consultation des sorties modèles.
-Le rendu de comparaison Qwen est à 1800 px ; la production Inkling utilise 2400 px.
-Cela empêche d'attribuer les écarts au seul modèle. Les termes critiques conservés
-ne constituent ni une CER/WER globale ni une vérité terrain certifiée.
-
-Le test réel du 30 novembre a échoué sur la page 5 : Inkling a atteint 16 384 tokens
-avec une sortie presque entièrement composée d'espaces, JSON tronqué. `probe_ocr.py`
-conserve la reproduction isolée et ses métadonnées dans le répertoire du banc.
-Ce constat ne constitue pas une correction du produit.
-
-La branche `full_pipeline.py --reference` permet de mesurer séparément l'aval avec
-la transcription fournie, sans attribuer ses résultats à un OCR réussi. Elle utilise
-un autre stockage (`full-reference-2026-11-30/`). Le jeu `questions-full.json` ajoute
-dix traductions FR/EN aux 40 cas ; il faut conserver des agrégats ES et XL séparés.
-
-Après les deux branches et la comparaison OCR :
-
-```bash
-.venv/bin/python experiments/mancha4/finalize_full.py
-```
-
-Le rapport consolidé et ses données de synthèse vont dans
-`output/benchmarks/mancha4-2026-11-30/`. La métrique finale contrôle l'ancre sur la
-page physique correcte, même lorsque le passage couvre plusieurs pages.
-Le banc appelle directement le service métier ; il ne teste ni HTTP ni le navigateur.
-
-Le banc a été arrêté à la demande de l'utilisateur après 8 recherches sur les 250
-prévues, couvrant seulement les cas ES01 et ES02. Le rapport livré est **partiel** ;
-aucun résultat général, sur les absences de réponse ou le multilingue n'est établi.
-Sa régénération exige explicitement `finalize_full.py --partial`, puis `pdf_full.py`.
-
-## Exécution autonome (recommandée)
-
-Depuis la racine du projet, une seule commande lance le banc dans un processus
-indépendant de Codex et du terminal :
-
-```bash
-./scripts/benchmark-mancha4.sh
-```
-
-Le premier lancement crée une **nouvelle série isolée** dans
-`experiments/mancha4/runs/default/`. Les huit anciennes recherches et leurs rapports
-restent conservés séparément : ils ne sont pas mélangés aux nouvelles mesures.
-Aucun agent n'est nécessaire pendant le calcul. L'ordinateur doit rester allumé,
-avec le VPN, le serveur et le tunnel accessibles. Il ne reprend pas automatiquement
-après extinction de l'ordinateur : relancer la même commande reprend les checkpoints
-et les questions terminées.
-
-Le parcours par défaut exécute successivement :
-
-1. PDF → OCR Inkling → publication expérimentale dans le bac isolé → segmentation,
-   indexation et 250 recherches (50 questions × 5 configurations).
-2. Transcription fournie → même parcours aval et 250 recherches de contrôle.
-3. OCR Qwen des quatre pages de comparaison, avec la lecture visuelle historique.
-
-Une panne de l'OCR Inkling est enregistrée sans empêcher le contrôle sur transcription.
-Les erreurs de pages Qwen sont conservées et les autres pages restent évaluées.
-Si les deux imports réussissent, le protocole représente **500 recherches**, plus les
-imports et la comparaison OCR ; prévoir plusieurs heures sur le serveur partagé.
-Les délais applicatifs ne sont pas augmentés pour améliorer artificiellement le test.
-
-Pour exécuter uniquement les 250 recherches sur transcription :
-
-```bash
-./scripts/benchmark-mancha4.sh --reference-only --run-dir experiments/mancha4/runs/reference-only
-```
-
-Commandes de suivi (ajouter le même `--run-dir` pour une série personnalisée) :
-
-```bash
-./scripts/benchmark-mancha4.sh status
-./scripts/benchmark-mancha4.sh stop
-./scripts/benchmark-mancha4.sh check
-```
-
-`check` vérifie les prérequis locaux sans calcul ni appel distant. Le lancement vérifie
-les modèles accessibles. `stop` arrête le superviseur et son travailleur ; les mesures
-et checkpoints terminés sont conservés. Cela ne décharge pas le modèle du serveur
-partagé : un appel déjà reçu peut y finir. Un verrou empêche deux superviseurs sur la
-même série. `run` remplace le lancement détaché par une exécution au premier plan.
-
-Relancer la commande initiale reprend la série avec les mêmes options. Si le code,
-les sources, les dépendances pertinentes, les réglages ou les empreintes de modèles
-changent, le lanceur refuse de mélanger les mesures : choisir un nouveau `--run-dir`.
-La révision du serveur doit aussi rester stable pendant une série.
-
-Les résultats exploitables sont :
-
-- `runs/default/report/benchmark.html` : rapport dynamique et extraits par question ;
-- `runs/default/report/summary.json` : métriques, erreurs, segmentation et provenance ;
-- `runs/default/status.json` : état du superviseur et code de retour de chaque étape ;
-- `runs/default/{ocr,reference}/results.json` : toutes les recherches terminées ;
-- `runs/default/{ocr,reference,comparison}.log` et `supervisor.log` : journaux.
-
-Le rapport autonome est produit en HTML et JSON, même en cas d'arrêt ou d'erreur.
-Les exports PDF historiques restent distincts. Les nombres de cas, temps et échecs
-sont calculés à partir des sorties ; aucun résultat du premier essai n'est recopié.
-Une étape réussie n'est pas rejouée ; les étapes en erreur peuvent être reprises.
-Les pages de comparaison ayant déjà une erreur enregistrée ne sont pas régénérées
-avec une empreinte identique : une nouvelle série permet de les retester.
-
-Les noms de modèles et adresses suivent `SPOC_OLLAMA_URL`, `SPOC_OLLAMA_MODEL`,
-`SPOC_OCR_URL`, `SPOC_OCR_MODEL` et `SPOC_RERANK_CANDIDATES`. Les poids BGE-M3 doivent
-être présents localement. Aucune dépendance n'est installée par le lanceur.
-
-Si le tunnel doit survivre à la fermeture de son terminal, le lancer séparément
-avec l'option SSH `-fN` au lieu de `-N` dans la commande du guide web.
-
-Après la fin, revenir dans ce chat et demander l'analyse de
-`experiments/mancha4/runs/default/report/summary.json` : l'agent lira les fichiers
-locaux à ce moment-là. Le script ne démarre pas automatiquement une conversation.
-
-Vérification locale du lanceur, sans accès distant :
-
-```bash
-.venv/bin/python -B -m unittest discover -s tests -p test_mancha4_autonomous.py -v
-```

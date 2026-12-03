@@ -13,15 +13,14 @@ Sillage permet d’importer des PDF et des fichiers texte dans un dossier, d’y
 
 | Besoin | Lire |
 |---|---|
-| Consignes pour un agent | [AGENTS.md](AGENTS.md) |
+| Consignes pour un agent | [AGENTS.md](AGENTS.md), importé par [CLAUDE.md](CLAUDE.md) |
 | Installer, lancer, importer, reconstruire un index | [Guide web](README-web.md) |
 | Comprendre les composants, les flux et les contrats | [Architecture](wiki/Architecture.md) |
 | Trouver une expérience, une preuve ou une limite connue | [Sources](wiki/Sources.md) |
-| Consulter les anciennes versions et leurs résultats | [Historique](wiki/history/README.md) |
 
-Lire seulement le document correspondant à la tâche. Les anciens guides et résultats sont séparés de la documentation courante.
+Lire seulement le document correspondant à la tâche.
 
-Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modèles dans `prompts/` et les tests automatisés dans `tests/`. Les protocoles de mesure sont dans `experiments/`. Le répertoire `test/mancha4/` contient un jeu de questions pour évaluation manuelle. Les stockages locaux du catalogue et des index sont décrits dans l’[architecture](wiki/Architecture.md#autorités-et-persistance).
+Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modèles dans `prompts/` et les tests automatisés dans `tests/`. Les protocoles de mesure sont dans `experiments/`. Les stockages locaux du catalogue et des index sont décrits dans l’[architecture](wiki/Architecture.md#autorités-et-persistance).
 
 ## Version de référence
 
@@ -35,7 +34,7 @@ Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modè
 
 Le profil réellement chargé dépend de `web_data/active_index.json`. Vérifier `GET /api/health` après démarrage. **L'absence de manifeste n'active pas automatiquement BGE-M3** : construire l'index selon le [guide d'installation](README-web.md#installation) avant d'utiliser une installation neuve.
 
-Les scripts CLI de première génération ne suivent pas le profil web actif. Ils sont documentés dans l'[historique](wiki/history/README.md), et ne servent pas à reconstruire l'index courant.
+Les scripts `src/index.py` et `src/search.py` sont un accès en ligne de commande aux champs JSON avec le profil MiniLM par défaut de `src/config.py`. Ils ne suivent pas le profil web actif et ne reconstruisent pas son index.
 
 ## Démarrage habituel
 
