@@ -110,3 +110,22 @@ export interface SummaryClaim { text: string; source_ids: string[] }
 export interface SummaryNode { key: string; title: string; level: string; claims: SummaryClaim[]; limits: string; children: SummaryNode[]; themes?: SummaryNode[]; document_id?: string; document_ids?: string[] }
 export interface Overview { generated_at: string | null; revision: string; status: string; error: "qwen_unreachable" | null; tree: SummaryNode | null; included: number; excluded: string[];
   sources: Record<string, Omit<Selection, "page"> & {page: number | null}> }
+
+export interface ChronologyMention {
+  mention_id: string; document_id: string; name: string; quote: string;
+  start: number; end: number; page: number | null;
+  content_kind: "image_description" | null; has_original_pdf: boolean;
+  date_text: string; date_start: string | null; date_end: string | null;
+  precision: "day" | "month" | "year" | "unknown";
+  derivation: "explicit" | "inferred"; inference_note: string;
+  date_role: "event" | "document" | "other"; label: string;
+  persons: string[]; places: string[]; speaker: string;
+  modality: "stated" | "reported" | "uncertain" | "negated";
+}
+export interface Chronology {
+  revision: string; status: "ready" | "missing" | "preparing" | "error";
+  error: "qwen_unreachable" | null; generated_at: string | null;
+  progress: { done: number; total: number } | null;
+  coverage: { units: number; errors: number; rejected: number } | null;
+  included: number; excluded: string[]; mentions: ChronologyMention[];
+}

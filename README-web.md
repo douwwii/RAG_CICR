@@ -147,7 +147,15 @@ L’onglet Général affiche une synthèse du dossier, développable par thème,
 
 Les synthèses sont des données dérivées, stockées dans `web_data/summaries.sqlite`. Une citation valide ne garantit pas l’exactitude de l’interprétation, et une omission ne démontre pas l’absence d’information dans le dossier.
 
-API : `GET` et `POST /api/dossiers/{id}/overview`, `POST /api/dossiers/{id}/general/questions`.
+### Chronologie
+
+Le bouton **Chronologie** du mode Général affiche les mentions datées relevées dans les pièces publiées, par année et par mois, filtrables par document et par personne citée (noms tels qu’écrits). Elle est préparée après chaque import ; **Compléter la chronologie** relance seulement les sections en erreur.
+
+Une mention est le relevé de ce qu’un passage dit, **pas un fait établi**. Chaque entrée affiche la citation exacte, un résumé automatique, sa modalité (affirmé, rapporté, incertain, nié) et le signal « Date déduite » quand l’année ne figure pas dans l’expression de date. Une citation ou une date que le code ne retrouve pas dans la source est rejetée.
+
+Limites : les oublis du modèle sont invisibles, la couverture ne compte que les sections lues. Une mention à cheval sur deux sections peut être perdue, et un repère relatif (« la veille ») sans date voisine reste « sans date exploitable ». La préparation ajoute un appel Qwen par tranche de 4 500 caractères.
+
+API : `GET` et `POST /api/dossiers/{id}/overview`, `GET` et `POST /api/dossiers/{id}/chronology`, `POST /api/dossiers/{id}/general/questions`.
 
 ## OCR Inkling
 

@@ -66,6 +66,8 @@ class WebService(Management):
             catalog.register(dossiers=[Dossier(dossier_id=OCR_WORKSPACE, title='OCR — préparation')])
         from web.general import GeneralService
         self.general = GeneralService(self)
+        from web.chronology import ChronologyService
+        self.chronology = ChronologyService(self)
         self.recover_move()
         self.recover_delete()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='pdf-ingestion')
@@ -294,6 +296,10 @@ class WebService(Management):
                 self.general.overview(source.dossier_id, prepare=True)
             except Exception:
                 log.exception('Préparation de synthèse indisponible')
+            try:
+                self.chronology.overview(source.dossier_id, prepare=True)
+            except Exception:
+                log.exception('Préparation de chronologie indisponible')
         except Exception as exc:
             log.exception('Échec de l’import %s', job_id)
             message = str(exc) if isinstance(exc, ValueError) else 'Le traitement a échoué. Consultez le journal du serveur.'

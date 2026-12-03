@@ -15,6 +15,7 @@ Révisée le 3 décembre 2026 à partir du code versionné. Le profil de référ
 | Embeddings et compatibilité | [embeddings.py](../src/embeddings.py), [qdrant_store.py](../src/qdrant_store.py) |
 | OCR Inkling, reprise et prompt | [ocr.py](../src/ocr.py), [prompt V3](../prompts/ocr/v3.txt), [guide OCR](../README-web.md#ocr-inkling) |
 | Extraction et ingestion documentaire | [pdf_extraction.py](../src/pdf_extraction.py), [text_extraction.py](../src/text_extraction.py), [ingestion.py](../src/ingestion.py), [passage_index.py](../src/passage_index.py) |
+| Chronologie des mentions datées | [chronology.py](../src/web/chronology.py), [ChronologyPanel.tsx](../frontend/src/components/ChronologyPanel.tsx) |
 | Segmentation et documents longs | [segmentation.py](../src/segmentation.py), [coherent_segmentation.py](../src/coherent_segmentation.py), [long_segmentation.py](../src/long_segmentation.py) |
 | Reformulation, reranking et transport LLM | [query_rewriting.py](../src/query_rewriting.py), [reranking.py](../src/reranking.py), [ollama_client.py](../src/ollama_client.py) |
 | Synthèses et questions générales | [general.py](../src/web/general.py), [summaries.py](../src/summaries.py), [GeneralPanel.tsx](../frontend/src/components/GeneralPanel.tsx) |
@@ -147,6 +148,22 @@ Une suppression ou un déplacement annule les tâches concernées et purge leur 
 de cache ; les travailleurs annulés purgent leurs écritures résiduelles en quittant.
 Consulter le [guide Général](../README-web.md#mode-général) pour couverture, reprise,
 API et limites de latence et de sélection du contexte.
+
+La chronologie ([chronology.py](../src/web/chronology.py)) relève les **mentions datées**
+des pièces publiées. Une mention est le relevé de ce qu'un passage dit, avec sa citation
+exacte, jamais un fait établi. Les unités de lecture sont les sources de l'instantané du
+mode Général (au plus 4 500 caractères, sans chevauchement) ; Qwen propose des mentions
+par unité et le code les vérifie avant tout stockage : citation retrouvée dans la source
+(positions et texte conservés viennent de la source), date présente dans la citation,
+dates valides et ordonnées, précision et dérivation recalculées, personnes et lieux
+retrouvés dans la citation. Une mention non vérifiée est rejetée et seulement comptée.
+Les résultats sont stockés dans l'espace SQLite des synthèses, sous la portée du dossier :
+un déplacement, une suppression ou un changement de langue les purgent avec elles, et la
+file de fond est la même (un seul travail Qwen à la fois). Le cache par unité permet de
+reprendre sans rappeler le modèle ; la racine est publiée à la fin. L'identifiant d'une
+mention (`mention_id`) dérive du document, de la position et de l'expression de date, pas
+du dossier : il survit à un déplacement. La révision combine prompt, version et révision
+des synthèses. `GET` ne déclenche jamais d'appel au modèle ; `POST` prépare ou complète.
 
 ## Analyse documentaire
 

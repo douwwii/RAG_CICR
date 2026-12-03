@@ -12,6 +12,7 @@ import type {
   SourceDocument,
 } from "../types";
 import type { Language } from "../i18n";
+import type { Chronology } from "../types";
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -71,6 +72,7 @@ export const api = {
   },
   generalSource: (id: string, reference: string) => request<Overview["sources"][string]>(scope(id) + "/overview/sources/" + encodeURIComponent(reference)),
   overview: (id: string, prepare = false) => request<Overview>(scope(id) + "/overview", {method: prepare ? "POST" : "GET"}),
+  chronology: (id: string, prepare = false) => request<Chronology>(scope(id) + "/chronology", { method: prepare ? "POST" : "GET" }),
   generalQuestion: (id: string, question: string, language: DocumentLanguage) =>
     request<{claims: SummaryClaim[]; limits: string; revision: string}>(scope(id) + "/general/questions", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, language}),

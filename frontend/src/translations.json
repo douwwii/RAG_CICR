@@ -1698,5 +1698,160 @@
     "en": "Answer with sources",
     "es": "Respuesta con fuentes",
     "ar": "إجابة موثقة بالمصادر"
+  },
+  "Affichage du mode Général": {
+    "en": "Display of the General mode",
+    "es": "Vista del modo General",
+    "ar": "عرض الوضع العام"
+  },
+  "Synthèse": {
+    "en": "Overview",
+    "es": "Síntesis",
+    "ar": "الملخص"
+  },
+  "Chronologie": {
+    "en": "Timeline",
+    "es": "Cronología",
+    "ar": "التسلسل الزمني"
+  },
+  "Mentions datées relevées automatiquement dans les pièces. Chaque entrée cite un passage : ce n’est pas un fait établi. Une date absente de cette frise n’est pas absente du dossier.": {
+    "en": "Dated mentions automatically extracted from the documents. Each entry quotes a passage: it is not an established fact. A date missing from this timeline is not missing from the case.",
+    "es": "Menciones fechadas extraídas automáticamente de las piezas. Cada entrada cita un pasaje: no es un hecho establecido. Una fecha ausente de esta cronología no está ausente del expediente.",
+    "ar": "إشارات مؤرخة مستخرجة تلقائيا من المستندات. يقتبس كل إدخال مقطعا: وهو ليس واقعة ثابتة. التاريخ الغائب عن هذا التسلسل ليس غائبا عن الملف."
+  },
+  "Sections lues": {
+    "en": "Sections read",
+    "es": "Secciones leídas",
+    "ar": "الأقسام المقروءة"
+  },
+  "Citations rejetées": {
+    "en": "Rejected quotations",
+    "es": "Citas rechazadas",
+    "ar": "الاقتباسات المرفوضة"
+  },
+  "Progression": {
+    "en": "Progress",
+    "es": "Progreso",
+    "ar": "التقدم"
+  },
+  "Qwen ne répond pas. Vérifiez le tunnel SSH, puis relancez la chronologie.": {
+    "en": "Qwen is not responding. Check the SSH tunnel, then retry the timeline.",
+    "es": "Qwen no responde. Comprueba el túnel SSH y vuelve a generar la cronología.",
+    "ar": "لا يستجيب Qwen. تحقق من نفق SSH، ثم أعد إعداد التسلسل الزمني."
+  },
+  "La préparation de la chronologie a échoué. Vous pouvez la relancer.": {
+    "en": "Preparing the timeline failed. You can retry it.",
+    "es": "Falló la preparación de la cronología. Puedes reintentarla.",
+    "ar": "فشل إعداد التسلسل الزمني. يمكنك إعادة المحاولة."
+  },
+  "Chronologie en préparation…": {
+    "en": "Preparing the timeline…",
+    "es": "Preparando la cronología…",
+    "ar": "جارٍ إعداد التسلسل الزمني…"
+  },
+  "Compléter la chronologie": {
+    "en": "Complete the timeline",
+    "es": "Completar la cronología",
+    "ar": "إكمال التسلسل الزمني"
+  },
+  "Préparer la chronologie": {
+    "en": "Prepare the timeline",
+    "es": "Preparar la cronología",
+    "ar": "إعداد التسلسل الزمني"
+  },
+  "Aucun document publié dans ce dossier.": {
+    "en": "No published document in this case.",
+    "es": "Ningún documento publicado en este expediente.",
+    "ar": "لا توجد مستندات منشورة في هذا الملف."
+  },
+  "Document": {
+    "en": "Document",
+    "es": "Documento",
+    "ar": "المستند"
+  },
+  "Tous les documents": {
+    "en": "All documents",
+    "es": "Todos los documentos",
+    "ar": "كل المستندات"
+  },
+  "Personne citée": {
+    "en": "Person named",
+    "es": "Persona citada",
+    "ar": "الشخص المذكور"
+  },
+  "Toutes les personnes": {
+    "en": "All people",
+    "es": "Todas las personas",
+    "ar": "كل الأشخاص"
+  },
+  "Inclure les dates de rédaction des pièces": {
+    "en": "Include the writing dates of the documents",
+    "es": "Incluir las fechas de redacción de las piezas",
+    "ar": "تضمين تواريخ تحرير المستندات"
+  },
+  "Aucune mention à afficher.": {
+    "en": "No mention to display.",
+    "es": "Ninguna mención que mostrar.",
+    "ar": "لا توجد إشارات للعرض."
+  },
+  "Mentions sans date exploitable": {
+    "en": "Mentions without a usable date",
+    "es": "Menciones sin fecha utilizable",
+    "ar": "إشارات بلا تاريخ قابل للاستخدام"
+  },
+  "mentions": {
+    "en": "mentions",
+    "es": "menciones",
+    "ar": "إشارات"
+  },
+  "du": {
+    "en": "from",
+    "es": "del",
+    "ar": "من"
+  },
+  "au": {
+    "en": "to",
+    "es": "al",
+    "ar": "إلى"
+  },
+  "Affirmé dans la pièce": {
+    "en": "Stated in the document",
+    "es": "Afirmado en la pieza",
+    "ar": "مؤكد في المستند"
+  },
+  "Rapporté": {
+    "en": "Reported",
+    "es": "Referido",
+    "ar": "منقول"
+  },
+  "Incertain": {
+    "en": "Uncertain",
+    "es": "Incierto",
+    "ar": "غير مؤكد"
+  },
+  "Nié": {
+    "en": "Denied",
+    "es": "Negado",
+    "ar": "منفي"
+  },
+  "Date déduite": {
+    "en": "Inferred date",
+    "es": "Fecha deducida",
+    "ar": "تاريخ مستنتج"
+  },
+  "Résumé automatique": {
+    "en": "Automatic summary",
+    "es": "Resumen automático",
+    "ar": "ملخص آلي"
+  },
+  "Selon :": {
+    "en": "According to:",
+    "es": "Según:",
+    "ar": "وفقا لـ:"
+  },
+  "L’onglet Chronologie relève les mentions datées des pièces. Chaque entrée cite un passage et n’est pas un fait établi ; filtrez par pièce ou par personne citée et ouvrez la source pour vérifier.": {
+    "en": "The Timeline tab lists the dated mentions in the documents. Each entry quotes a passage and is not an established fact; filter by document or by person named and open the source to check.",
+    "es": "La pestaña Cronología recoge las menciones fechadas de las piezas. Cada entrada cita un pasaje y no es un hecho establecido; filtra por pieza o por persona citada y abre la fuente para comprobarlo.",
+    "ar": "يسرد تبويب التسلسل الزمني الإشارات المؤرخة في المستندات. يقتبس كل إدخال مقطعا وليس واقعة ثابتة؛ صفِّ حسب المستند أو الشخص المذكور وافتح المصدر للتحقق."
   }
 }

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
 import type { DocumentLanguage, Overview, Selection, SummaryClaim, SummaryNode } from "../types";
+import { ChronologyPanel } from "./ChronologyPanel";
 import { ExcerptTranslations, TranslatableExcerpt } from "./ExcerptTranslations";
 import { Button } from "./ui/button";
 
@@ -19,6 +20,7 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"prepare" | "question" | null>(null);
   const live = useRef(true);
+  const [view, setView] = useState<"summary" | "chronology">("summary");
 
   useEffect(() => {
     live.current = true;
@@ -132,8 +134,14 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
   const preparing = overview?.status === "preparing" || busy === "prepare";
 
   return <section className="general-panel" aria-label={t("Général")}>
+    <nav className="chronology-views" aria-label={t("Affichage du mode Général")}>
+      <Button type="button" aria-pressed={view === "summary"} variant={view === "summary" ? "default" : "outline"}
+        onClick={() => setView("summary")}>{t("Synthèse")}</Button>
+      <Button type="button" aria-pressed={view === "chronology"} variant={view === "chronology" ? "default" : "outline"}
+        onClick={() => setView("chronology")}>{t("Chronologie")}</Button>
+    </nav>
     {error && <p className="general-error" role="alert">{error}</p>}
-    <div className="general-layout">
+    {view === "chronology" ? <ChronologyPanel dossier={dossier} documentLanguage={documentLanguage} onOpen={onOpen} /> : <div className="general-layout">
       <div className="general-overview">
         <article className="general-card general-intro">
           <div className="general-card-heading">
@@ -194,6 +202,6 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
           {content(answer.claims, answer.limits)}
         </article>}
       </div>
-    </div>
+    </div>}
   </section>;
 }

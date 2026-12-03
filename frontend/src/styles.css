@@ -1886,3 +1886,34 @@ body:has(.source-panel:modal) { overflow:hidden; }
     padding: 24px 16px 28px;
   }
 }
+
+/* Chronologie du dossier */
+.chronology-panel { display: grid; gap: 14px; min-width: 0; }
+.chronology-views { display: flex; flex-wrap: wrap; gap: 8px; margin-block-end: 14px; }
+.chronology-banner { padding: 10px 14px; border: 1px solid #d5e5ea; border-inline-start: 4px solid #347386; border-radius: 7px; background: #f5fafc; color: #285466; font-size: 13px; line-height: 1.5; }
+.chronology-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; padding: 12px 14px; border: 1px solid #dfe7ed; border-radius: 12px; background: #fff; }
+.chronology-filters label { display: grid; gap: 4px; font-size: 12px; color: #536779; }
+.chronology-filters select { min-width: 190px; max-width: 100%; padding: 7px 9px; border: 1px solid #cbd5de; border-radius: 7px; font: inherit; background: #fff; }
+.chronology-filters .chronology-check { display: flex; align-items: center; gap: 7px; }
+.chronology-timeline { display: grid; gap: 10px; }
+.chronology-year { border: 1px solid #dfe7ed; border-radius: 12px; background: #fff; padding-inline: 16px; min-width: 0; }
+.chronology-year > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 12px; color: var(--primary); font-weight: 650; font-size: 16px; cursor: pointer; }
+.chronology-year > summary:focus-visible { outline: 2px solid #347386; outline-offset: 3px; }
+.chronology-count { font-size: 12px; font-weight: 500; color: #536779; }
+.chronology-month { margin-block: 12px 6px; font-size: 13px; font-weight: 650; color: #536779; text-transform: capitalize; }
+.chronology-list { display: grid; gap: 12px; padding: 0; margin: 0 0 14px; padding-inline-start: 14px; border-inline-start: 3px solid #d5e5ea; list-style: none; }
+.chronology-entry { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid #e4e9ee; border-radius: 9px; min-width: 0; }
+.chronology-uncertain, .chronology-negated { border-style: dashed; border-color: #a8b7c4; background: #fafbfc; }
+.chronology-when { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.chronology-written { font-size: 12px; color: #536779; }
+.chronology-badge { padding: 2px 8px; border-radius: 999px; background: #eef4f7; color: #285466; font-size: 11px; }
+.chronology-inferred { background: #fff3df; color: #7a4b0a; }
+.chronology-inference { font-size: 12px; color: #7a4b0a; }
+.chronology-label { font-size: 12px; color: #536779; line-height: 1.4; }
+.chronology-label span { font-weight: 650; margin-inline-end: 4px; }
+.chronology-quote { margin: 0; padding-inline-start: 10px; border-inline-start: 2px solid #347386; quotes: "\201C" "\201D"; line-height: 1.55; overflow-wrap: anywhere; }
+.chronology-quote::before { content: open-quote; }
+.chronology-quote::after { content: close-quote; }
+.chronology-quote > * { display: inline; }
+.chronology-speaker, .chronology-names { font-size: 12px; color: #536779; }
+.chronology-entry .general-citation { justify-self: start; }

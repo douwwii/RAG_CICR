@@ -43,3 +43,4 @@ Les protocoles, scripts et rapports complets de ces mesures ont été retirés d
 - Les révisions de modèles sont épinglées ; les dépendances Python sont déclarées par plages. Un changement d'environnement peut nécessiter une nouvelle génération d'index.
 - La qualité sur de grands corpus, les translittérations, les PDF complexes et les documents longs réels n'est démontrée ni par les tests à modèles simulés ni par ces petits corpus.
 - Aucune mesure ne couvre le mode Général, l'analyse documentaire ni la traduction.
+- La chronologie des mentions datées n'est pas mesurée : le taux d'oubli du modèle est inconnu, et la couverture compte les sections lues, pas les dates manquées.

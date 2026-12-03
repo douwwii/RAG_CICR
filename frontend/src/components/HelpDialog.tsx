@@ -28,6 +28,7 @@ export function HelpDialog() {
       title: t("Général"),
       paragraphs: [
         t("Prenez connaissance du dossier à partir des résumés par thème et par pièce. Consultez la couverture de la synthèse, posez une question sur le dossier et ouvrez les sources pour approfondir."),
+        t("L’onglet Chronologie relève les mentions datées des pièces. Chaque entrée cite un passage et n’est pas un fait établi ; filtrez par pièce ou par personne citée et ouvrez la source pour vérifier."),
       ],
     },
     {
