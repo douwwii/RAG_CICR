@@ -1853,5 +1853,330 @@
     "en": "The Timeline tab lists the dated mentions in the documents. Each entry quotes a passage and is not an established fact; filter by document or by person named and open the source to check.",
     "es": "La pestaña Cronología recoge las menciones fechadas de las piezas. Cada entrada cita un pasaje y no es un hecho establecido; filtra por pieza o por persona citada y abre la fuente para comprobarlo.",
     "ar": "يسرد تبويب التسلسل الزمني الإشارات المؤرخة في المستندات. يقتبس كل إدخال مقطعا وليس واقعة ثابتة؛ صفِّ حسب المستند أو الشخص المذكور وافتح المصدر للتحقق."
+  },
+  "Carnet": {
+    "en": "Notebook",
+    "es": "Cuaderno",
+    "ar": "الدفتر"
+  },
+  "Aucun passage épinglé à lier.": {
+    "en": "No pinned passage to link.",
+    "es": "Ningún pasaje fijado para vincular.",
+    "ar": "لا توجد مقاطع مثبتة للربط."
+  },
+  "Passages à l’appui": {
+    "en": "Supporting passages",
+    "es": "Pasajes de apoyo",
+    "ar": "المقاطع الداعمة"
+  },
+  "Extrait de la pièce": {
+    "en": "Extract from the document",
+    "es": "Extracto del documento",
+    "ar": "مقتطف من الوثيقة"
+  },
+  "Pièce déplacée vers un autre dossier": {
+    "en": "Document moved to another case file",
+    "es": "Documento movido a otro expediente",
+    "ar": "نُقلت الوثيقة إلى ملف آخر"
+  },
+  "Pièce supprimée du dossier": {
+    "en": "Document deleted from the case file",
+    "es": "Documento eliminado del expediente",
+    "ar": "حُذفت الوثيقة من الملف"
+  },
+  "Origine": {
+    "en": "Origin",
+    "es": "Origen",
+    "ar": "المصدر"
+  },
+  "Question": {
+    "en": "Question",
+    "es": "Pregunta",
+    "ar": "السؤال"
+  },
+  "Statut": {
+    "en": "Status",
+    "es": "Estado",
+    "ar": "الحالة"
+  },
+  "Annotation": {
+    "en": "Annotation",
+    "es": "Anotación",
+    "ar": "ملاحظة"
+  },
+  "Écrit par l’enquêteur": {
+    "en": "Written by the investigator",
+    "es": "Escrito por el investigador",
+    "ar": "كتبه المحقق"
+  },
+  "Ce que vous conservez ici est écrit ou validé par vous. Les passages gardent une copie exacte de leur texte.": {
+    "en": "What you keep here is written or validated by you. Passages keep an exact copy of their text.",
+    "es": "Lo que conserva aquí lo escribe o valida usted. Los pasajes conservan una copia exacta de su texto.",
+    "ar": "ما تحتفظ به هنا من كتابتك أو من تأكيدك. تحتفظ المقاطع بنسخة طبق الأصل من نصها."
+  },
+  "Exporter le carnet": {
+    "en": "Export the notebook",
+    "es": "Exportar el cuaderno",
+    "ar": "تصدير الدفتر"
+  },
+  "Dossier archivé : le carnet est en lecture seule.": {
+    "en": "Archived case file: the notebook is read-only.",
+    "es": "Expediente archivado: el cuaderno es de solo lectura.",
+    "ar": "ملف مؤرشف: الدفتر للقراءة فقط."
+  },
+  "Passages épinglés": {
+    "en": "Pinned passages",
+    "es": "Pasajes fijados",
+    "ar": "المقاطع المثبتة"
+  },
+  "Tous les statuts": {
+    "en": "All statuses",
+    "es": "Todos los estados",
+    "ar": "جميع الحالات"
+  },
+  "Pièce": {
+    "en": "Document",
+    "es": "Documento",
+    "ar": "الوثيقة"
+  },
+  "Toutes les pièces": {
+    "en": "All documents",
+    "es": "Todos los documentos",
+    "ar": "جميع الوثائق"
+  },
+  "Aucun passage épinglé. Épinglez un résultat de recherche ou un constat d’analyse pour le conserver ici.": {
+    "en": "No pinned passage. Pin a search result or an analysis finding to keep it here.",
+    "es": "Ningún pasaje fijado. Fije un resultado de búsqueda o un hallazgo del análisis para conservarlo aquí.",
+    "ar": "لا توجد مقاطع مثبتة. ثبّت نتيجة بحث أو ملاحظة من التحليل للاحتفاظ بها هنا."
+  },
+  "Aucun passage ne correspond à ces filtres.": {
+    "en": "No passage matches these filters.",
+    "es": "Ningún pasaje coincide con estos filtros.",
+    "ar": "لا يوجد مقطع يطابق هذه المرشحات."
+  },
+  "Notes": {
+    "en": "Notes",
+    "es": "Notas",
+    "ar": "الملاحظات"
+  },
+  "Modifier": {
+    "en": "Edit",
+    "es": "Editar",
+    "ar": "تعديل"
+  },
+  "Supprimer cette note ?": {
+    "en": "Delete this note?",
+    "es": "¿Eliminar esta nota?",
+    "ar": "هل تريد حذف هذه الملاحظة؟"
+  },
+  "Titre": {
+    "en": "Title",
+    "es": "Título",
+    "ar": "العنوان"
+  },
+  "Texte de la note": {
+    "en": "Note text",
+    "es": "Texto de la nota",
+    "ar": "نص الملاحظة"
+  },
+  "Enregistrer la note": {
+    "en": "Save note",
+    "es": "Guardar la nota",
+    "ar": "حفظ الملاحظة"
+  },
+  "Nouvelle note": {
+    "en": "New note",
+    "es": "Nueva nota",
+    "ar": "ملاحظة جديدة"
+  },
+  "Protagonistes et relations": {
+    "en": "People and relations",
+    "es": "Protagonistas y relaciones",
+    "ar": "الأطراف والعلاقات"
+  },
+  "Variantes": {
+    "en": "Variants",
+    "es": "Variantes",
+    "ar": "الصيغ"
+  },
+  "Type": {
+    "en": "Type",
+    "es": "Tipo",
+    "ar": "النوع"
+  },
+  "Nom": {
+    "en": "Name",
+    "es": "Nombre",
+    "ar": "الاسم"
+  },
+  "Description": {
+    "en": "Description",
+    "es": "Descripción",
+    "ar": "الوصف"
+  },
+  "Variantes du nom, une par ligne": {
+    "en": "Name variants, one per line",
+    "es": "Variantes del nombre, una por línea",
+    "ar": "صيغ الاسم، واحدة في كل سطر"
+  },
+  "Enregistrer le protagoniste": {
+    "en": "Save person or entity",
+    "es": "Guardar el protagonista",
+    "ar": "حفظ الطرف"
+  },
+  "Supprimer ce protagoniste et ses relations ?": {
+    "en": "Delete this entity and its relations?",
+    "es": "¿Eliminar este protagonista y sus relaciones?",
+    "ar": "هل تريد حذف هذا الطرف وعلاقاته؟"
+  },
+  "Nouveau protagoniste": {
+    "en": "New person or entity",
+    "es": "Nuevo protagonista",
+    "ar": "طرف جديد"
+  },
+  "Relations": {
+    "en": "Relations",
+    "es": "Relaciones",
+    "ar": "العلاقات"
+  },
+  "passage(s)": {
+    "en": "passage(s)",
+    "es": "pasaje(s)",
+    "ar": "مقطع/مقاطع"
+  },
+  "Cible": {
+    "en": "Target",
+    "es": "Destino",
+    "ar": "الهدف"
+  },
+  "Libellé de la relation": {
+    "en": "Relation label",
+    "es": "Etiqueta de la relación",
+    "ar": "وصف العلاقة"
+  },
+  "frère de, a hébergé…": {
+    "en": "brother of, hosted…",
+    "es": "hermano de, alojó a…",
+    "ar": "شقيق، استضاف…"
+  },
+  "Enregistrer la relation": {
+    "en": "Save relation",
+    "es": "Guardar la relación",
+    "ar": "حفظ العلاقة"
+  },
+  "Supprimer cette relation ?": {
+    "en": "Delete this relation?",
+    "es": "¿Eliminar esta relación?",
+    "ar": "هل تريد حذف هذه العلاقة؟"
+  },
+  "Nouvelle relation": {
+    "en": "New relation",
+    "es": "Nueva relación",
+    "ar": "علاقة جديدة"
+  },
+  "Ajoutez au moins deux protagonistes pour afficher le graphe des relations.": {
+    "en": "Add at least two people or entities to display the relation graph.",
+    "es": "Añada al menos dos protagonistas para mostrar el gráfico de relaciones.",
+    "ar": "أضف طرفين على الأقل لعرض مخطط العلاقات."
+  },
+  "Graphe des relations": {
+    "en": "Relation graph",
+    "es": "Gráfico de relaciones",
+    "ar": "مخطط العلاقات"
+  },
+  "Légende : forme des nœuds": {
+    "en": "Legend: node shapes",
+    "es": "Leyenda: forma de los nodos",
+    "ar": "المفتاح: أشكال العقد"
+  },
+  "Légende : trait des relations": {
+    "en": "Legend: relation lines",
+    "es": "Leyenda: trazo de las relaciones",
+    "ar": "المفتاح: خطوط العلاقات"
+  },
+  "Épinglé": {
+    "en": "Pinned",
+    "es": "Fijado",
+    "ar": "مثبت"
+  },
+  "Épingler": {
+    "en": "Pin",
+    "es": "Fijar",
+    "ar": "تثبيت"
+  },
+  "Épinglez un résultat de recherche ou un constat d’analyse pour en garder une copie exacte, avec sa pièce et sa page. Donnez-lui un statut (à vérifier, confirmé, contredit, écarté) et ajoutez votre annotation.": {
+    "en": "Pin a search result or an analysis finding to keep an exact copy with its document and page. Give it a status (to check, confirmed, contradicted, dismissed) and add your annotation.",
+    "es": "Fije un resultado de búsqueda o un hallazgo del análisis para conservar una copia exacta, con su documento y su página. Asígnele un estado (por verificar, confirmado, contradicho, descartado) y añada su anotación.",
+    "ar": "ثبّت نتيجة بحث أو ملاحظة من التحليل للاحتفاظ بنسخة طبق الأصل مع وثيقتها وصفحتها. أعطها حالة (للتحقق، مؤكد، متناقض، مستبعد) وأضف ملاحظتك."
+  },
+  "Rédigez des notes, décrivez les protagonistes et leurs variantes de nom, puis reliez-les dans le graphe des relations. Ce que vous écrivez reste distinct des textes générés et n’est jamais modifié par une réindexation. Exportez le carnet en Markdown.": {
+    "en": "Write notes, describe people and their name variants, then link them in the relation graph. What you write stays distinct from generated texts and is never changed by a reindexing. Export the notebook as Markdown.",
+    "es": "Redacte notas, describa a los protagonistas y sus variantes de nombre, y vincúlelos en el gráfico de relaciones. Lo que escribe se distingue de los textos generados y una reindexación nunca lo modifica. Exporte el cuaderno en Markdown.",
+    "ar": "اكتب ملاحظات، وصف الأطراف وصيغ أسمائهم، ثم اربطهم في مخطط العلاقات. ما تكتبه يبقى متميزا عن النصوص المولدة ولا تغيّره أي إعادة فهرسة. صدّر الدفتر بصيغة Markdown."
+  },
+  "Les notes, passages épinglés, protagonistes et événements de ce dossier seront aussi supprimés.": {
+    "en": "The notes, pinned passages, people and events of this case file will also be deleted.",
+    "es": "Las notas, pasajes fijados, protagonistas y eventos de este expediente también se eliminarán.",
+    "ar": "ستُحذف أيضا ملاحظات هذا الملف ومقاطعه المثبتة وأطرافه وأحداثه."
+  },
+  "À vérifier": {
+    "en": "To check",
+    "es": "Por verificar",
+    "ar": "للتحقق"
+  },
+  "Confirmé": {
+    "en": "Confirmed",
+    "es": "Confirmado",
+    "ar": "مؤكد"
+  },
+  "Contredit": {
+    "en": "Contradicted",
+    "es": "Contradicho",
+    "ar": "متناقض"
+  },
+  "Écarté": {
+    "en": "Dismissed",
+    "es": "Descartado",
+    "ar": "مستبعد"
+  },
+  "Personne": {
+    "en": "Person",
+    "es": "Persona",
+    "ar": "شخص"
+  },
+  "Lieu": {
+    "en": "Place",
+    "es": "Lugar",
+    "ar": "مكان"
+  },
+  "Organisation": {
+    "en": "Organization",
+    "es": "Organización",
+    "ar": "منظمة"
+  },
+  "Autre": {
+    "en": "Other",
+    "es": "Otro",
+    "ar": "آخر"
+  },
+  "Personnes": {
+    "en": "People",
+    "es": "Personas",
+    "ar": "أشخاص"
+  },
+  "Lieux": {
+    "en": "Places",
+    "es": "Lugares",
+    "ar": "أماكن"
+  },
+  "Organisations": {
+    "en": "Organizations",
+    "es": "Organizaciones",
+    "ar": "منظمات"
+  },
+  "Autres": {
+    "en": "Others",
+    "es": "Otros",
+    "ar": "آخرون"
   }
 }

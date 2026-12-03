@@ -22,6 +22,9 @@ import { HelpDialog } from "./components/HelpDialog";
 import { SourceViewer } from "./components/SourceViewer";
 import { ExcerptText, ExcerptTranslations, TranslatableExcerpt } from "./components/ExcerptTranslations";
 import { SearchAssessment } from "./components/SearchAssessment";
+import { PinButton } from "./components/PinButton";
+import { WorkspacePanel } from "./components/WorkspacePanel";
+import { useWorkspace } from "./hooks/useWorkspace";
 import { ManageDialog } from "./components/ManageDialog";
 import type { ManagementAction } from "./components/ManageDialog";
 import type { Dossier, Hit, SearchResponse, Selection } from "./types";
@@ -29,7 +32,7 @@ export default function App() {
   const { t } = useLanguage();
   const ocrWorkspace = "__ocr_workspace__";
   const ocrDocuments = useDocuments(ocrWorkspace);
-  const [tab, setTab] = useState<"search" | "ocr" | "general">("search");
+  const [tab, setTab] = useState<"search" | "ocr" | "general" | "workspace">("search");
   const [searchMode, setSearchMode] = useState<"specific" | "document">("specific");
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
@@ -58,6 +61,7 @@ export default function App() {
     loading: documentsLoading,
     reload,
   } = useDocuments(dossier);
+  const workspace = useWorkspace(dossier);
   const active = dossiers.find((d) => d.dossier_id === dossier);
   const pending = documents.filter((d) =>
     ["queued", "running"].includes(d.status),
@@ -182,6 +186,33 @@ export default function App() {
       content_kind: hit.content_kind,
     });
   }
+  async function pinHit(hit: Hit) {
+    setError("");
+    try {
+      await workspace.pin({
+        document_id: hit.document_id,
+        document_name: hit.name,
+        text: hit.text,
+        origin: "search",
+        page: hit.page_start,
+        content_kind: hit.content_kind,
+        has_original_pdf: hit.has_original_pdf,
+        question: submitted,
+      });
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  async function unpinHit(hit: Hit) {
+    const item = workspace.find(hit.document_id, hit.text);
+    if (!item) return;
+    setError("");
+    try {
+      await workspace.removeItem(item.item_id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
   return (
     <div className={tab === "general" && !selection ? "desk desk-general-wide" : "desk"}>
       <aside className="work-sidebar" aria-label={t("Dossiers et documents")}>
@@ -282,6 +313,13 @@ export default function App() {
             {t("Rechercher")}
           </Button>
           <Button
+            aria-pressed={tab === "workspace"}
+            variant={tab === "workspace" ? "default" : "outline"}
+            onClick={() => setTab("workspace")}
+          >
+            {t("Carnet")}
+          </Button>
+          <Button
             aria-pressed={tab === "ocr"}
             variant={tab === "ocr" ? "default" : "outline"}
             onClick={() => setTab("ocr")}
@@ -325,6 +363,12 @@ export default function App() {
         {tab === "general" && !active && !catalogLoading && (
           <p className="desk-empty">{t("Choisissez un dossier ou créez-en un pour commencer.")}</p>
         )}
+        {tab === "workspace" && !active && !catalogLoading && (
+          <p className="desk-empty">{t("Choisissez un dossier ou créez-en un pour commencer.")}</p>
+        )}
+        {tab === "workspace" && active && <WorkspacePanel key={dossier} dossier={dossier}
+          documentLanguage={active.document_language} workspace={workspace}
+          readOnly={!!active.archived} onOpen={setSelection} />}
         {tab === "general" && active && <GeneralPanel key={dossier} dossier={dossier} documentLanguage={active.document_language} onOpen={setSelection}
           onSearch={(q) => { setQuestion(q); setSearchMode("specific"); setTab("search"); }} />}
         {tab === "search" && <nav className="ocr-actions" aria-label={t("Modes de recherche")}>
@@ -336,7 +380,7 @@ export default function App() {
             onClick={() => setSearchMode("document")}>{t("Analyse documentaire")}</Button>
         </nav>}
         <div hidden={tab !== "search" || searchMode !== "document"}>
-          <DocumentAnalysisPanel picker={(disabled) => tab === "search" && searchMode === "document" && active ? documentPicker(disabled, true) : null} onOpen={setSelection}
+          <DocumentAnalysisPanel workspace={workspace} picker={(disabled) => tab === "search" && searchMode === "document" && active ? documentPicker(disabled, true) : null} onOpen={setSelection}
             pieces={active && !active.archived ? documents
               .filter((doc) => doc.dossier_id === dossier && doc.status === "done" && analysisDocuments.includes(doc.document_id))
               .map((doc) => ({ name: doc.name, input: { dossier, document: doc.document_id } })) : []} />
@@ -504,6 +548,12 @@ export default function App() {
                         {t("Voir dans le document")}
                         <ArrowRight size={15} aria-hidden="true" />
                       </Button>
+                      <PinButton
+                        pinned={workspace.find(hit.document_id, hit.text)}
+                        disabled={!!active?.archived}
+                        onPin={() => void pinHit(hit)}
+                        onUnpin={() => void unpinHit(hit)}
+                      />
                       <details>
                         <summary>{t("Détails de la recherche")}</summary>
                         <p>

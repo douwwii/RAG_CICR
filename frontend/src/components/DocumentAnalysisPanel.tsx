@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
 import type { AnalysisFinding, AnalysisInput, Selection } from "../types";
+import type { WorkspaceApi } from "../hooks/useWorkspace";
+import { PinButton } from "./PinButton";
 import { Button } from "./ui/button";
 
 type Piece = { name: string; input: AnalysisInput };
@@ -16,7 +18,8 @@ type Result = Piece & {
   error?: string;
 };
 
-export function DocumentAnalysisPanel({ pieces, picker, onOpen }: {
+export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
+  workspace?: WorkspaceApi;
   pieces: Piece[];
   picker: (disabled: boolean) => ReactNode;
   onOpen: (selection: Selection) => void;
@@ -29,7 +32,34 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen }: {
   const [running, setRunning] = useState(false);
   const [stopped, setStopped] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const [pinError, setPinError] = useState("");
   useEffect(() => () => controller.current?.abort(), []);
+
+  /** Épingle (ou retire) un constat d’une pièce du dossier ; les dépôts directs ne sont pas épinglables. */
+  async function togglePin(result: Result, item: AnalysisFinding, pinned: ReturnType<WorkspaceApi["find"]>) {
+    if (!workspace || !("dossier" in result.input)) return;
+    setPinError("");
+    try {
+      if (pinned) await workspace.removeItem(pinned.item_id);
+      else {
+        // Les positions d’une description d’image portent sur un extrait : le serveur les recalcule.
+        const positions = item.content_kind ? {} : { start: item.start, end: item.end };
+        await workspace.pin({
+          document_id: result.input.document, document_name: result.name, text: item.text, origin: "analysis",
+          page: item.page, content_kind: item.content_kind ?? undefined,
+          has_original_pdf: result.selection?.has_original_pdf, question: submitted, ...positions,
+        });
+      }
+    } catch (error) {
+      setPinError((error as Error).message);
+    }
+  }
+  function pinControl(result: Result, item: AnalysisFinding) {
+    if (!workspace || !("dossier" in result.input)) return null;
+    const pinned = workspace.find(result.input.document, item.text);
+    return <PinButton pinned={pinned} onPin={() => void togglePin(result, item, undefined)}
+      onUnpin={() => void togglePin(result, item, pinned)} />;
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -128,6 +158,7 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen }: {
           <h2 dir="auto">{submitted}</h2>
           <p>{t("Les constats sont générés. Vérifiez chaque constat dans sa source. Une omission reste possible.")}</p>
           {stopped && <p role="status">{t("Analyse arrêtée")}</p>}
+          {pinError && <p role="alert">{pinError}</p>}
           {results.map((result, index) => (
             <section key={index} className="document-analysis-piece">
               <h3 dir="auto">{result.name}</h3>
@@ -165,6 +196,7 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen }: {
                     {item.page_end && item.page_end !== item.page && `–${item.page_end}`}
                     {item.content_kind && ` · ${t("Description d’image")}`}
                   </Button>
+                  {pinControl(result, item)}
                 </article>
               ))}
             </section>

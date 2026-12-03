@@ -10,6 +10,14 @@ import type {
   Job,
   Source,
   SourceDocument,
+  EntityKind,
+  Workspace,
+  WorkspaceEntity,
+  WorkspaceItem,
+  WorkspaceNote,
+  WorkspacePin,
+  WorkspaceRelation,
+  WorkspaceStatus,
 } from "../types";
 import type { Language } from "../i18n";
 import type { Chronology } from "../types";
@@ -31,6 +39,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 const scope = (id: string) => `/dossiers/${encodeURIComponent(id)}`;
+const sendJson = (method: string, data: unknown): RequestInit => ({
+  method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+});
+const workspaceScope = (id: string) => scope(id) + "/workspace";
 export const api = {
   async analyzeDocument(input: AnalysisInput, question: string, language: DocumentLanguage,
                         signal: AbortSignal, onEvent: (event: AnalysisEvent) => void) {
@@ -176,4 +188,31 @@ export const api = {
     scope(id) +
     `/documents/${encodeURIComponent(document)}/file` +
     (page === undefined ? "" : `#page=${page}`),
+  workspace: (id: string) => request<Workspace>(workspaceScope(id)),
+  workspaceExport: (id: string) => "/api" + workspaceScope(id) + "/export",
+  pinItem: (id: string, data: WorkspacePin) => request<WorkspaceItem>(workspaceScope(id) + "/items", sendJson("POST", data)),
+  updateItem: (id: string, item: string, data: { status?: WorkspaceStatus; comment?: string }) =>
+    request<WorkspaceItem>(workspaceScope(id) + `/items/${encodeURIComponent(item)}`, sendJson("PATCH", data)),
+  deleteWorkspaceItem: (id: string, item: string) =>
+    request(workspaceScope(id) + `/items/${encodeURIComponent(item)}`, { method: "DELETE" }),
+  createNote: (id: string, data: { title: string; body: string; item_ids: string[] }) =>
+    request<WorkspaceNote>(workspaceScope(id) + "/notes", sendJson("POST", data)),
+  updateNote: (id: string, note: string, data: { title?: string; body?: string; item_ids?: string[] }) =>
+    request<WorkspaceNote>(workspaceScope(id) + `/notes/${encodeURIComponent(note)}`, sendJson("PATCH", data)),
+  deleteNote: (id: string, note: string) =>
+    request(workspaceScope(id) + `/notes/${encodeURIComponent(note)}`, { method: "DELETE" }),
+  createEntity: (id: string, data: { kind: EntityKind; name: string; description: string; aliases: string[] }) =>
+    request<WorkspaceEntity>(workspaceScope(id) + "/entities", sendJson("POST", data)),
+  updateEntity: (id: string, entity: string, data: { name?: string; description?: string; aliases?: string[] }) =>
+    request<WorkspaceEntity>(workspaceScope(id) + `/entities/${encodeURIComponent(entity)}`, sendJson("PATCH", data)),
+  deleteEntity: (id: string, entity: string) =>
+    request(workspaceScope(id) + `/entities/${encodeURIComponent(entity)}`, { method: "DELETE" }),
+  createRelation: (id: string, data: { source_entity: string; target_entity: string; label: string;
+    status: WorkspaceStatus; comment: string; item_ids: string[] }) =>
+    request<WorkspaceRelation>(workspaceScope(id) + "/relations", sendJson("POST", data)),
+  updateRelation: (id: string, relation: string, data: { label?: string; status?: WorkspaceStatus;
+    comment?: string; item_ids?: string[] }) =>
+    request<WorkspaceRelation>(workspaceScope(id) + `/relations/${encodeURIComponent(relation)}`, sendJson("PATCH", data)),
+  deleteRelation: (id: string, relation: string) =>
+    request(workspaceScope(id) + `/relations/${encodeURIComponent(relation)}`, { method: "DELETE" }),
 };

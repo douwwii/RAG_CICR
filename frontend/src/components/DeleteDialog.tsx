@@ -88,6 +88,11 @@ export function DeleteDialog({
             : "Ce dossier et tous ses documents seront supprimés de l’application. Cette action est irréversible.",
         )}
       </p>
+      {!target.document && (
+        <p className="delete-warning">
+          {t("Les notes, passages épinglés, protagonistes et événements de ce dossier seront aussi supprimés.")}
+        </p>
+      )}
       {processing !== false && (
         <p role="status" className="archive-confirm">
           {t(

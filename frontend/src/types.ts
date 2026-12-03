@@ -128,4 +128,88 @@ export interface Chronology {
   progress: { done: number; total: number } | null;
   coverage: { units: number; errors: number; rejected: number } | null;
   included: number; excluded: string[]; mentions: ChronologyMention[];
+export type WorkspaceStatus = "to_check" | "confirmed" | "contradicted" | "dismissed";
+export type WorkspaceOrigin = "search" | "analysis" | "chronology";
+export type EntityKind = "person" | "place" | "organization" | "other";
+export interface WorkspaceItem {
+  item_id: string;
+  dossier_id: string;
+  document_id: string;
+  document_name: string;
+  text: string;
+  start: number | null;
+  end: number | null;
+  page: number | null;
+  content_kind: "image_description" | null;
+  has_original_pdf: boolean;
+  origin: WorkspaceOrigin;
+  question: string | null;
+  status: WorkspaceStatus;
+  comment: string;
+  source_state: "present" | "moved" | "deleted";
+  created_at: string;
+  updated_at: string;
+}
+export interface WorkspaceNote {
+  note_id: string;
+  dossier_id: string;
+  title: string;
+  body: string;
+  item_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+export interface WorkspaceEntity {
+  entity_id: string;
+  dossier_id: string;
+  kind: EntityKind;
+  name: string;
+  description: string;
+  aliases: string[];
+  created_at: string;
+  updated_at: string;
+}
+export interface WorkspaceRelation {
+  relation_id: string;
+  dossier_id: string;
+  source_entity: string;
+  target_entity: string;
+  label: string;
+  status: WorkspaceStatus;
+  comment: string;
+  item_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+export interface WorkspaceEvent {
+  event_id: string;
+  dossier_id: string;
+  title: string;
+  date_start: string | null;
+  date_end: string | null;
+  comment: string;
+  status: WorkspaceStatus;
+  entity_ids: string[];
+  item_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+export interface Workspace {
+  items: WorkspaceItem[];
+  notes: WorkspaceNote[];
+  entities: WorkspaceEntity[];
+  relations: WorkspaceRelation[];
+  events: WorkspaceEvent[];
+}
+export interface WorkspacePin {
+  document_id: string;
+  document_name: string;
+  text: string;
+  origin: WorkspaceOrigin;
+  start?: number;
+  end?: number;
+  page?: number | null;
+  content_kind?: "image_description";
+  has_original_pdf?: boolean;
+  question?: string;
 }

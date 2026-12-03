@@ -1,4 +1,4 @@
-import { BookOpen, CircleHelp, FileSearch, FolderOpen, Layers, ScanText, Search, X } from "lucide-react";
+import { BookOpen, CircleHelp, FileSearch, FolderOpen, Layers, Pin, ScanText, Search, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLanguage } from "../i18n";
 import { Button } from "./ui/button";
@@ -29,6 +29,14 @@ export function HelpDialog() {
       paragraphs: [
         t("Prenez connaissance du dossier à partir des résumés par thème et par pièce. Consultez la couverture de la synthèse, posez une question sur le dossier et ouvrez les sources pour approfondir."),
         t("L’onglet Chronologie relève les mentions datées des pièces. Chaque entrée cite un passage et n’est pas un fait établi ; filtrez par pièce ou par personne citée et ouvrez la source pour vérifier."),
+      ],
+    },
+    {
+      icon: Pin,
+      title: t("Carnet"),
+      paragraphs: [
+        t("Épinglez un résultat de recherche ou un constat d’analyse pour en garder une copie exacte, avec sa pièce et sa page. Donnez-lui un statut (à vérifier, confirmé, contredit, écarté) et ajoutez votre annotation."),
+        t("Rédigez des notes, décrivez les protagonistes et leurs variantes de nom, puis reliez-les dans le graphe des relations. Ce que vous écrivez reste distinct des textes générés et n’est jamais modifié par une réindexation. Exportez le carnet en Markdown."),
       ],
     },
     {
