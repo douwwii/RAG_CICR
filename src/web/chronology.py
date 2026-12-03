@@ -222,8 +222,8 @@ class ChronologyService:
         elif service.original_pdf(document).is_file():
             starts = transcript_page_starts(artifact['text'])
             page, original = bisect_right(starts, mention['start']) or None, True
-        mention.pop('page_hint', None)
-        return dict(mention, page=page, has_original_pdf=original)
+        located = {key: value for key, value in mention.items() if key != 'page_hint'}
+        return dict(located, page=page, has_original_pdf=original)
 
     def build(self, snapshot, cancel):
         general = self.service.general
@@ -256,8 +256,7 @@ class ChronologyService:
                                 if mention['content_kind'] == 'image_description':
                                     mention['page_hint'] = source.get('page')
                                 found.setdefault(mention['mention_id'], mention)
-                        cached = dict(mentions=[self.locate(m, artifacts) for m in found.values()],
-                                      rejected=refused)
+                        cached = dict(mentions=list(found.values()), rejected=refused)
                         store.put(key, cached)
                     except GenerationError as exc:
                         if exc.kind in UNREACHABLE:
@@ -274,7 +273,8 @@ class ChronologyService:
                     self.states[revision]['done'] += 1
             if cancel.is_set():
                 return
-            unique = {m['mention_id']: m for m in mentions}
+            # Pages calculées à l'assemblage : le cache par unité reste valable si un PDF original est joint.
+            unique = {m['mention_id']: self.locate(m, artifacts) for m in mentions}
             store.put('chronology:' + revision, dict(
                 mentions=sort_mentions(unique.values()),
                 coverage=dict(units=units, errors=errors, rejected=rejected),
