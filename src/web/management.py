@@ -72,6 +72,8 @@ class Management:
                 if result.status != models.UpdateStatus.COMPLETED:
                     raise ValueError('Mise à jour du périmètre Qdrant inachevée.')
         self.reranking_cache.clear()
+        if hasattr(self, 'workspace'):
+            self.workspace.sync_document(document_id, destination)
 
     def recover_move(self):
         journal = self.data_path / 'document-move.json'
@@ -137,6 +139,10 @@ class Management:
         with Catalog(self.catalog_path) as catalog:
             catalog.delete_documents(ids, data['dossier'])
         self.jobs.delete_documents(ids, data['dossier'])
+        if hasattr(self, 'workspace'):
+            self.workspace.mark_deleted(ids)
+            if data['dossier'] is not None:
+                self.workspace.delete_dossier(data['dossier'])
         self.reranking_cache.clear()
         for item in data['files']:
             path = self.data_path / item

@@ -68,6 +68,8 @@ class WebService(Management):
         self.general = GeneralService(self)
         from web.chronology import ChronologyService
         self.chronology = ChronologyService(self)
+        from web.workspace import WorkspaceStore
+        self.workspace = WorkspaceStore(self.data_path / 'workspace.sqlite')
         self.recover_move()
         self.recover_delete()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='pdf-ingestion')
