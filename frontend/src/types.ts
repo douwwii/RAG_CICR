@@ -92,7 +92,7 @@ export interface SearchResponse {
     summary: { text: string; passage_ids: string[] }[];
   } | null;
   reranking: {
-    status: "applied" | "fallback" | "empty";
+    status: "applied" | "fallback" | "empty" | "skipped";
     candidate_count: number;
     calls: number;
     duration_seconds: number;
@@ -131,7 +131,7 @@ export interface Chronology {
 }
 
 export type WorkspaceStatus = "to_check" | "confirmed" | "contradicted" | "dismissed";
-export type WorkspaceOrigin = "search" | "analysis" | "chronology";
+export type WorkspaceOrigin = "search" | "analysis" | "chronology" | "reader" | "summary";
 export type EntityKind = "person" | "place" | "organization" | "other";
 export interface WorkspaceItem {
   item_id: string;
@@ -146,6 +146,8 @@ export interface WorkspaceItem {
   has_original_pdf: boolean;
   origin: WorkspaceOrigin;
   question: string | null;
+  mention_id?: string | null;
+  mention?: ChronologyMention | null;
   status: WorkspaceStatus;
   comment: string;
   source_state: "present" | "moved" | "deleted";
@@ -202,6 +204,55 @@ export interface Workspace {
   entities: WorkspaceEntity[];
   relations: WorkspaceRelation[];
   events: WorkspaceEvent[];
+  history?: HistoryEntry[];
+}
+export type HistoryKind = "search" | "analysis" | "general";
+/** Trace automatique d’une recherche, d’une analyse ou d’une question générale. */
+export interface HistoryEntry {
+  entry_id: string;
+  dossier_id: string;
+  kind: HistoryKind;
+  question: string;
+  details: HistoryDetails;
+  result_count: number;
+  created_at: string;
+}
+/** Passage conservé dans le journal, tel qu’il a été proposé à ce moment-là. */
+export interface HistoryPassage {
+  document_id: string;
+  name: string;
+  text: string;
+  title?: string;
+  page: number | null;
+  page_end?: number | null;
+  start?: number;
+  end?: number;
+  relevance?: Hit["relevance"];
+  description?: string;
+  content_kind?: "image_description" | null;
+  has_original_pdf?: boolean;
+}
+export interface HistoryDetails {
+  quick?: boolean;
+  coverage?: NonNullable<SearchResponse["assessment"]>["coverage"] | null;
+  document_names?: string[];
+  passages?: HistoryPassage[];
+  claims?: { text: string; sources: HistoryPassage[] }[];
+  limits?: string;
+}
+export interface WorkspaceEventValues {
+  title: string;
+  date_start: string | null;
+  date_end: string | null;
+  comment: string;
+  status: WorkspaceStatus;
+  entity_ids: string[];
+  item_ids: string[];
+}
+export type ServiceState = "ok" | "unreachable" | "unknown";
+export interface ServicesHealth {
+  analysis: { status: ServiceState; model?: string | null };
+  transcription: { status: ServiceState; model?: string | null };
 }
 export interface WorkspacePin {
   document_id: string;
@@ -214,4 +265,6 @@ export interface WorkspacePin {
   content_kind?: "image_description";
   has_original_pdf?: boolean;
   question?: string;
+  mention_id?: string;
+  mention?: ChronologyMention;
 }

@@ -1,20 +1,36 @@
-import { FileText, LoaderCircle } from "lucide-react";
+import {
+  CalendarPlus,
+  FileText,
+  Link2,
+  LoaderCircle,
+  UserCheck,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api/client";
+import type { WorkspaceApi } from "../hooks/useWorkspace";
 import { useLanguage } from "../i18n";
 import type {
   Chronology,
   ChronologyMention,
   DocumentLanguage,
   Selection,
+  WorkspaceEntity,
+  WorkspaceEvent,
+  WorkspaceItem,
 } from "../types";
 import { TranslatableExcerpt } from "./ExcerptTranslations";
+import { PinButton } from "./PinButton";
+import { useToast } from "./Toast";
 import { Button } from "./ui/button";
+import { StatusBadge } from "./workspace/shared";
 
 export type ChronologyPanelProps = {
   dossier: string;
   documentLanguage?: DocumentLanguage | null;
   onOpen: (selection: Selection) => void;
+  /** Carnet du dossier ; sans lui, la frise ne montre que les mentions automatiques. */
+  workspace?: WorkspaceApi;
+  onShowNotebook?: () => void;
 };
 
 const OPEN_LIMIT = 200;
@@ -24,6 +40,31 @@ const MODALITIES = {
   uncertain: "Incertain",
   negated: "Nié",
 } as const;
+
+type Row =
+  | {
+      kind: "mention";
+      date: string | null;
+      precision: string;
+      mention: ChronologyMention;
+    }
+  | {
+      kind: "event";
+      date: string | null;
+      precision: string;
+      event: WorkspaceEvent;
+    };
+
+const normalize = (value: string) =>
+  value.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+const precisionOf = (date: string | null) =>
+  !date
+    ? "unknown"
+    : date.length === 4
+      ? "year"
+      : date.length === 7
+        ? "month"
+        : "day";
 
 function formatDate(value: string, language: string) {
   const [year, month, day] = value.split("-").map(Number);
@@ -38,18 +79,134 @@ function formatDate(value: string, language: string) {
   );
 }
 
+/** Rattache un nom écrit dans une pièce à un protagoniste, comme variante ou comme nouvelle fiche. */
+function AttachName({
+  name,
+  people,
+  workspace,
+  onDone,
+}: {
+  name: string;
+  people: WorkspaceEntity[];
+  workspace: WorkspaceApi;
+  onDone: (message: string) => void;
+}) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState(people[0]?.entity_id ?? "");
+  const [error, setError] = useState("");
+  async function run(action: () => Promise<unknown>, message: string) {
+    setError("");
+    try {
+      await action();
+      setOpen(false);
+      onDone(message);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  if (!open)
+    return (
+      <button
+        type="button"
+        className="name-chip"
+        title={t("Rattacher ce nom à un protagoniste")}
+        onClick={() => setOpen(true)}
+      >
+        <bdi>{name}</bdi>
+        <Link2 size={12} aria-hidden="true" />
+      </button>
+    );
+  const chosen = people.find((p) => p.entity_id === target);
+  return (
+    <span
+      className="attach-name"
+      role="group"
+      aria-label={`${t("Rattacher")} ${name}`}
+    >
+      <bdi>{name}</bdi>
+      {people.length > 0 && (
+        <>
+          <select
+            value={target}
+            aria-label={t("Protagoniste")}
+            onChange={(event) => setTarget(event.currentTarget.value)}
+          >
+            {people.map((p) => (
+              <option key={p.entity_id} value={p.entity_id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!chosen}
+            onClick={() =>
+              chosen &&
+              void run(
+                () =>
+                  workspace.saveEntity(chosen.entity_id, {
+                    kind: chosen.kind,
+                    name: chosen.name,
+                    description: chosen.description,
+                    aliases: [...chosen.aliases, name],
+                  }),
+                "Nom ajouté comme variante du protagoniste",
+              )
+            }
+          >
+            {t("Ajouter comme variante")}
+          </Button>
+        </>
+      )}
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() =>
+          void run(
+            () =>
+              workspace.saveEntity(null, {
+                kind: "person",
+                name,
+                description: "",
+                aliases: [],
+              }),
+            "Protagoniste créé dans le carnet",
+          )
+        }
+      >
+        {t("Créer un protagoniste")}
+      </Button>
+      <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+        {t("Annuler")}
+      </Button>
+      {error && (
+        <span role="alert" className="danger-text">
+          {t(error)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function ChronologyPanel({
   dossier,
   documentLanguage,
   onOpen,
+  workspace,
+  onShowNotebook,
 }: ChronologyPanelProps) {
   const { t, language } = useLanguage();
+  const notify = useToast();
   const [data, setData] = useState<Chronology | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [documentName, setDocumentName] = useState("");
   const [person, setPerson] = useState("");
   const [withDocumentDates, setWithDocumentDates] = useState(false);
+  const [showMentions, setShowMentions] = useState(true);
+  const [showEvents, setShowEvents] = useState(true);
   const live = useRef(true);
 
   useEffect(() => {
@@ -87,6 +244,21 @@ export function ChronologyPanel({
     }
   }
 
+  const notebook = workspace?.data;
+  const people = useMemo(
+    () => (notebook?.entities ?? []).filter((e) => e.kind === "person"),
+    [notebook?.entities],
+  );
+  /** Nom écrit (normalisé) → protagoniste qui le porte comme nom ou variante. */
+  const owners = useMemo(() => {
+    const map = new Map<string, WorkspaceEntity>();
+    for (const entity of people)
+      for (const value of [entity.name, ...entity.aliases])
+        map.set(normalize(value), entity);
+    return map;
+  }, [people]);
+  const events = showEvents ? (notebook?.events ?? []) : [];
+
   const mentions = data?.mentions ?? [];
   const names = useMemo(
     () => [...new Set(mentions.map((m) => m.name))].sort(),
@@ -101,43 +273,139 @@ export function ChronologyPanel({
       ),
     [mentions, documentName, withDocumentDates],
   );
-  const persons = useMemo(() => {
+  const unattached = useMemo(() => {
     const counts = new Map<string, number>();
     for (const m of eligible)
       for (const name of new Set(m.persons))
-        counts.set(name, (counts.get(name) ?? 0) + 1);
+        if (!owners.has(normalize(name)))
+          counts.set(name, (counts.get(name) ?? 0) + 1);
     return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  }, [eligible]);
-  const shown = eligible.filter((m) => !person || m.persons.includes(person));
-  const dated = shown.filter((m) => m.date_start);
-  const undated = shown.filter((m) => !m.date_start);
-  const years = useMemo(() => {
-    const groups = new Map<string, ChronologyMention[]>();
-    for (const m of dated) {
-      const year = (m.date_start as string).slice(0, 4);
-      groups.set(year, [...(groups.get(year) ?? []), m]);
+  }, [eligible, owners]);
+
+  function mentionMatches(m: ChronologyMention) {
+    if (!person) return true;
+    if (person.startsWith("entity:")) {
+      const id = person.slice(7);
+      return m.persons.some(
+        (name) => owners.get(normalize(name))?.entity_id === id,
+      );
     }
-    return [...groups];
-  }, [dated]);
+    return m.persons.includes(person.slice(5));
+  }
+  function eventMatches(e: WorkspaceEvent) {
+    if (!person) return true;
+    return (
+      person.startsWith("entity:") && e.entity_ids.includes(person.slice(7))
+    );
+  }
+
+  const rows: Row[] = [
+    ...(showMentions ? eligible.filter(mentionMatches) : []).map(
+      (m): Row => ({
+        kind: "mention",
+        date: m.date_start,
+        precision: m.date_start ? m.precision : "unknown",
+        mention: m,
+      }),
+    ),
+    ...events
+      .filter(eventMatches)
+      .map(
+        (e): Row => ({
+          kind: "event",
+          date: e.date_start,
+          precision: precisionOf(e.date_start),
+          event: e,
+        }),
+      ),
+  ].sort(
+    (a, b) =>
+      (a.date ?? "").localeCompare(b.date ?? "") ||
+      Number(b.kind === "event") - Number(a.kind === "event"),
+  );
+  const dated = rows.filter((r) => r.date);
+  const undated = rows.filter((r) => !r.date);
+  const years = new Map<string, Row[]>();
+  for (const r of dated) {
+    const year = (r.date as string).slice(0, 4);
+    years.set(year, [...(years.get(year) ?? []), r]);
+  }
 
   const preparing = data?.status === "preparing" || busy;
   const errors = data?.coverage?.errors ?? 0;
+  const pinnedItem = (m: ChronologyMention): WorkspaceItem | undefined =>
+    notebook?.items.find((item) => item.mention_id === m.mention_id);
 
-  function when(m: ChronologyMention) {
-    const start = formatDate(m.date_start as string, language);
-    if (!m.date_end) return start;
-    return `${t("du")} ${start} ${t("au")} ${formatDate(m.date_end, language)}`;
+  function when(start: string, end: string | null) {
+    const first = formatDate(start, language);
+    return end
+      ? `${t("du")} ${first} ${t("au")} ${formatDate(end, language)}`
+      : first;
   }
 
-  function entry(m: ChronologyMention) {
+  async function pinMention(m: ChronologyMention) {
+    if (!workspace) return undefined;
+    return workspace.pin({
+      document_id: m.document_id,
+      document_name: m.name,
+      text: m.quote,
+      origin: "chronology",
+      page: m.page,
+      content_kind: m.content_kind ?? undefined,
+      has_original_pdf: m.has_original_pdf,
+      mention_id: m.mention_id,
+      mention: m,
+      ...(m.content_kind ? {} : { start: m.start, end: m.end }),
+    });
+  }
+
+  async function makeEvent(m: ChronologyMention) {
+    if (!workspace) return;
+    setError("");
+    try {
+      const item = pinnedItem(m) ?? (await pinMention(m));
+      if (!item) return;
+      const entityIds = [
+        ...new Set(
+          m.persons
+            .map((name) => owners.get(normalize(name))?.entity_id)
+            .filter(Boolean) as string[],
+        ),
+      ];
+      await workspace.saveEvent(null, {
+        title: (m.label || m.date_text).slice(0, 200),
+        date_start: m.date_start,
+        date_end: m.date_end,
+        comment: "",
+        status: "to_check",
+        entity_ids: entityIds,
+        item_ids: [item.item_id],
+      });
+      notify(
+        "Événement ajouté au carnet : relisez-le et corrigez-le si besoin",
+        onShowNotebook
+          ? {
+              action: { label: "Ouvrir le carnet", run: onShowNotebook },
+            }
+          : undefined,
+      );
+    } catch (e) {
+      if (live.current) setError((e as Error).message);
+    }
+  }
+
+  function mentionEntry(m: ChronologyMention) {
     const label = [m.name, `p. ${m.page ?? 1}`].join(" · ");
+    const item = pinnedItem(m);
+    const reused =
+      item && notebook?.events.some((e) => e.item_ids.includes(item.item_id));
     return (
       <li
         key={m.mention_id}
         className={`chronology-entry chronology-${m.modality}`}
       >
         <div className="chronology-when">
-          {m.date_start && <strong>{when(m)}</strong>}
+          {m.date_start && <strong>{when(m.date_start, m.date_end)}</strong>}
           <bdi className="chronology-written">« {m.date_text} »</bdi>
           <span className="chronology-badge">{t(MODALITIES[m.modality])}</span>
           {m.derivation === "inferred" && (
@@ -169,51 +437,169 @@ export function ChronologyPanel({
         )}
         {(m.persons.length > 0 || m.places.length > 0) && (
           <p className="chronology-names">
-            {[...m.persons, ...m.places].join(" · ")}
+            {m.persons.map((name) => {
+              const owner = owners.get(normalize(name));
+              if (owner)
+                return (
+                  <span
+                    key={name}
+                    className="name-chip is-attached"
+                    title={`${t("Rattaché à")} ${owner.name}`}
+                  >
+                    <UserCheck size={12} aria-hidden="true" />
+                    <bdi>{name}</bdi>
+                  </span>
+                );
+              return workspace && notebook ? (
+                <AttachName
+                  key={name}
+                  name={name}
+                  people={people}
+                  workspace={workspace}
+                  onDone={(message) => notify(message)}
+                />
+              ) : (
+                <span key={name} className="name-chip">
+                  <bdi>{name}</bdi>
+                </span>
+              );
+            })}
+            {m.places.map((place) => (
+              <span key={place} className="name-chip is-place">
+                <bdi>{place}</bdi>
+              </span>
+            ))}
           </p>
         )}
-        <button
-          type="button"
-          className="general-citation"
-          title={label}
-          onClick={() =>
-            onOpen({
-              document_id: m.document_id,
-              name: m.name,
-              page: m.page ?? 1,
-              start: m.start,
-              end: m.end,
-              text: m.quote,
-              content_kind: m.content_kind ?? undefined,
-              has_original_pdf: m.has_original_pdf,
-            })
-          }
-        >
-          <FileText size={13} aria-hidden="true" /> {t("Voir dans le document")}{" "}
-          · {label}
-        </button>
+        <div className="chronology-actions">
+          <button
+            type="button"
+            className="general-citation"
+            title={label}
+            onClick={() =>
+              onOpen({
+                document_id: m.document_id,
+                name: m.name,
+                page: m.page ?? 1,
+                start: m.start,
+                end: m.end,
+                text: m.quote,
+                content_kind: m.content_kind ?? undefined,
+                has_original_pdf: m.has_original_pdf,
+              })
+            }
+          >
+            <FileText size={13} aria-hidden="true" />{" "}
+            {t("Voir dans le document")} · {label}
+          </button>
+          {workspace && (
+            <>
+              <PinButton
+                pinned={item}
+                onPin={() =>
+                  void pinMention(m).catch((e) =>
+                    setError((e as Error).message),
+                  )
+                }
+                onUnpin={() =>
+                  item &&
+                  void workspace
+                    .removeItem(item.item_id)
+                    .catch((e) => setError((e as Error).message))
+                }
+              />
+              {item && <StatusBadge status={item.status} />}
+              {reused ? (
+                <span className="chronology-reused">
+                  {t("Reprise dans un événement du carnet")}
+                </span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => void makeEvent(m)}
+                >
+                  <CalendarPlus size={15} aria-hidden="true" />
+                  {t("En faire un événement")}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
       </li>
     );
   }
 
-  function year([label, items]: [string, ChronologyMention[]]) {
-    const months = new Map<string, ChronologyMention[]>();
-    for (const m of items.filter((m) => m.precision !== "year"))
-      months.set((m.date_start as string).slice(0, 7), [
-        ...(months.get((m.date_start as string).slice(0, 7)) ?? []),
-        m,
+  function eventEntry(e: WorkspaceEvent) {
+    const entityNames = e.entity_ids
+      .map((id) => notebook?.entities.find((x) => x.entity_id === id)?.name)
+      .filter(Boolean);
+    return (
+      <li
+        key={e.event_id}
+        className="chronology-entry chronology-own-event"
+        data-status={e.status}
+      >
+        <div className="chronology-when">
+          {e.date_start && <strong>{when(e.date_start, e.date_end)}</strong>}
+          <span className="provenance provenance-mine">
+            {t("Événement établi par l’enquêteur")}
+          </span>
+          <StatusBadge status={e.status} />
+        </div>
+        <p className="chronology-event-title" dir="auto">
+          {e.title}
+        </p>
+        {entityNames.length > 0 && (
+          <p className="chronology-names">{entityNames.join(", ")}</p>
+        )}
+        {e.comment && (
+          <p className="chronology-event-comment" dir="auto">
+            {e.comment}
+          </p>
+        )}
+        {onShowNotebook && (
+          <Button type="button" variant="ghost" onClick={onShowNotebook}>
+            {t("Modifier dans le carnet")}
+          </Button>
+        )}
+      </li>
+    );
+  }
+
+  const entry = (row: Row) =>
+    row.kind === "mention" ? mentionEntry(row.mention) : eventEntry(row.event);
+
+  function year([label, items]: [string, Row[]]) {
+    const months = new Map<string, Row[]>();
+    for (const r of items.filter((r) => r.precision !== "year"))
+      months.set((r.date as string).slice(0, 7), [
+        ...(months.get((r.date as string).slice(0, 7)) ?? []),
+        r,
       ]);
-    const yearly = items.filter((m) => m.precision === "year");
+    const yearly = items.filter((r) => r.precision === "year");
+    const mentionCount = items.filter((r) => r.kind === "mention").length;
+    const eventCount = items.length - mentionCount;
     return (
       <details
         className="chronology-year"
         key={label}
-        open={shown.length <= OPEN_LIMIT}
+        open={rows.length <= OPEN_LIMIT}
       >
         <summary>
           <span>{label}</span>
           <span className="chronology-count">
-            {items.length} {t("mentions")}
+            {mentionCount > 0 && (
+              <>
+                {mentionCount} {t("mentions")}
+              </>
+            )}
+            {mentionCount > 0 && eventCount > 0 && " · "}
+            {eventCount > 0 && (
+              <>
+                {eventCount} {t("événement(s) établi(s)")}
+              </>
+            )}
           </span>
         </summary>
         {yearly.length > 0 && (
@@ -222,7 +608,10 @@ export function ChronologyPanel({
         {[...months].map(([month, list]) => (
           <section key={month}>
             <h4 className="chronology-month">
-              {new Intl.DateTimeFormat(language, { timeZone: "UTC", month: "long" }).format(
+              {new Intl.DateTimeFormat(language, {
+                timeZone: "UTC",
+                month: "long",
+              }).format(
                 new Date(Date.UTC(2000, Number(month.slice(5)) - 1, 1)),
               )}
             </h4>
@@ -237,7 +626,7 @@ export function ChronologyPanel({
     <section className="chronology-panel" aria-label={t("Chronologie")}>
       {error && (
         <p className="general-error" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
       <p className="chronology-banner" role="note">
@@ -262,13 +651,18 @@ export function ChronologyPanel({
             <span>
               {t("Sections lues")} <strong>{data.coverage.units}</strong>
             </span>
-            <span>
-              {t("Sections en erreur")} <strong>{data.coverage.errors}</strong>
-            </span>
-            <span>
-              {t("Citations rejetées")}{" "}
-              <strong>{data.coverage.rejected}</strong>
-            </span>
+            {data.coverage.errors > 0 && (
+              <span>
+                {t("Sections en erreur")}{" "}
+                <strong>{data.coverage.errors}</strong>
+              </span>
+            )}
+            {data.coverage.rejected > 0 && (
+              <span>
+                {t("Citations rejetées")}{" "}
+                <strong>{data.coverage.rejected}</strong>
+              </span>
+            )}
           </>
         )}
         {data?.generated_at && (
@@ -292,7 +686,7 @@ export function ChronologyPanel({
         <p className="general-error" role="alert">
           {t(
             data.error === "qwen_unreachable"
-              ? "Qwen ne répond pas. Vérifiez le tunnel SSH, puis relancez la chronologie."
+              ? "L’analyse automatique ne répond pas. Réessayez plus tard, ou vérifiez la connexion au serveur distant, puis relancez la chronologie."
               : "La préparation de la chronologie a échoué. Vous pouvez la relancer.",
           )}
         </p>
@@ -307,7 +701,7 @@ export function ChronologyPanel({
         !preparing &&
         data.included > 0 &&
         (data.status !== "ready" || errors > 0) && (
-          <Button onClick={() => void prepare()}>
+          <Button className="chronology-prepare" onClick={() => void prepare()}>
             {t(
               errors > 0
                 ? "Compléter la chronologie"
@@ -318,7 +712,7 @@ export function ChronologyPanel({
       {data && !preparing && data.status === "missing" && !data.included && (
         <p>{t("Aucun document publié dans ce dossier.")}</p>
       )}
-      {data?.coverage && (
+      {(data?.coverage || (notebook?.events.length ?? 0) > 0) && (
         <>
           <div className="chronology-filters">
             <label>
@@ -342,34 +736,68 @@ export function ChronologyPanel({
                 onChange={(event) => setPerson(event.target.value)}
               >
                 <option value="">{t("Toutes les personnes")}</option>
-                {persons.map(([name, count]) => (
-                  <option key={name} value={name}>
-                    {name} ({count})
-                  </option>
-                ))}
+                {people.length > 0 && (
+                  <optgroup label={t("Protagonistes du carnet")}>
+                    {people.map((p) => (
+                      <option key={p.entity_id} value={`entity:${p.entity_id}`}>
+                        {p.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {unattached.length > 0 && (
+                  <optgroup label={t("Noms non rattachés")}>
+                    {unattached.map(([name, count]) => (
+                      <option key={name} value={`name:${name}`}>
+                        {name} ({count})
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
               </select>
             </label>
-            <label className="chronology-check">
-              <input
-                type="checkbox"
-                checked={withDocumentDates}
-                onChange={(event) => setWithDocumentDates(event.target.checked)}
-              />
-              {t("Inclure les dates de rédaction des pièces")}
-            </label>
+            <fieldset className="chronology-show">
+              <legend>{t("Afficher")}</legend>
+              <label className="chronology-check">
+                <input
+                  type="checkbox"
+                  checked={showMentions}
+                  onChange={(event) => setShowMentions(event.target.checked)}
+                />
+                {t("Mentions automatiques")}
+              </label>
+              {workspace && (
+                <label className="chronology-check">
+                  <input
+                    type="checkbox"
+                    checked={showEvents}
+                    onChange={(event) => setShowEvents(event.target.checked)}
+                  />
+                  {t("Mes événements")}
+                </label>
+              )}
+              <label className="chronology-check">
+                <input
+                  type="checkbox"
+                  checked={withDocumentDates}
+                  onChange={(event) =>
+                    setWithDocumentDates(event.target.checked)
+                  }
+                />
+                {t("Dates de rédaction des pièces")}
+              </label>
+            </fieldset>
           </div>
-          {!shown.length && <p>{t("Aucune mention à afficher.")}</p>}
-          <div className="chronology-timeline">{years.map(year)}</div>
+          {!rows.length && <p>{t("Aucune mention à afficher.")}</p>}
+          <div className="chronology-timeline">{[...years].map(year)}</div>
           {undated.length > 0 && (
             <details
               className="chronology-year"
-              open={shown.length <= OPEN_LIMIT}
+              open={rows.length <= OPEN_LIMIT}
             >
               <summary>
-                <span>{t("Mentions sans date exploitable")}</span>
-                <span className="chronology-count">
-                  {undated.length} {t("mentions")}
-                </span>
+                <span>{t("Sans date exploitable")}</span>
+                <span className="chronology-count">{undated.length}</span>
               </summary>
               <ul className="chronology-list">{undated.map(entry)}</ul>
             </details>

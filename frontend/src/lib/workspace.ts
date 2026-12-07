@@ -17,6 +17,8 @@ export const originLabel: Record<WorkspaceOrigin, string> = {
   search: "Recherche",
   analysis: "Analyse documentaire",
   chronology: "Chronologie",
+  reader: "Lecture d’une pièce",
+  summary: "Vue d’ensemble",
 };
 export const kinds: EntityKind[] = ["person", "place", "organization", "other"];
 export const kindLabel: Record<EntityKind, string> = {

@@ -34,8 +34,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
   }, [language]);
   const t = (text: string): string => {
-    if (language === "fr") return text;
     const progress = /^Découpage Qwen : (\d+\/\d+) caractères$/.exec(text);
+    if (progress && language === "fr") return `Découpage en passages : ${progress[1]} caractères`;
+    // Une entrée peut porter « fr » pour reformuler un message du serveur en langage courant.
+    if (language === "fr") return messages[text]?.fr ?? text;
     if (progress)
       return `${messages["Découpage Qwen"][language]}: ${progress[1]} ${messages["caractères"][language]}`;
     return messages[text]?.[language] ?? text;

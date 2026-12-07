@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type {
   EntityKind,
+  HistoryDetails,
+  HistoryEntry,
+  HistoryKind,
+  WorkspaceEvent,
+  WorkspaceEventValues,
   Workspace,
   WorkspaceEntity,
   WorkspaceItem,
@@ -21,6 +26,14 @@ function upsert<T>(list: T[], value: T, key: (entry: T) => string): T[] {
     : [...list, value];
 }
 
+/** Ordre du serveur : dates connues d’abord, puis date de création. */
+function sortEvents(events: WorkspaceEvent[]) {
+  return [...events].sort((a, b) =>
+    Number(a.date_start === null) - Number(b.date_start === null) ||
+    (a.date_start ?? "").localeCompare(b.date_start ?? "") ||
+    a.created_at.localeCompare(b.created_at));
+}
+
 export function useWorkspace(dossier: string) {
   const [snapshot, setSnapshot] = useState<{
     dossier: string;
@@ -35,7 +48,9 @@ export function useWorkspace(dossier: string) {
     const request = ++latest.current;
     try {
       const data = await api.workspace(dossier);
-      if (request === latest.current) setSnapshot({ dossier, data, error: "" });
+      // Un serveur antérieur au journal ne renvoie pas « history ».
+      if (request === latest.current)
+        setSnapshot({ dossier, data: { ...data, history: data.history ?? [] }, error: "" });
     } catch (e) {
       if (request === latest.current) {
         setSnapshot((previous) => ({
@@ -183,6 +198,39 @@ export function useWorkspace(dossier: string) {
         relations: upsert(d.relations, relation, (r) => r.relation_id),
       }));
       return relation;
+    },
+    async saveEvent(id: string | null, values: WorkspaceEventValues) {
+      const event: WorkspaceEvent = id
+        ? await api.updateEvent(dossier, id, values)
+        : await api.createEvent(dossier, values);
+      apply((d) => ({
+        ...d,
+        events: sortEvents(upsert(d.events, event, (e) => e.event_id)),
+      }));
+      return event;
+    },
+    async removeEvent(id: string) {
+      await api.deleteEvent(dossier, id);
+      apply((d) => ({ ...d, events: d.events.filter((e) => e.event_id !== id) }));
+    },
+    /** Ajoute une trace au journal ; un échec n’interrompt jamais le travail en cours. */
+    async record(kind: HistoryKind, question: string, details: HistoryDetails, resultCount: number) {
+      if (!enabled) return null;
+      try {
+        const entry = await api.addHistory(dossier, { kind, question, details, result_count: resultCount });
+        apply((d) => ({ ...d, history: [entry, ...(d.history ?? []).filter((h) => h.entry_id !== entry.entry_id)] }));
+        return entry;
+      } catch {
+        return null;
+      }
+    },
+    async removeHistory(id: string) {
+      await api.deleteHistory(dossier, id);
+      apply((d) => ({ ...d, history: (d.history ?? []).filter((h: HistoryEntry) => h.entry_id !== id) }));
+    },
+    async clearHistory() {
+      await api.clearHistory(dossier);
+      apply((d) => ({ ...d, history: [] }));
     },
     async removeRelation(id: string) {
       await api.deleteRelation(dossier, id);

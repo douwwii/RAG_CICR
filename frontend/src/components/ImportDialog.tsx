@@ -15,11 +15,14 @@ export function ImportDialog({
   title,
   onClose,
   onImported,
+  onScan,
 }: {
   dossier: string;
   title: string;
   onClose: () => void;
   onImported: () => Promise<void>;
+  /** Ouvre l’outil de numérisation pour un document scanné. */
+  onScan?: () => void;
 }) {
   const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -94,14 +97,11 @@ export function ImportDialog({
       </div>
       <h2 id="import-title">{t("Ajouter une pièce au dossier")}</h2>
       <p className="muted">
-        {t(
-          "Le document sera extrait puis indexé. Découpage local pour les fichiers texte, thématique par Qwen pour les PDF.",
-        )}
+        {t("Sillage lit la pièce et la prépare pour la recherche. Pour un PDF, cela peut prendre quelques minutes ; vous pouvez continuer à travailler pendant ce temps.")}
       </p>
       <div className="destination">
-        <span className="eyebrow">{t("DOSSIER DE DESTINATION")}</span>
+        <span>{t("Dossier")}</span>
         <strong>{title}</strong>
-        <span>{dossier}</span>
       </div>
       <button
         disabled={busy}
@@ -134,10 +134,14 @@ export function ImportDialog({
         onChange={(e) => select(e.target.files?.[0])}
       />
       <p className="import-limit">
-        {t(
-          "Texte UTF-8 ou Unicode avec BOM, 2 millions de caractères maximum. PDF : 1 000 pages maximum, avec texte numérique.",
-        )}
+        {t("PDF de 1 000 pages au plus, dont le texte peut être sélectionné. Fichiers texte de 2 millions de caractères au plus.")}
       </p>
+      {onScan && (
+        <p className="import-scan">
+          {t("Un document scanné (photo, photocopie) doit d’abord être transcrit.")}{" "}
+          <button type="button" className="link-button" disabled={busy} onClick={onScan}>{t("Numériser un scan")}</button>
+        </p>
+      )}
       {file && !file.name.toLowerCase().endsWith(".pdf") && (
         <div className="import-original">
           <label htmlFor="import-original-file">
@@ -198,7 +202,7 @@ export function ImportDialog({
           ) : (
             <Upload size={16} />
           )}{" "}
-          {busy ? t("Envoi du document…") : t("Importer et indexer")}
+          {busy ? t("Envoi du document…") : t("Ajouter au dossier")}
         </Button>
       </div>
     </dialog>

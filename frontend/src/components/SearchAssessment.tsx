@@ -25,7 +25,7 @@ export function SearchAssessment({
       )}
       {analysis.assessment && (
         <div className="assessment" aria-label={t("Bilan de pertinence")}>
-          <span className="eyebrow">{t("LIEN AVEC VOTRE QUESTION")}</span>
+          <span className="provenance">{t("Avis de l’analyse automatique")}</span>
           <h3>{labels[analysis.assessment.coverage]}</h3>
           {analysis.assessment.summary.slice(0,1).map((sentence, index) => (
             <p key={index}>
@@ -49,11 +49,8 @@ export function SearchAssessment({
             </p>
           ))}
           <small>
-            {t("Analyse produite par Qwen sur")}{" "}
             {analysis.reranking.candidate_count}{" "}
-            {t(
-              "candidats du dossier. Vérifiez les sources ; ce bilan n’établit pas la vérité des faits.",
-            )}
+            {t("passages examinés. Vérifiez dans les pièces : cet avis n’établit pas la vérité des faits.")}
           </small>
         </div>
       )}

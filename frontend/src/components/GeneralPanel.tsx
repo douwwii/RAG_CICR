@@ -1,17 +1,23 @@
-import { BookOpen, ChevronDown, FileText, Layers3, LoaderCircle, MessageSquare } from "lucide-react";
+import { BookOpen, ChevronDown, FileText, Layers3, LoaderCircle, MessageSquare, Pin } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
-import type { DocumentLanguage, Overview, Selection, SummaryClaim, SummaryNode } from "../types";
+import type { Replay } from "../App";
+import type { WorkspaceApi } from "../hooks/useWorkspace";
+import type { DocumentLanguage, HistoryPassage, Overview, Selection, SummaryClaim, SummaryNode } from "../types";
 import { ChronologyPanel } from "./ChronologyPanel";
 import { ExcerptTranslations, TranslatableExcerpt } from "./ExcerptTranslations";
 import { Button } from "./ui/button";
 
-export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
+export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, workspace, replay, onShowNotebook }: {
   dossier: string;
   documentLanguage?: DocumentLanguage | null;
   onOpen: (selection: Selection) => void;
   onSearch: (question: string) => void;
+  /** Absent pour un dossier archivé : rien n’est alors épinglable. */
+  workspace?: WorkspaceApi;
+  replay?: Replay;
+  onShowNotebook?: () => void;
 }) {
   const { t, language } = useLanguage();
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -21,6 +27,13 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
   const [busy, setBusy] = useState<"prepare" | "question" | null>(null);
   const live = useRef(true);
   const [view, setView] = useState<"summary" | "chronology">("summary");
+  const [asked, setAsked] = useState("");
+
+  useEffect(() => {
+    if (!replay) return;
+    setView("summary");
+    setQuestion(replay.question);
+  }, [replay?.nonce]);
 
   useEffect(() => {
     live.current = true;
@@ -58,13 +71,30 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
     setBusy("question");
     setError("");
     setAnswer(null);
+    const query = question.trim();
     try {
-      const result = await api.generalQuestion(dossier, question.trim(), language);
+      const result = await api.generalQuestion(dossier, query, language);
       const current = await api.overview(dossier);
       if (live.current) {
         setOverview(current);
-        if (current.revision === result.revision) setAnswer(result);
+        if (current.revision === result.revision) {
+          setAnswer(result);
+          setAsked(query);
+        }
       }
+      const passage = (ref: string): HistoryPassage | null => {
+        const source = current.sources[ref];
+        return source?.text ? {
+          document_id: source.document_id, name: source.name, text: source.text, page: source.page,
+          start: source.start, end: source.end, content_kind: source.content_kind ?? null, has_original_pdf: source.has_original_pdf,
+        } : null;
+      };
+      void workspace?.record("general", query, {
+        claims: result.claims.map((claim) => ({
+          text: claim.text, sources: claim.source_ids.map(passage).filter(Boolean) as HistoryPassage[],
+        })),
+        limits: result.limits,
+      }, result.claims.length);
     } catch (e) {
       if (live.current) setError((e as Error).message);
     } finally {
@@ -82,7 +112,24 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
     }
   }
 
-  function content(items: SummaryClaim[], limits: string) {
+  async function pinSource(ref: string, origin: string) {
+    if (!workspace) return;
+    setError("");
+    try {
+      const exact = await api.generalSource(dossier, ref);
+      if (!exact.text) throw new Error("Cette source ne peut pas être épinglée.");
+      await workspace.pin({
+        document_id: exact.document_id, document_name: exact.name, text: exact.text, origin: "summary",
+        page: exact.page, content_kind: exact.content_kind, has_original_pdf: exact.has_original_pdf,
+        question: origin || undefined,
+        ...(exact.start !== undefined && exact.end !== undefined && !exact.content_kind ? { start: exact.start, end: exact.end } : {}),
+      });
+    } catch (e) {
+      if (live.current) setError((e as Error).message);
+    }
+  }
+
+  function content(items: SummaryClaim[], limits: string, origin = "") {
     return <>
       {items.length > 0 && <ul className="general-claims">{items.map(claim => (
         <li key={JSON.stringify(claim)}>
@@ -92,11 +139,20 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
             if (!source) return null;
             const label = [source.name, source.page && `p. ${source.page}`,
               source.content_kind === "image_description" && t("Description d’image")].filter(Boolean).join(" · ");
-            return <button type="button" className="general-citation" key={ref}
-              title={label} aria-label={`${t("Source")} ${index + 1} · ${label}`}
-              onClick={() => void openSource(ref)}>
-              <FileText size={13} aria-hidden="true" /> {t("Source")} {index + 1}{source.page && ` · p. ${source.page}`}
-            </button>;
+            const pinned = source.text ? workspace?.find(source.document_id, source.text) : undefined;
+            return <span className="general-citation-group" key={ref}>
+              <button type="button" className="general-citation"
+                title={label} aria-label={`${t("Source")} ${index + 1} · ${label}`}
+                onClick={() => void openSource(ref)}>
+                <FileText size={13} aria-hidden="true" /> {t("Source")} {index + 1}{source.page && ` · p. ${source.page}`}
+              </button>
+              {workspace && <button type="button" className="general-citation-pin" aria-pressed={!!pinned}
+                title={t(pinned ? "Dans le carnet" : "Épingler cette source")}
+                aria-label={`${t(pinned ? "Dans le carnet" : "Épingler cette source")} · ${t("Source")} ${index + 1}`}
+                disabled={!!pinned} onClick={() => void pinSource(ref, origin)}>
+                <Pin size={13} aria-hidden="true" />
+              </button>}
+            </span>;
           })}</div>
         </li>
       ))}</ul>}
@@ -133,15 +189,14 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
   const tree = overview?.tree;
   const preparing = overview?.status === "preparing" || busy === "prepare";
 
-  return <section className="general-panel" aria-label={t("Général")}>
-    <nav className="chronology-views" aria-label={t("Affichage du mode Général")}>
-      <Button type="button" aria-pressed={view === "summary"} variant={view === "summary" ? "default" : "outline"}
-        onClick={() => setView("summary")}>{t("Synthèse")}</Button>
-      <Button type="button" aria-pressed={view === "chronology"} variant={view === "chronology" ? "default" : "outline"}
-        onClick={() => setView("chronology")}>{t("Chronologie")}</Button>
+  return <section className="general-panel" aria-label={t("Vue d’ensemble")}>
+    <nav className="mode-switch" aria-label={t("Affichage de la vue d’ensemble")}>
+      <button type="button" aria-pressed={view === "summary"} onClick={() => setView("summary")}>{t("Synthèse")}</button>
+      <button type="button" aria-pressed={view === "chronology"} onClick={() => setView("chronology")}>{t("Chronologie")}</button>
     </nav>
-    {error && <p className="general-error" role="alert">{error}</p>}
-    {view === "chronology" ? <ChronologyPanel dossier={dossier} documentLanguage={documentLanguage} onOpen={onOpen} /> : <div className="general-layout">
+    {error && <p className="general-error" role="alert">{t(error)}</p>}
+    {view === "chronology" ? <ChronologyPanel dossier={dossier} documentLanguage={documentLanguage} onOpen={onOpen}
+      workspace={workspace} onShowNotebook={onShowNotebook} /> : <div className="general-layout">
       <div className="general-overview">
         <article className="general-card general-intro">
           <div className="general-card-heading">
@@ -159,7 +214,7 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
             : !preparing && overview?.status !== "error" && <p>{t(overview ? "Synthèse indisponible" : "Chargement…")}</p>}
           {overview?.status === "error" && <p className="general-error" role="alert">
             {t(overview.error === "qwen_unreachable"
-              ? "Qwen ne répond pas. Vérifiez le tunnel SSH, puis relancez la synthèse."
+              ? "L’analyse automatique ne répond pas. Réessayez plus tard, ou vérifiez la connexion au serveur distant, puis relancez la synthèse."
               : "La préparation de la synthèse a échoué. Vous pouvez la relancer.")}
           </p>}
           {preparing && <p className="general-progress" role="status"><LoaderCircle size={16} aria-hidden="true" />{t("Synthèse en préparation…")}</p>}
@@ -194,12 +249,13 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch }: {
               {t(busy === "question" ? "Réponse en cours…" : "Poser la question")}
             </Button>
             <Button type="button" variant="outline" disabled={!question.trim()}
-              onClick={() => onSearch(question.trim())}>{t("Approfondir en recherche")}</Button>
+              onClick={() => onSearch(question.trim())}>{t("Chercher les passages précis")}</Button>
           </div>
         </form>
         {answer && answer.revision === overview?.revision && <article className="general-card" aria-live="polite">
           <div className="general-card-heading"><h2>{t("Réponse sourcée")}</h2></div>
-          {content(answer.claims, answer.limits)}
+          {content(answer.claims, answer.limits, asked)}
+          {workspace && <p className="general-note">{t("Question et réponse notées dans le journal du carnet.")}</p>}
         </article>}
       </div>
     </div>}

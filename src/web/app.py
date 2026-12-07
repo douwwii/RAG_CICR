@@ -2,6 +2,9 @@
 from contextlib import asynccontextmanager
 import logging
 from pathlib import Path
+from threading import Lock
+from time import monotonic
+from urllib.request import urlopen
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
@@ -22,6 +25,52 @@ from web.document_analysis import dossier_sources, stream_analysis, uploaded_sou
 from web.management import ImportInProgressError
 from prompt_languages import DocumentLanguage
 from web.workspace import register_routes as register_workspace_routes
+from ollama_client import OllamaClient
+
+SERVICE_PROBE_SECONDS = 15
+SERVICE_PROBE_TIMEOUT = 3
+
+
+def ollama_reachable(base_url):
+    """Le serveur Ollama répond-il à la liste des modèles en moins de trois secondes ?"""
+    try:
+        with urlopen(base_url.rstrip('/') + '/api/tags', timeout=SERVICE_PROBE_TIMEOUT) as response:
+            return response.status == 200
+    except Exception:
+        return False
+
+
+class ServiceProbe:
+    """État des services distants, au plus un appel réseau par URL et par période de cache.
+
+    Indépendant du verrou du service : une sonde lente ne bloque ni recherche ni import.
+    """
+
+    def __init__(self):
+        self.lock = Lock()
+        self.cache = None
+
+    def status(self, service):
+        with self.lock:
+            if self.cache and monotonic() - self.cache[0] < SERVICE_PROBE_SECONDS:
+                return self.cache[1]
+            from ocr import client as ocr_client
+            targets = {}
+            if isinstance(service.llm, OllamaClient):
+                targets['analysis'] = service.llm.config
+            targets['transcription'] = ocr_client().config
+            reached = {}
+            value = {}
+            for name in ('analysis', 'transcription'):
+                config = targets.get(name)
+                if config is None:
+                    value[name] = {'status': 'unknown', 'model': None}
+                    continue
+                if config.base_url not in reached:
+                    reached[config.base_url] = ollama_reachable(config.base_url)
+                value[name] = {'status': 'ok' if reached[config.base_url] else 'unreachable', 'model': config.model_name}
+            self.cache = (monotonic(), value)
+            return value
 
 
 async def validate_pdf_upload(file):
@@ -44,6 +93,7 @@ class SearchRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=100, strict=True)
     candidate_k: int | None = Field(default=None, ge=1, le=100, strict=True)
     diversify: bool = Field(default=False, strict=True)
+    analysis: bool = Field(default=True, strict=True)
     mode: Literal['semantic'] = 'semantic'
     document_ids: list[str] | None = Field(default=None, max_length=200)
 
@@ -153,6 +203,12 @@ def create_app(factory=WebService):
                               'preparation': 'contexte_coherent' if config.coherent else 'historique'},
                 'reranking': {'enabled': True, 'candidate_limit': request.app.state.service.rerank_candidates}}
 
+    probe = ServiceProbe()
+
+    @app.get('/api/health/services')
+    def health_services(request: Request):
+        return probe.status(request.app.state.service)
+
     @app.get('/api/dossiers')
     def dossiers(request: Request):
         return request.app.state.service.dossiers()
@@ -251,7 +307,7 @@ def create_app(factory=WebService):
         return request.app.state.service.search_analysis(dossier_id, body.question, body.top_k,
                                                          candidate_k=body.candidate_k,
                                                          mode=body.mode, document_ids=body.document_ids,
-                                                         diversify=body.diversify)
+                                                         diversify=body.diversify, analysis=body.analysis)
 
     @app.post('/api/excerpt-translation')
     def excerpt_translation(body: ExcerptTranslationRequest, request: Request):

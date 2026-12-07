@@ -346,7 +346,8 @@ class WebService(Management):
                     score=score, page_start=None, page_end=None,
                     name=f'{p.field_label} · {persons.get(p.person_id, p.person_id)}', kind=p.source_kind)
 
-    def retrieve_candidates(self, dossier_id, question, candidate_k=30, *, mode='semantic', document_ids=None, diversify=False):
+    def retrieve_candidates(self, dossier_id, question, candidate_k=30, *, mode='semantic', document_ids=None, diversify=False,
+                            rewrite=True):
         available = self.require_dossier(dossier_id)
         if mode != 'semantic':
             raise ValueError('Seule la recherche sémantique est disponible.')
@@ -358,11 +359,12 @@ class WebService(Management):
             return []
         with self.lock:
             embedder = self.encoder()
-        client = self.llm
-        if isinstance(client, OllamaClient):
-            client = OllamaClient(client.config.model_copy(update={'num_predict': 512, 'timeout_seconds': 45.0}))
-        question = rewrite_question(client, question, embedder, validation_lock=self.lock,
-                                    document_language=self.jobs.language(dossier_id))
+        if rewrite:
+            client = self.llm
+            if isinstance(client, OllamaClient):
+                client = OllamaClient(client.config.model_copy(update={'num_predict': 512, 'timeout_seconds': 45.0}))
+            question = rewrite_question(client, question, embedder, validation_lock=self.lock,
+                                        document_language=self.jobs.language(dossier_id))
         with self.lock, Catalog(self.catalog_path, read_only=True) as catalog:
             documents = {d.document_id: d for d in catalog.list_documents(dossier_id)}
             if document_ids is not None:
@@ -411,12 +413,22 @@ class WebService(Management):
             # Keep cosine order for the fallback; membership retains the diversity.
             return sorted(selected, key=lambda r: r['score'], reverse=True)
 
-    def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None, diversify=False):
+    def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None, diversify=False,
+                        analysis=True):
         if not 1 <= top_k <= 100:
             raise ValueError('Entre 1 et 100 résultats sont requis.')
         options = {} if mode == 'semantic' and document_ids is None else dict(mode=mode, document_ids=document_ids)
         if diversify:
             options['diversify'] = True
+        if not analysis:
+            # Recherche rapide : ni reformulation ni jugement Qwen, classement cosinus seul.
+            candidates = self.retrieve_candidates(dossier_id, question,
+                                                  self.rerank_candidates if candidate_k is None else candidate_k,
+                                                  rewrite=False, **options)
+            return dict(results=candidates[:top_k], assessment=None,
+                        reranking=dict(status='skipped', candidate_count=len(candidates), calls=0,
+                                       duration_seconds=0.0, warning=None, cached=False),
+                        retrieval=dict(mode=mode, document_ids=document_ids, diversify=diversify))
         candidates = self.retrieve_candidates(dossier_id, question,
                                               self.rerank_candidates if candidate_k is None else candidate_k, **options)
         model = self.llm.config.model_name if isinstance(self.llm, OllamaClient) else type(self.llm).__name__

@@ -6,9 +6,9 @@ Sillage permet d’importer des PDF et des fichiers texte dans un dossier, d’y
 |---|---|
 | Trouver un passage exact | [Recherche sémantique](README-web.md#recherche-sémantique) dans les documents indexés du dossier |
 | Interroger plusieurs pièces ou déposer un fichier pour une question | [Analyse documentaire](README-web.md#analyse-documentaire) avec citations par pièce |
-| Obtenir une vue d’ensemble du dossier | [Mode Général](README-web.md#mode-général) avec synthèses et réponses sourcées |
+| Obtenir une vue d’ensemble du dossier | [Vue d’ensemble](README-web.md#vue-densemble) avec synthèses et réponses sourcées |
 | Transcrire un scan | [OCR Inkling](README-web.md#ocr-inkling), relecture puis ajout explicite à la recherche |
-| Conserver et structurer ses déductions | [Carnet de l’enquêteur](README-web.md#carnet-de-lenquêteur) : passages épinglés, notes, protagonistes, relations et export |
+| Conserver et structurer ses déductions | [Carnet de l’enquêteur](README-web.md#carnet-de-lenquêteur) : passages épinglés, notes, protagonistes, relations, événements, journal des recherches, export, rapport imprimable et sauvegarde |
 
 ## Trouver le bon contexte
 
@@ -31,7 +31,7 @@ Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modè
 - Recherche : mode sémantique uniquement, filtrage par dossier et documents, 30 candidats par défaut, reranking V3 ; deux curseurs de 1 à 100 règlent les candidats et les extraits affichés (5 par défaut).
 - Interface : français, anglais, espagnol et arabe ; lecture RTL pour l'arabe.
 - Langue majoritaire par dossier : choix indépendant de l’interface pour les consignes Qwen et la reformulation des recherches ; voir le [guide](README-web.md#langue-majoritaire-du-dossier).
-- Stockages : catalogue SQLite, tâches SQLite, carnet de l’enquêteur (`workspace.sqlite`), Qdrant local et fichiers sources/artefacts.
+- Stockages : catalogue SQLite, tâches SQLite, carnet de l’enquêteur et journal des recherches (`workspace.sqlite`, schéma v2 migré automatiquement), Qdrant local et fichiers sources/artefacts.
 
 Le profil réellement chargé dépend de `web_data/active_index.json`. Vérifier `GET /api/health` après démarrage. **L'absence de manifeste n'active pas automatiquement BGE-M3** : construire l'index selon le [guide d'installation](README-web.md#installation) avant d'utiliser une installation neuve.
 
@@ -66,4 +66,4 @@ Les dépendances nécessaires à la suite complète sont dans `requirements-dev.
 
 Le dossier est sélectionné explicitement ; un nom n'est jamais une clé d'identité. Les passages doivent rester alignés avec leur texte source et leurs pages physiques. Un score cosinus ou un jugement Qwen n'est pas une probabilité de vérité.
 
-L’import numérique refuse les pages sans texte extractible ; les scans passent par l’[onglet OCR](README-web.md#ocr-inkling). Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.
+L’import numérique refuse les pages sans texte extractible ; les scans passent par l’onglet [Numériser un scan](README-web.md#ocr-inkling). Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.

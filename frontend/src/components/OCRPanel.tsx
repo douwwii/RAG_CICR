@@ -256,7 +256,7 @@ export function OCRPanel({
       )
     : reading
       ? t(
-          "Inkling lit les pages une à une. Vous pouvez déjà consulter les pages terminées.",
+          "La transcription avance page par page. Vous pouvez déjà consulter les pages terminées.",
         )
       : running
         ? t(
@@ -369,7 +369,7 @@ export function OCRPanel({
           </div>
           <p className="ocr-hint">
             {t(
-              "Le document sera transmis à Inkling sur le serveur de Stéphane.",
+              "Le document sera envoyé au service de transcription, sur un serveur distant.",
             )}
           </p>
         </section>
@@ -450,7 +450,7 @@ export function OCRPanel({
               <p className="ocr-hint">
                 {t(
                   doc.job?.error ||
-                    "Vérifiez le tunnel vers le serveur puis réessayez.",
+                    "Vérifiez la connexion au serveur distant, puis réessayez.",
                 )}
               </p>
               <Button disabled={busy} onClick={() => void action("retry")}>
@@ -669,7 +669,7 @@ export function OCRPanel({
               <div className="ocr-secondary-group">
                 <p>
                   {t(
-                    "En cas de mauvaise lecture, demandez à Inkling de relire cette page. Les corrections non enregistrées seront perdues.",
+                    "Si la page a été mal lue, demandez une nouvelle transcription. Les corrections non enregistrées seront perdues.",
                   )}
                 </p>
                 <Button

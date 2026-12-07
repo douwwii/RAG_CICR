@@ -18,6 +18,12 @@ import type {
   WorkspacePin,
   WorkspaceRelation,
   WorkspaceStatus,
+  WorkspaceEvent,
+  WorkspaceEventValues,
+  HistoryEntry,
+  HistoryKind,
+  HistoryDetails,
+  ServicesHealth,
 } from "../types";
 import type { Language } from "../i18n";
 import type { Chronology } from "../types";
@@ -154,11 +160,12 @@ export const api = {
   documents: (id: string) =>
     request<SourceDocument[]>(scope(id) + "/documents"),
   search: (id: string, question: string, signal: AbortSignal, document_ids: string[] | null,
-    candidate_k: number, top_k: number, diversify: boolean) =>
+    candidate_k: number, top_k: number, diversify: boolean, analysis = true) =>
     request<SearchResponse>(scope(id) + "/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, top_k, candidate_k, document_ids, diversify }),
+      // « analysis » n’est envoyé que pour la recherche rapide : un serveur plus ancien reste compatible.
+      body: JSON.stringify({ question, top_k, candidate_k, document_ids, diversify, ...(analysis ? {} : { analysis: false }) }),
       signal,
     }),
   translateExcerpt: (id: string, text: string, language: Language, signal: AbortSignal) =>
@@ -190,6 +197,20 @@ export const api = {
     (page === undefined ? "" : `#page=${page}`),
   workspace: (id: string) => request<Workspace>(workspaceScope(id)),
   workspaceExport: (id: string) => "/api" + workspaceScope(id) + "/export",
+  workspaceReport: (id: string) => "/api" + workspaceScope(id) + "/report",
+  workspaceBackup: (id: string) => "/api" + workspaceScope(id) + "/backup",
+  services: (signal?: AbortSignal) => request<ServicesHealth>("/health/services", { signal }),
+  addHistory: (id: string, data: { kind: HistoryKind; question: string; details: HistoryDetails; result_count: number }) =>
+    request<HistoryEntry>(workspaceScope(id) + "/history", sendJson("POST", data)),
+  deleteHistory: (id: string, entry: string) =>
+    request(workspaceScope(id) + `/history/${encodeURIComponent(entry)}`, { method: "DELETE" }),
+  clearHistory: (id: string) => request(workspaceScope(id) + "/history", { method: "DELETE" }),
+  createEvent: (id: string, data: WorkspaceEventValues) =>
+    request<WorkspaceEvent>(workspaceScope(id) + "/events", sendJson("POST", data)),
+  updateEvent: (id: string, event: string, data: Partial<WorkspaceEventValues>) =>
+    request<WorkspaceEvent>(workspaceScope(id) + `/events/${encodeURIComponent(event)}`, sendJson("PATCH", data)),
+  deleteEvent: (id: string, event: string) =>
+    request(workspaceScope(id) + `/events/${encodeURIComponent(event)}`, { method: "DELETE" }),
   pinItem: (id: string, data: WorkspacePin) => request<WorkspaceItem>(workspaceScope(id) + "/items", sendJson("POST", data)),
   updateItem: (id: string, item: string, data: { status?: WorkspaceStatus; comment?: string }) =>
     request<WorkspaceItem>(workspaceScope(id) + `/items/${encodeURIComponent(item)}`, sendJson("PATCH", data)),

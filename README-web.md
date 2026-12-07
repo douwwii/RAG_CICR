@@ -39,7 +39,7 @@ Sur un poste déjà installé, conserver `catalogue.sqlite` et `web_data/` : auc
 
 Ouvrir **http://127.0.0.1:5173**. `Ctrl+C` arrête l’interface (port 5173) et l’API (port 8000). Le lanceur refuse de démarrer si un port est occupé : un seul backend doit ouvrir le stockage Qdrant local.
 
-Contrôler le profil chargé avec `curl --fail http://127.0.0.1:8000/api/health` : la référence indique `retrieval.model=BAAI/bge-m3` et `retrieval.preparation=contexte_coherent`. Ce contrôle ne teste pas la connexion à Qwen.
+Contrôler le profil chargé avec `curl --fail http://127.0.0.1:8000/api/health` : la référence indique `retrieval.model=BAAI/bge-m3` et `retrieval.preparation=contexte_coherent`. Ce contrôle ne teste pas la connexion à Qwen ; `GET /api/health/services` l’indique pour Qwen et Inkling (`ok`, `unreachable` ou `unknown`, sonde de 3 s mise en cache 15 s).
 
 Lancement manuel, dans deux terminaux : `.venv/bin/python -m uvicorn web.app:app --app-dir src --host 127.0.0.1 --port 8000`, puis `cd frontend && pnpm dev`.
 
@@ -102,6 +102,7 @@ La question est reformulée par Qwen, encodée par BGE-M3, puis comparée aux pa
 - **Reformulation** : des contrôles conservateurs (noms, nombres, négation, incertitude) peuvent la refuser ; la question originale est alors utilisée.
 - **Reranking** : Qwen attribue à chaque passage retenu une catégorie (`direct`, `partial`, `context`, `unrelated`) et une justification facultative. Les textes affichés restent ceux de la source. Les candidats sont jugés par lots ; au-delà de 12 résultats, la fusion finale s’appuie sur les jugements des lots, avec un avertissement.
 - **Repli** : réponse invalide, délai ou modèle occupé donnent le classement cosinus avec un avertissement, sans bilan.
+- **Recherche rapide** (`analysis: false`) : ni reformulation ni jugement Qwen ; la question est encodée telle quelle et les passages sont classés par similarité. Réponse immédiate, `reranking.status = "skipped"`, sans bilan ni catégories. Utile quand Qwen est indisponible.
 - **Cache** : les 32 dernières analyses réussies sont gardées en mémoire ; redémarrer le backend le vide.
 
 Le score affiché est une similarité cosinus : il ne fixe pas l’ordre final et n’est pas une probabilité de vérité. Les catégories et justifications sont des jugements du modèle, à vérifier dans la source.
@@ -132,24 +133,24 @@ L’interface existe en français, anglais, espagnol et arabe (lecture de droite
 
 ## Analyse documentaire
 
-Sous **Rechercher → Analyse documentaire**, sélectionner des pièces du dossier ou déposer directement des PDF numériques et des fichiers texte, puis poser une question en précisant les éléments à relever. Les dépôts directs ne sont ni conservés ni indexés ; pour un scan, publier d’abord sa transcription OCR.
+Sous **Rechercher → Analyser des pièces une à une**, sélectionner des pièces du dossier ou déposer directement des PDF numériques et des fichiers texte, puis poser une question en précisant les éléments à relever. Les dépôts directs ne sont ni conservés ni indexés ; pour un scan, publier d’abord sa transcription OCR.
 
 Chaque pièce est lue en entier, par sections chevauchantes, et les constats arrivent au fil du traitement. Chaque citation doit être retrouvée dans le texte source avant d’être affichée, puis ouvre le lecteur à la bonne page. L’indicateur de couverture compte les sections traitées, celles en erreur et les citations non localisées. Même avec une couverture complète, Qwen peut omettre un constat ou mal interpréter un extrait.
 
-## Mode Général
+## Vue d’ensemble
 
-L’onglet Général affiche une synthèse du dossier, développable par thème, document et section, avec liens vers les sources. Elle est préparée après chaque import dans une file indépendante ; pour un dossier existant ou après une erreur, cliquer sur **Préparer la synthèse**. Consulter une synthèse disponible ne demande pas Qwen ; en préparer une ou poser une question inédite, si.
+L’onglet **Vue d’ensemble** affiche une synthèse du dossier, développable par thème, document et section, avec liens vers les sources. Elle est préparée après chaque import dans une file indépendante ; pour un dossier existant ou après une erreur, cliquer sur **Préparer la synthèse**. Consulter une synthèse disponible ne demande pas Qwen ; en préparer une ou poser une question inédite, si.
 
 - La couverture indique les documents inclus et exclus : une synthèse peut être partielle.
 - Les résumés suivent la langue du dossier (français si non définie), les réponses celle de l’interface.
-- Une question s’appuie sur le résumé global, deux thèmes et deux documents choisis par recouvrement lexical. Pour une question précise, utiliser **Approfondir en recherche**.
+- Une question s’appuie sur le résumé global, deux thèmes et deux documents choisis par recouvrement lexical. Pour une question précise, utiliser **Chercher les passages précis**.
 - Déplacements, suppressions et changements de langue rendent la synthèse obsolète : la préparer à nouveau.
 
 Les synthèses sont des données dérivées, stockées dans `web_data/summaries.sqlite`. Une citation valide ne garantit pas l’exactitude de l’interprétation, et une omission ne démontre pas l’absence d’information dans le dossier.
 
 ### Chronologie
 
-Le bouton **Chronologie** du mode Général affiche les mentions datées relevées dans les pièces publiées, par année et par mois, filtrables par document et par personne citée (noms tels qu’écrits). Elle est préparée après chaque import ; **Compléter la chronologie** relance seulement les sections en erreur.
+Le bouton **Chronologie** de la vue d’ensemble affiche les mentions datées relevées dans les pièces publiées, par année et par mois, filtrables par document et par personne citée (noms tels qu’écrits). Elle est préparée après chaque import ; **Compléter la chronologie** relance seulement les sections en erreur.
 
 Une mention est le relevé de ce qu’un passage dit, **pas un fait établi**. Chaque entrée affiche la citation exacte, un résumé automatique, sa modalité (affirmé, rapporté, incertain, nié) et le signal « Date déduite » quand l’année ne figure pas dans l’expression de date. Une citation ou une date que le code ne retrouve pas dans la source est rejetée.
 
@@ -159,7 +160,7 @@ API : `GET` et `POST /api/dossiers/{id}/overview`, `GET` et `POST /api/dossiers/
 
 ## OCR Inkling
 
-L’onglet **OCR** transcrit un scan avec le modèle vision Inkling, sur le serveur du tunnel. Il travaille dans un espace de préparation indépendant des dossiers.
+L’onglet **Numériser un scan** transcrit un scan avec le modèle vision Inkling, sur le serveur du tunnel. Il travaille dans un espace de préparation indépendant des dossiers.
 
 1. Choisir un PDF puis « Lancer la transcription ». Les pages sont rendues une à une à 200 DPI et lues séquentiellement ; chaque page terminée est sauvegardée.
 2. Le document passe à l’état **OCR à vérifier** et reste exclu de la recherche. Comparer chaque page au scan, corriger la transcription et les descriptions d’image (une ligne vide sépare deux photos).
@@ -175,16 +176,22 @@ Les nouvelles transcriptions appartiennent au dossier technique `__ocr_workspace
 
 ## Carnet de l’enquêteur
 
-L’onglet **Carnet** conserve ce que l’enquêteur déduit d’un dossier. Rien n’y est ajouté par Qwen : les cartes portent l’étiquette « Écrit par l’enquêteur » ou, pour un texte copié d’une pièce, « Extrait de la pièce ». Le carnet est stocké dans `web_data/workspace.sqlite`, séparé de l’index. **Sauvegardez ce fichier avec le catalogue : il ne peut pas être régénéré.**
+L’onglet **Carnet** conserve ce que l’enquêteur déduit d’un dossier. Rien n’y est ajouté par Qwen : un texte copié d’une pièce porte l’étiquette « Extrait exact de la pièce », et ce qu’écrit l’enquêteur est signalé en jaune « surligneur ». Le carnet est stocké dans `web_data/workspace.sqlite`, séparé de l’index. **Sauvegardez ce fichier avec le catalogue : il ne peut pas être régénéré.**
 
-- **Passages épinglés** : le bouton « Épingler » figure sur chaque résultat de recherche et sur chaque constat d’analyse portant sur une pièce du dossier. Le serveur refuse un extrait qu’il ne retrouve pas dans la source. Chaque passage reçoit un statut (« À vérifier », « Confirmé », « Contredit », « Écarté ») et une annotation.
+- **Passages épinglés** : le bouton « Épingler » figure sur chaque résultat de recherche, chaque constat d’analyse, chaque source de la synthèse et chaque mention de la chronologie. Après un épinglage, « Voir dans le carnet » mène au passage. Le serveur refuse un extrait qu’il ne retrouve pas dans la source. Chaque passage reçoit un statut (« À vérifier », « Confirmé », « Contredit », « Écarté ») et une annotation.
 - **Notes** : titre, texte brut et passages épinglés liés.
 - **Protagonistes et relations** : personnes, lieux, organisations, avec leurs variantes de nom telles qu’écrites dans les pièces. Deux protagonistes ne sont jamais fusionnés automatiquement. Une relation relie deux protagonistes par un libellé libre, avec statut et passages à l’appui. Le graphe indique le type par la forme du nœud et le statut par le trait ; la liste sous le graphe en est la version textuelle.
-- **Export** : « Exporter le carnet » télécharge un fichier Markdown où notes et relations renvoient aux passages cités par un numéro.
+- **Événements** : faits datés établis par l’enquêteur (dates AAAA, AAAA-MM ou AAAA-MM-JJ, années 1000 à 2100), reliés à des protagonistes et à des passages. Une date invalide est refusée, jamais corrigée. Une mention de la chronologie peut être épinglée avec sa mention d’origine.
+- **Journal des recherches** : chaque recherche, analyse ou question sur la vue d’ensemble est notée automatiquement, avec la question et les passages proposés à ce moment-là. « Reposer la question » la relance. Le journal est une trace : on peut supprimer une entrée ou le vider, pas la modifier. Un échec d’enregistrement n’interrompt pas la recherche.
+- **Export Markdown** : « Exporter → Texte Markdown » télécharge un fichier où notes et relations renvoient aux passages cités par un numéro.
+- **Rapport imprimable** : page HTML autonome (événements, protagonistes, relations, notes, passages avec statut, journal), à imprimer ou enregistrer en PDF depuis le navigateur.
+- **Sauvegarde** : fichier JSON complet du carnet d’un dossier. La restauration depuis ce fichier n’est pas encore disponible ; la sauvegarde de référence reste la copie de `workspace.sqlite`.
 
 Le carnet d’un dossier archivé reste lisible et exportable, mais n’est plus modifiable.
 
-API, sous `/api/dossiers/{id}/workspace` : `GET` (état complet), `GET /export`, puis `POST`, `PATCH` et `DELETE` sur `/items`, `/notes`, `/entities` et `/relations`.
+Une sélection faite dans le lecteur peut être épinglée : le serveur la retrouve dans la source aux blancs près et conserve le texte exact de la pièce.
+
+API, sous `/api/dossiers/{id}/workspace` : `GET` (état complet, avec `history`), `GET /export`, `GET /report`, `GET /backup`, puis `POST`, `PATCH` et `DELETE` sur `/items`, `/notes`, `/entities`, `/relations` et `/events` ; `POST` et `DELETE` sur `/history` (`DELETE /history` vide le journal). Le schéma passe en version 2 au premier démarrage ; garder une copie de `workspace.sqlite` avant la mise à jour.
 
 ## Gestion des dossiers et des documents
 

@@ -1,4 +1,4 @@
-import { BookOpen, CircleHelp, FileSearch, FolderOpen, Layers, Pin, ScanText, Search, X } from "lucide-react";
+import { Activity, BookOpen, CircleHelp, Compass, FolderOpen, NotebookPen, ScanText, Search, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useLanguage } from "../i18n";
 import { Button } from "./ui/button";
@@ -9,55 +9,62 @@ export function HelpDialog() {
   const [activeTopic, setActiveTopic] = useState(0);
   const topics = [
     {
+      icon: Compass,
+      title: t("Premiers pas"),
+      paragraphs: [
+        t("1. Créez un dossier pour l’affaire, puis ajoutez-y les pièces (PDF ou fichiers texte). Un document scanné passe d’abord par « Numériser un scan »."),
+        t("2. Dans « Rechercher », posez une question en langage courant. Ouvrez chaque passage avec « Voir dans le document » pour le vérifier dans la pièce d’origine."),
+        t("3. Épinglez ce qui compte : le passage est copié mot pour mot dans le carnet, avec sa pièce et sa page. Donnez-lui un statut et votre annotation."),
+        t("4. Le journal du carnet garde automatiquement la trace de chaque recherche. Exportez un rapport imprimable quand vous devez rendre compte."),
+      ],
+    },
+    {
       icon: Search,
-      title: t("Recherche spécifique"),
+      title: t("Rechercher"),
       paragraphs: [
-        t("Posez une question précise sur le dossier actif. Sillage classe les passages les plus pertinents. Vous pouvez limiter la recherche à certaines pièces et régler le nombre de passages examinés et affichés."),
-      ],
-    },
-    {
-      icon: FileSearch,
-      title: t("Analyse documentaire"),
-      paragraphs: [
-        t("Demandez un relevé selon vos critères. Sélectionnez des pièces du dossier, déposez des PDF numériques ou des fichiers texte, ou combinez les deux. Les dépôts directs restent dans la session d’analyse. Les constats apparaissent par pièce avec leurs citations."),
-        t("Le compteur indique les sections traitées, les erreurs et les citations non localisées. Même lorsque toutes les sections ont été traitées, certains éléments peuvent manquer."),
-      ],
-    },
-    {
-      icon: Layers,
-      title: t("Général"),
-      paragraphs: [
-        t("Prenez connaissance du dossier à partir des résumés par thème et par pièce. Consultez la couverture de la synthèse, posez une question sur le dossier et ouvrez les sources pour approfondir."),
-        t("L’onglet Chronologie relève les mentions datées des pièces. Chaque entrée cite un passage et n’est pas un fait établi ; filtrez par pièce ou par personne citée et ouvrez la source pour vérifier."),
-      ],
-    },
-    {
-      icon: Pin,
-      title: t("Carnet"),
-      paragraphs: [
-        t("Épinglez un résultat de recherche ou un constat d’analyse pour en garder une copie exacte, avec sa pièce et sa page. Donnez-lui un statut (à vérifier, confirmé, contredit, écarté) et ajoutez votre annotation."),
-        t("Rédigez des notes, décrivez les protagonistes et leurs variantes de nom, puis reliez-les dans le graphe des relations. Ce que vous écrivez reste distinct des textes générés et n’est jamais modifié par une réindexation. Exportez le carnet en Markdown."),
-      ],
-    },
-    {
-      icon: ScanText,
-      title: "OCR",
-      paragraphs: [
-        t("Transcrivez un PDF numérisé ou mixte depuis l’espace OCR. Relisez le texte et les descriptions d’image page par page, corrigez-les, puis choisissez dans quel dossier ajouter la transcription vérifiée à la recherche."),
-      ],
-    },
-    {
-      icon: FolderOpen,
-      title: t("Dossiers et documents"),
-      paragraphs: [
-        t("Créez un dossier pour regrouper vos pièces. Importez-y les documents à retrouver dans la recherche. Les menus de gestion permettent de déplacer les pièces et d’archiver ou de restaurer un dossier."),
+        t("« Retrouver un passage » : posez une question précise. L’analyse automatique lit les passages les plus proches et indique s’ils répondent à la question. Vous pouvez limiter la recherche à certaines pièces."),
+        t("La recherche rapide ne fait pas appel à l’analyse automatique : elle répond en quelques secondes, en classant les passages par proximité de sens. Utilisez-la si l’analyse est lente ou injoignable."),
+        t("« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). Chaque pièce choisie est lue en entier et les constats sont cités. Un fichier extérieur peut être ajouté pour cette seule analyse."),
       ],
     },
     {
       icon: BookOpen,
-      title: t("Consulter les sources"),
+      title: t("Vue d’ensemble"),
       paragraphs: [
-        t("Ouvrez une citation pour lire le passage dans son contexte, à la page d’origine lorsqu’elle est connue. Lorsqu’une traduction est disponible, comparez-la au texte original dans le lecteur."),
+        t("La synthèse résume le dossier par thème et par pièce. Chaque affirmation renvoie à ses sources, que vous pouvez ouvrir ou épingler."),
+        t("La chronologie relève les dates citées dans les pièces. Ce sont des mentions, pas des faits établis : épinglez-les, faites-en des événements du carnet, et rattachez les noms cités à vos protagonistes."),
+      ],
+    },
+    {
+      icon: NotebookPen,
+      title: t("Carnet"),
+      paragraphs: [
+        t("Passages : copies exactes des extraits épinglés, avec leur statut (à vérifier, confirmé, contredit, écarté) et votre annotation. Vous pouvez aussi épingler un texte sélectionné dans le lecteur."),
+        t("Notes, protagonistes et liens, événements : ce que vous écrivez reste distinct des textes générés et n’est jamais modifié par Sillage."),
+        t("Journal : chaque recherche, analyse et question est notée avec les passages proposés à ce moment-là. « Reposer la question » permet de la relancer."),
+        t("Exporter : rapport imprimable (ou PDF), texte Markdown, ou copie de sauvegarde complète à conserver en lieu sûr."),
+      ],
+    },
+    {
+      icon: ScanText,
+      title: t("Numériser un scan"),
+      paragraphs: [
+        t("Transcrivez un PDF scanné : le service de transcription lit chaque page. Relisez et corrigez le texte page par page, puis choisissez le dossier où l’ajouter. Rien n’est ajouté à la recherche sans votre vérification."),
+      ],
+    },
+    {
+      icon: FolderOpen,
+      title: t("Dossiers et pièces"),
+      paragraphs: [
+        t("Le bouton ⚙ d’un dossier permet de le renommer, de choisir la langue principale de ses pièces, de l’archiver ou de le supprimer. Le menu ⋯ d’une pièce permet de la déplacer ou de la supprimer."),
+        t("Sillage se souvient du dossier et de l’onglet ouverts : vous reprenez là où vous vous étiez arrêté."),
+      ],
+    },
+    {
+      icon: Activity,
+      title: t("Services distants"),
+      paragraphs: [
+        t("L’analyse automatique et la transcription fonctionnent sur un serveur distant. Leur état apparaît en haut de la colonne de gauche. S’ils sont injoignables, la recherche rapide, la lecture des pièces et le carnet restent disponibles."),
       ],
     },
   ];

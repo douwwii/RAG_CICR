@@ -255,9 +255,10 @@
     "ar": "قد تؤدي القيم المرتفعة إلى إبطاء البحث. يقتصر عدد النتائج على المقاطع المتاحة من بين المقاطع التي تم فحصها."
   },
   "Classement final fondé sur les jugements de pertinence des lots ; vérifiez les sources.": {
-    "en": "Final ranking based on relevance judgments from batches; check the sources.",
-    "es": "Clasificación final basada en los juicios de pertinencia de los lotes; compruebe las fuentes.",
-    "ar": "يعتمد الترتيب النهائي على أحكام الصلة لكل دفعة؛ تحقق من المصادر."
+    "fr": "Classement établi par lots par l’analyse automatique ; vérifiez les sources.",
+    "en": "Ranking built in batches by the automatic analysis; check the sources.",
+    "es": "Clasificación establecida por lotes por el análisis automático; compruebe las fuentes.",
+    "ar": "ترتيب أعدّه التحليل الآلي على دفعات؛ تحقّق من المصادر."
   },
   "En attente": {
     "en": "Queued",
@@ -280,9 +281,10 @@
     "ar": "خطأ"
   },
   "Non indexé": {
-    "en": "Not indexed",
-    "es": "Sin indexar",
-    "ar": "غير مفهرس"
+    "fr": "Pas encore consultable",
+    "en": "Not searchable yet",
+    "es": "Aún no consultable",
+    "ar": "غير قابل للبحث بعد"
   },
   "RECHERCHE DOCUMENTAIRE": {
     "en": "DOCUMENT SEARCH",
@@ -870,29 +872,34 @@
     "ar": "جاهز للإرسال"
   },
   "Selon Qwen, les passages sélectionnés permettent de répondre directement à la question.": {
-    "en": "According to Qwen, the selected passages directly answer the question.",
-    "es": "Según Qwen, los pasajes seleccionados responden directamente a la pregunta.",
-    "ar": "وفقًا لـ Qwen، تجيب المقاطع المحددة مباشرة عن السؤال."
+    "fr": "Selon l’analyse automatique, ces passages répondent directement à la question.",
+    "en": "According to the automatic analysis, these passages directly answer the question.",
+    "es": "Según el análisis automático, estos pasajes responden directamente a la pregunta.",
+    "ar": "وفقًا للتحليل الآلي، تجيب هذه المقاطع مباشرة عن السؤال."
   },
   "Selon Qwen, ces passages ne répondent qu’à une partie de la question.": {
-    "en": "According to Qwen, these passages answer only part of the question.",
-    "es": "Según Qwen, estos pasajes solo responden a una parte de la pregunta.",
-    "ar": "وفقًا لـ Qwen، تجيب هذه المقاطع عن جزء من السؤال فقط."
+    "fr": "Selon l’analyse automatique, ces passages ne répondent qu’à une partie de la question.",
+    "en": "According to the automatic analysis, these passages answer only part of the question.",
+    "es": "Según el análisis automático, estos pasajes solo responden a una parte de la pregunta.",
+    "ar": "وفقًا للتحليل الآلي، لا تجيب هذه المقاطع إلا عن جزء من السؤال."
   },
   "Selon Qwen, ces extraits apportent du contexte mais pas de réponse explicite.": {
-    "en": "According to Qwen, these passages provide context but no explicit answer.",
-    "es": "Según Qwen, estos pasajes aportan contexto pero no una respuesta explícita.",
-    "ar": "وفقًا لـ Qwen، توفر هذه المقاطع سياقًا دون إجابة صريحة."
+    "fr": "Selon l’analyse automatique, ces extraits apportent du contexte mais pas de réponse explicite.",
+    "en": "According to the automatic analysis, these extracts give context but no explicit answer.",
+    "es": "Según el análisis automático, estos extractos aportan contexto pero no una respuesta explícita.",
+    "ar": "وفقًا للتحليل الآلي، تقدّم هذه المقتطفات سياقًا دون إجابة صريحة."
   },
   "Selon Qwen, aucune réponse explicite n’est présente dans ces extraits ; cela ne prouve pas son absence du dossier.": {
-    "en": "According to Qwen, no explicit answer appears in these passages; this does not prove its absence from the case.",
-    "es": "Según Qwen, estos pasajes no contienen una respuesta explícita; esto no demuestra su ausencia del expediente.",
-    "ar": "وفقًا لـ Qwen، لا توجد إجابة صريحة في هذه المقاطع؛ وهذا لا يثبت غيابها عن الملف."
+    "fr": "Selon l’analyse automatique, ces extraits ne contiennent pas de réponse explicite ; cela ne prouve pas qu’elle manque au dossier.",
+    "en": "According to the automatic analysis, these extracts contain no explicit answer; that does not prove it is missing from the case.",
+    "es": "Según el análisis automático, estos extractos no contienen una respuesta explícita; eso no prueba que falte en el expediente.",
+    "ar": "وفقًا للتحليل الآلي، لا تتضمن هذه المقتطفات إجابة صريحة؛ وهذا لا يثبت غيابها عن الملف."
   },
   "Qwen relève des éléments contradictoires ; les extraits doivent être confrontés sans trancher automatiquement.": {
-    "en": "Qwen identifies conflicting accounts; compare the passages without automatically deciding which is true.",
-    "es": "Qwen identifica relatos contradictorios; compare los pasajes sin decidir automáticamente cuál es verdadero.",
-    "ar": "يرصد Qwen روايات متعارضة؛ ينبغي مقارنتها دون الحسم التلقائي في صحتها."
+    "fr": "L’analyse automatique relève des éléments contradictoires : confrontez les extraits, elle ne tranche pas à votre place.",
+    "en": "The automatic analysis found conflicting elements: compare the extracts yourself, it does not decide for you.",
+    "es": "El análisis automático detecta elementos contradictorios: compare los extractos, no decide por usted.",
+    "ar": "رصد التحليل الآلي عناصر متناقضة: قارن المقتطفات بنفسك، فهو لا يحسم نيابةً عنك."
   },
   "Les extraits suivants apportent seulement du contexte ou une proximité thématique.": {
     "en": "The following passages provide only context or thematic similarity.",
@@ -905,9 +912,10 @@
     "ar": "تجيب بعض المقاطع صراحة، بينما تغطي أخرى جزءًا من السؤال فقط."
   },
   "Chargement du modèle d’embedding": {
-    "en": "Loading embedding model",
-    "es": "Cargando modelo de embeddings",
-    "ar": "جارٍ تحميل نموذج التضمين"
+    "fr": "Préparation du moteur de recherche",
+    "en": "Preparing the search engine",
+    "es": "Preparando el motor de búsqueda",
+    "ar": "تهيئة محرك البحث"
   },
   "Extraction du texte": {
     "en": "Extracting text",
@@ -915,19 +923,22 @@
     "ar": "جارٍ استخراج النص"
   },
   "Découpage thématique par Qwen": {
-    "en": "Qwen thematic segmentation",
-    "es": "Segmentación temática con Qwen",
-    "ar": "التقسيم الموضوعي بواسطة Qwen"
+    "fr": "Découpage en passages",
+    "en": "Splitting into passages",
+    "es": "División en pasajes",
+    "ar": "التقسيم إلى مقاطع"
   },
   "Préparation des extraits indexables": {
-    "en": "Preparing passages for indexing",
-    "es": "Preparando pasajes para indexar",
-    "ar": "جارٍ إعداد المقاطع للفهرسة"
+    "fr": "Préparation des passages",
+    "en": "Preparing passages",
+    "es": "Preparando los pasajes",
+    "ar": "تحضير المقاطع"
   },
   "Embeddings et indexation": {
-    "en": "Embedding and indexing",
-    "es": "Embeddings e indexación",
-    "ar": "التضمين والفهرسة"
+    "fr": "Mise en place pour la recherche",
+    "en": "Making it searchable",
+    "es": "Preparando la búsqueda",
+    "ar": "تهيئة المستند للبحث"
   },
   "Terminé": {
     "en": "Completed",
@@ -940,9 +951,10 @@
     "ar": "توقف"
   },
   "Découpage Qwen": {
-    "en": "Qwen segmentation",
-    "es": "Segmentación Qwen",
-    "ar": "تقسيم Qwen"
+    "fr": "Découpage en passages",
+    "en": "Splitting into passages",
+    "es": "División en pasajes",
+    "ar": "التقسيم إلى مقاطع"
   },
   "caractères": {
     "en": "characters",
@@ -965,14 +977,16 @@
     "ar": "فشلت المعالجة. راجع سجل الخادم."
   },
   "Qwen est indisponible ou sa réponse est incomplète. Vérifiez le tunnel SSH puis réessayez.": {
-    "en": "Qwen unavailable or response incomplete. Check the SSH tunnel and retry.",
-    "es": "Qwen no disponible o respuesta incompleta. Compruebe el túnel SSH y reintente.",
-    "ar": "Qwen غير متاح أو إجابته غير مكتملة. تحقق من نفق SSH وأعد المحاولة."
+    "fr": "L’analyse automatique est indisponible ou sa réponse est incomplète. Vérifiez la connexion au serveur distant, puis réessayez.",
+    "en": "The automatic analysis is unavailable or its answer is incomplete. Check the connection to the remote server, then try again.",
+    "es": "El análisis automático no está disponible o su respuesta está incompleta. Compruebe la conexión con el servidor remoto y vuelva a intentarlo.",
+    "ar": "التحليل الآلي غير متاح أو إجابته ناقصة. تحقّق من الاتصال بالخادم البعيد ثم أعد المحاولة."
   },
   "Qwen interrompu : vérifiez le tunnel puis réimportez le même PDF pour reprendre.": {
-    "en": "Qwen interrupted: check the tunnel, then import the same PDF to resume.",
-    "es": "Qwen interrumpido: compruebe el túnel e importe el mismo PDF para continuar.",
-    "ar": "توقف Qwen: تحقق من النفق ثم أعد استيراد ملف PDF نفسه لاستئناف المعالجة."
+    "fr": "Analyse automatique interrompue : vérifiez la connexion au serveur distant, puis ajoutez à nouveau le même PDF pour reprendre.",
+    "en": "Automatic analysis interrupted: check the connection to the remote server, then add the same PDF again to resume.",
+    "es": "Análisis automático interrumpido: compruebe la conexión con el servidor remoto y vuelva a añadir el mismo PDF para continuar.",
+    "ar": "انقطع التحليل الآلي: تحقّق من الاتصال بالخادم البعيد، ثم أضف ملف PDF نفسه مجددًا للاستئناف."
   },
   "Nouveau dossier": {
     "en": "New case",
@@ -2178,5 +2192,1232 @@
     "en": "Others",
     "es": "Otros",
     "ar": "آخرون"
+  },
+  "Pièces à analyser": {
+    "en": "Documents to analyse",
+    "es": "Piezas que analizar",
+    "ar": "المستندات المراد تحليلها"
+  },
+  "Limiter à certaines pièces": {
+    "en": "Limit to some documents",
+    "es": "Limitar a algunas piezas",
+    "ar": "حصر البحث في بعض المستندات"
+  },
+  "sélectionnée(s)": {
+    "en": "selected",
+    "es": "seleccionada(s)",
+    "ar": "محدد(ة)"
+  },
+  "aucune sélectionnée": {
+    "en": "none selected",
+    "es": "ninguna seleccionada",
+    "ar": "لم يُحدَّد أي مستند"
+  },
+  "toutes les pièces": {
+    "en": "all documents",
+    "es": "todas las piezas",
+    "ar": "جميع المستندات"
+  },
+  "Tout sélectionner": {
+    "en": "Select all",
+    "es": "Seleccionar todo",
+    "ar": "تحديد الكل"
+  },
+  "Tout désélectionner": {
+    "en": "Clear selection",
+    "es": "Quitar la selección",
+    "ar": "إلغاء تحديد الكل"
+  },
+  "Aucune pièce prête pour l’instant.": {
+    "en": "No document is ready yet.",
+    "es": "Todavía no hay ninguna pieza lista.",
+    "ar": "لا يوجد مستند جاهز حتى الآن."
+  },
+  "Aucun dossier ouvert": {
+    "en": "No case open",
+    "es": "Ningún expediente abierto",
+    "ar": "لا يوجد ملف مفتوح"
+  },
+  "Choisissez un dossier dans la colonne de gauche, ou créez-en un pour y ranger les pièces d’une affaire.": {
+    "en": "Choose a case in the left column, or create one to hold the documents of an investigation.",
+    "es": "Elija un expediente en la columna izquierda o cree uno para guardar las piezas de un caso.",
+    "ar": "اختر ملفًا من العمود الجانبي، أو أنشئ ملفًا جديدًا لحفظ مستندات القضية."
+  },
+  "Créer un dossier": {
+    "en": "Create a case",
+    "es": "Crear un expediente",
+    "ar": "إنشاء ملف"
+  },
+  "Carnet d’enquête documentaire": {
+    "en": "Document investigation notebook",
+    "es": "Cuaderno de investigación documental",
+    "ar": "دفتر التحقيق الوثائقي"
+  },
+  "Numériser un scan": {
+    "en": "Digitise a scan",
+    "es": "Digitalizar un escaneo",
+    "ar": "رقمنة مستند ممسوح"
+  },
+  "pièce(s) prête(s)": {
+    "en": "document(s) ready",
+    "es": "pieza(s) lista(s)",
+    "ar": "مستند(ات) جاهزة"
+  },
+  "en préparation": {
+    "en": "being prepared",
+    "es": "en preparación",
+    "ar": "قيد التحضير"
+  },
+  "passage(s) dans le carnet": {
+    "en": "passage(s) in the notebook",
+    "es": "pasaje(s) en el cuaderno",
+    "ar": "مقطع(مقاطع) في الدفتر"
+  },
+  "Retrouver un passage": {
+    "en": "Find a passage",
+    "es": "Encontrar un pasaje",
+    "ar": "العثور على مقطع"
+  },
+  "Analyser des pièces une à une": {
+    "en": "Analyse documents one by one",
+    "es": "Analizar las piezas una a una",
+    "ar": "تحليل المستندات واحدًا تلو الآخر"
+  },
+  "Dossier archivé": {
+    "en": "Archived case",
+    "es": "Expediente archivado",
+    "ar": "ملف مؤرشف"
+  },
+  "Pour commencer": {
+    "en": "Getting started",
+    "es": "Para empezar",
+    "ar": "للبدء"
+  },
+  "Ajoutez les pièces de l’affaire.": {
+    "en": "Add the case documents.",
+    "es": "Añada las piezas del caso.",
+    "ar": "أضف مستندات القضية."
+  },
+  "PDF ou fichiers texte. Pour un document scanné, passez par « Numériser un scan ».": {
+    "en": "PDF or text files. For a scanned document, use “Digitise a scan”.",
+    "es": "PDF o archivos de texto. Para un documento escaneado, use «Digitalizar un escaneo».",
+    "ar": "ملفات PDF أو نصية. للمستند الممسوح ضوئيًا، استخدم «رقمنة مستند ممسوح»."
+  },
+  "Posez vos questions.": {
+    "en": "Ask your questions.",
+    "es": "Haga sus preguntas.",
+    "ar": "اطرح أسئلتك."
+  },
+  "Sillage retrouve les passages utiles et vous montre la page d’origine.": {
+    "en": "Sillage finds the useful passages and shows you the original page.",
+    "es": "Sillage encuentra los pasajes útiles y le muestra la página original.",
+    "ar": "يعثر Sillage على المقاطع المفيدة ويعرض لك الصفحة الأصلية."
+  },
+  "Gardez l’essentiel.": {
+    "en": "Keep what matters.",
+    "es": "Guarde lo esencial.",
+    "ar": "احتفظ بالأهم."
+  },
+  "Épinglez les passages importants dans le carnet et annotez-les.": {
+    "en": "Pin important passages to the notebook and annotate them.",
+    "es": "Fije los pasajes importantes en el cuaderno y anótelos.",
+    "ar": "ثبّت المقاطع المهمة في الدفتر وأضف ملاحظاتك عليها."
+  },
+  "Ajouter des pièces": {
+    "en": "Add documents",
+    "es": "Añadir piezas",
+    "ar": "إضافة مستندات"
+  },
+  "L’analyse automatique est injoignable : une recherche complète risque d’échouer ou d’être très longue.": {
+    "en": "Automatic analysis is unreachable: a full search may fail or take a very long time.",
+    "es": "El análisis automático no responde: una búsqueda completa puede fallar o tardar mucho.",
+    "ar": "التحليل الآلي غير متاح: قد يفشل البحث الكامل أو يستغرق وقتًا طويلًا جدًا."
+  },
+  "Passer en recherche rapide": {
+    "en": "Switch to quick search",
+    "es": "Pasar a búsqueda rápida",
+    "ar": "التبديل إلى البحث السريع"
+  },
+  "Votre question": {
+    "en": "Your question",
+    "es": "Su pregunta",
+    "ar": "سؤالك"
+  },
+  "Par exemple : Qui a vu la personne pour la dernière fois, et où ?": {
+    "en": "For example: Who last saw the person, and where?",
+    "es": "Por ejemplo: ¿Quién vio a la persona por última vez y dónde?",
+    "ar": "مثال: من رأى الشخص آخر مرة، وأين؟"
+  },
+  "Recherche rapide": {
+    "en": "Quick search",
+    "es": "Búsqueda rápida",
+    "ar": "بحث سريع"
+  },
+  "Quelques secondes, sans avis de l’analyse automatique sur la pertinence des passages.": {
+    "en": "A few seconds, without the automatic analysis judging how relevant the passages are.",
+    "es": "Unos segundos, sin la valoración del análisis automático sobre la pertinencia de los pasajes.",
+    "ar": "بضع ثوانٍ، دون رأي التحليل الآلي في مدى صلة المقاطع."
+  },
+  "Réglages avancés": {
+    "en": "Advanced settings",
+    "es": "Ajustes avanzados",
+    "ar": "إعدادات متقدمة"
+  },
+  "examinés": {
+    "en": "examined",
+    "es": "examinados",
+    "ar": "مفحوصة"
+  },
+  "affichés": {
+    "en": "shown",
+    "es": "mostrados",
+    "ar": "معروضة"
+  },
+  "Passages examinés": {
+    "en": "Passages examined",
+    "es": "Pasajes examinados",
+    "ar": "المقاطع المفحوصة"
+  },
+  "Plus il y en a, plus la recherche est complète, mais longue.": {
+    "en": "More passages make the search more thorough, but slower.",
+    "es": "Cuantos más haya, más completa es la búsqueda, pero más larga.",
+    "ar": "كلما زاد عددها كان البحث أشمل، لكنه أطول."
+  },
+  "Passages affichés": {
+    "en": "Passages shown",
+    "es": "Pasajes mostrados",
+    "ar": "المقاطع المعروضة"
+  },
+  "Nombre de passages présentés à la fin.": {
+    "en": "Number of passages presented at the end.",
+    "es": "Número de pasajes presentados al final.",
+    "ar": "عدد المقاطع المعروضة في النهاية."
+  },
+  "Varier les pièces dans les résultats": {
+    "en": "Vary the documents in the results",
+    "es": "Variar las piezas en los resultados",
+    "ar": "تنويع المستندات في النتائج"
+  },
+  "Ctrl + Entrée pour lancer": {
+    "en": "Ctrl + Enter to search",
+    "es": "Ctrl + Intro para buscar",
+    "ar": "Ctrl + Enter للبحث"
+  },
+  "L’analyse automatique lit chaque passage examiné ; cela peut prendre plusieurs minutes. Vous pouvez annuler et relancer en recherche rapide.": {
+    "en": "The automatic analysis reads every passage examined; this can take several minutes. You can cancel and run a quick search instead.",
+    "es": "El análisis automático lee cada pasaje examinado; puede tardar varios minutos. Puede cancelar y repetir con la búsqueda rápida.",
+    "ar": "يقرأ التحليل الآلي كل مقطع مفحوص، وقد يستغرق ذلك عدة دقائق. يمكنك الإلغاء وإعادة المحاولة بالبحث السريع."
+  },
+  "pièce(s) en préparation : elles seront consultables à la fin.": {
+    "en": "document(s) being prepared: they will be searchable once done.",
+    "es": "pieza(s) en preparación: se podrán consultar al terminar.",
+    "ar": "مستند(ات) قيد التحضير: ستصبح قابلة للبحث عند الانتهاء."
+  },
+  "Posez une question": {
+    "en": "Ask a question",
+    "es": "Haga una pregunta",
+    "ar": "اطرح سؤالًا"
+  },
+  "comme vous la poseriez à un collègue.": {
+    "en": "as you would ask a colleague.",
+    "es": "como se la haría a un colega.",
+    "ar": "كما تطرحه على زميل."
+  },
+  "Vérifiez dans la pièce": {
+    "en": "Check the document",
+    "es": "Compruebe en la pieza",
+    "ar": "تحقّق في المستند"
+  },
+  "avec « Voir dans le document » : la page d’origine s’ouvre à droite.": {
+    "en": "with “View in document”: the original page opens on the right.",
+    "es": "con «Ver en el documento»: la página original se abre a la derecha.",
+    "ar": "عبر «عرض في المستند»: تُفتح الصفحة الأصلية في الجانب."
+  },
+  "Épinglez ce qui compte": {
+    "en": "Pin what matters",
+    "es": "Fije lo importante",
+    "ar": "ثبّت ما يهم"
+  },
+  "pour le retrouver dans le carnet, avec votre annotation.": {
+    "en": "to find it again in the notebook, with your note.",
+    "es": "para encontrarlo en el cuaderno, con su anotación.",
+    "ar": "لتجده في الدفتر مع ملاحظتك."
+  },
+  "Chaque recherche est aussi notée dans le journal du carnet.": {
+    "en": "Every search is also recorded in the notebook log.",
+    "es": "Cada búsqueda se anota también en el diario del cuaderno.",
+    "ar": "تُسجَّل كل عملية بحث أيضًا في سجل الدفتر."
+  },
+  "J’ai compris": {
+    "en": "Got it",
+    "es": "Entendido",
+    "ar": "فهمت"
+  },
+  "Notée dans le journal du carnet": {
+    "en": "Recorded in the notebook log",
+    "es": "Anotada en el diario del cuaderno",
+    "ar": "سُجّل في سجل الدفتر"
+  },
+  "Recherche rapide : les passages sont classés par proximité de sens, sans avis de l’analyse automatique. Lisez-les avec attention.": {
+    "en": "Quick search: passages are ranked by closeness of meaning, without the automatic analysis. Read them carefully.",
+    "es": "Búsqueda rápida: los pasajes se ordenan por proximidad de sentido, sin el análisis automático. Léalos con atención.",
+    "ar": "بحث سريع: رُتّبت المقاطع حسب تقارب المعنى دون رأي التحليل الآلي. اقرأها بعناية."
+  },
+  "Pourquoi ce passage ?": {
+    "en": "Why this passage?",
+    "es": "¿Por qué este pasaje?",
+    "ar": "لماذا هذا المقطع؟"
+  },
+  "Proximité de sens (indicateur technique)": {
+    "en": "Closeness of meaning (technical indicator)",
+    "es": "Proximidad de sentido (indicador técnico)",
+    "ar": "تقارب المعنى (مؤشر تقني)"
+  },
+  "Essayez une autre formulation, des mots plus simples, ou vérifiez que les pièces sont prêtes pour la recherche.": {
+    "en": "Try another wording or simpler words, or check that the documents are ready for search.",
+    "es": "Pruebe otra formulación o palabras más sencillas, o compruebe que las piezas estén listas para la búsqueda.",
+    "ar": "جرّب صياغة أخرى أو كلمات أبسط، أو تحقّق من أن المستندات جاهزة للبحث."
+  },
+  "Rattacher ce nom à un protagoniste": {
+    "en": "Link this name to a person",
+    "es": "Vincular este nombre a un protagonista",
+    "ar": "ربط هذا الاسم بأحد الأشخاص"
+  },
+  "Rattacher": {
+    "en": "Link",
+    "es": "Vincular",
+    "ar": "ربط"
+  },
+  "Protagoniste": {
+    "en": "Person",
+    "es": "Protagonista",
+    "ar": "الشخص"
+  },
+  "Ajouter comme variante": {
+    "en": "Add as another spelling",
+    "es": "Añadir como variante",
+    "ar": "إضافة كصيغة أخرى للاسم"
+  },
+  "Créer un protagoniste": {
+    "en": "Create a person",
+    "es": "Crear un protagonista",
+    "ar": "إنشاء شخص"
+  },
+  "Rattaché à": {
+    "en": "Linked to",
+    "es": "Vinculado a",
+    "ar": "مرتبط بـ"
+  },
+  "Reprise dans un événement du carnet": {
+    "en": "Used in a notebook event",
+    "es": "Incluida en un evento del cuaderno",
+    "ar": "مُدرجة في حدث من الدفتر"
+  },
+  "En faire un événement": {
+    "en": "Make it an event",
+    "es": "Convertir en evento",
+    "ar": "تحويله إلى حدث"
+  },
+  "Événement établi par l’enquêteur": {
+    "en": "Event established by the investigator",
+    "es": "Evento establecido por el investigador",
+    "ar": "حدث أثبته المحقق"
+  },
+  "Modifier dans le carnet": {
+    "en": "Edit in the notebook",
+    "es": "Modificar en el cuaderno",
+    "ar": "تعديل في الدفتر"
+  },
+  "événement(s) établi(s)": {
+    "en": "established event(s)",
+    "es": "evento(s) establecido(s)",
+    "ar": "حدث(أحداث) مثبتة"
+  },
+  "Protagonistes du carnet": {
+    "en": "People in the notebook",
+    "es": "Protagonistas del cuaderno",
+    "ar": "أشخاص الدفتر"
+  },
+  "Noms non rattachés": {
+    "en": "Unlinked names",
+    "es": "Nombres sin vincular",
+    "ar": "أسماء غير مرتبطة"
+  },
+  "Afficher": {
+    "en": "Show",
+    "es": "Mostrar",
+    "ar": "عرض"
+  },
+  "Mentions automatiques": {
+    "en": "Automatic mentions",
+    "es": "Menciones automáticas",
+    "ar": "الإشارات الآلية"
+  },
+  "Mes événements": {
+    "en": "My events",
+    "es": "Mis eventos",
+    "ar": "أحداثي"
+  },
+  "Dates de rédaction des pièces": {
+    "en": "Dates the documents were written",
+    "es": "Fechas de redacción de las piezas",
+    "ar": "تواريخ تحرير المستندات"
+  },
+  "Sans date exploitable": {
+    "en": "No usable date",
+    "es": "Sin fecha aprovechable",
+    "ar": "بلا تاريخ قابل للاستخدام"
+  },
+  "Par exemple : toutes les mentions d’un véhicule, avec sa description": {
+    "en": "For example: every mention of a vehicle, with its description",
+    "es": "Por ejemplo: todas las menciones de un vehículo, con su descripción",
+    "ar": "مثال: كل إشارة إلى مركبة مع وصفها"
+  },
+  "Ajouter un fichier hors dossier": {
+    "en": "Add a file from outside the case",
+    "es": "Añadir un archivo externo al expediente",
+    "ar": "إضافة ملف من خارج الملف"
+  },
+  "Il sera analysé pour cette question seulement, sans être ajouté au dossier.": {
+    "en": "It is analysed for this question only and is not added to the case.",
+    "es": "Se analizará solo para esta pregunta, sin añadirse al expediente.",
+    "ar": "سيُحلَّل لهذا السؤال فقط دون إضافته إلى الملف."
+  },
+  "Les constats sont rédigés par l’analyse automatique. Vérifiez chacun dans sa source : une omission reste possible.": {
+    "en": "Findings are written by the automatic analysis. Check each one in its source: something may be missing.",
+    "es": "Las constataciones las redacta el análisis automático. Compruebe cada una en su fuente: puede haber omisiones.",
+    "ar": "النتائج من صياغة التحليل الآلي. تحقّق من كل واحدة في مصدرها: قد يفوت شيء."
+  },
+  "Constat automatique": {
+    "en": "Automatic finding",
+    "es": "Constatación automática",
+    "ar": "نتيجة آلية"
+  },
+  "Actions pour": {
+    "en": "Actions for",
+    "es": "Acciones para",
+    "ar": "إجراءات لـ"
+  },
+  "Plus d’actions": {
+    "en": "More actions",
+    "es": "Más acciones",
+    "ar": "مزيد من الإجراءات"
+  },
+  "Relancer la préparation": {
+    "en": "Prepare again",
+    "es": "Volver a preparar",
+    "ar": "إعادة التحضير"
+  },
+  "Déplacer vers un autre dossier": {
+    "en": "Move to another case",
+    "es": "Mover a otro expediente",
+    "ar": "نقل إلى ملف آخر"
+  },
+  "Supprimer du dossier…": {
+    "en": "Delete from the case…",
+    "es": "Eliminar del expediente…",
+    "ar": "حذف من الملف…"
+  },
+  "Pièces du dossier": {
+    "en": "Case documents",
+    "es": "Piezas del expediente",
+    "ar": "مستندات الملف"
+  },
+  "Retrouver une pièce…": {
+    "en": "Find a document…",
+    "es": "Buscar una pieza…",
+    "ar": "البحث عن مستند…"
+  },
+  "Ouvrir dans le lecteur": {
+    "en": "Open in the reader",
+    "es": "Abrir en el lector",
+    "ar": "فتح في القارئ"
+  },
+  "scan transcrit": {
+    "en": "transcribed scan",
+    "es": "escaneo transcrito",
+    "ar": "مسح منسوخ"
+  },
+  "Vue d’ensemble": {
+    "en": "Overview",
+    "es": "Vista general",
+    "ar": "نظرة عامة"
+  },
+  "Affichage de la vue d’ensemble": {
+    "en": "Overview display",
+    "es": "Vista general: visualización",
+    "ar": "طريقة عرض النظرة العامة"
+  },
+  "Chercher les passages précis": {
+    "en": "Find the exact passages",
+    "es": "Buscar los pasajes precisos",
+    "ar": "البحث عن المقاطع الدقيقة"
+  },
+  "Question et réponse notées dans le journal du carnet.": {
+    "en": "Question and answer recorded in the notebook log.",
+    "es": "Pregunta y respuesta anotadas en el diario del cuaderno.",
+    "ar": "سُجّل السؤال والجواب في سجل الدفتر."
+  },
+  "Premiers pas": {
+    "en": "First steps",
+    "es": "Primeros pasos",
+    "ar": "الخطوات الأولى"
+  },
+  "1. Créez un dossier pour l’affaire, puis ajoutez-y les pièces (PDF ou fichiers texte). Un document scanné passe d’abord par « Numériser un scan ».": {
+    "en": "1. Create a case for the investigation, then add its documents (PDF or text files). A scanned document goes through “Digitise a scan” first.",
+    "es": "1. Cree un expediente para el caso y añada sus piezas (PDF o archivos de texto). Un documento escaneado pasa antes por «Digitalizar un escaneo».",
+    "ar": "1. أنشئ ملفًا للقضية ثم أضف إليه المستندات (PDF أو ملفات نصية). يمر المستند الممسوح ضوئيًا أولًا عبر «رقمنة مستند ممسوح»."
+  },
+  "2. Dans « Rechercher », posez une question en langage courant. Ouvrez chaque passage avec « Voir dans le document » pour le vérifier dans la pièce d’origine.": {
+    "en": "2. In “Search”, ask a question in plain language. Open each passage with “View in document” to check it in the original.",
+    "es": "2. En «Buscar», haga una pregunta en lenguaje corriente. Abra cada pasaje con «Ver en el documento» para comprobarlo en la pieza original.",
+    "ar": "2. في «بحث» اطرح سؤالًا بلغة عادية. افتح كل مقطع عبر «عرض في المستند» للتحقق منه في المستند الأصلي."
+  },
+  "3. Épinglez ce qui compte : le passage est copié mot pour mot dans le carnet, avec sa pièce et sa page. Donnez-lui un statut et votre annotation.": {
+    "en": "3. Pin what matters: the passage is copied word for word into the notebook, with its document and page. Give it a status and your note.",
+    "es": "3. Fije lo importante: el pasaje se copia literalmente en el cuaderno, con su pieza y su página. Asígnele un estado y su anotación.",
+    "ar": "3. ثبّت ما يهم: يُنسخ المقطع حرفيًا في الدفتر مع مستنده وصفحته. أعطه حالة وأضف ملاحظتك."
+  },
+  "4. Le journal du carnet garde automatiquement la trace de chaque recherche. Exportez un rapport imprimable quand vous devez rendre compte.": {
+    "en": "4. The notebook log automatically keeps a record of every search. Export a printable report when you need to report back.",
+    "es": "4. El diario del cuaderno guarda automáticamente cada búsqueda. Exporte un informe imprimible cuando deba rendir cuentas.",
+    "ar": "4. يحتفظ سجل الدفتر تلقائيًا بأثر كل عملية بحث. صدّر تقريرًا قابلًا للطباعة عندما تحتاج إلى تقديم حساب."
+  },
+  "« Retrouver un passage » : posez une question précise. L’analyse automatique lit les passages les plus proches et indique s’ils répondent à la question. Vous pouvez limiter la recherche à certaines pièces.": {
+    "en": "“Find a passage”: ask a precise question. The automatic analysis reads the closest passages and says whether they answer it. You can limit the search to some documents.",
+    "es": "«Encontrar un pasaje»: haga una pregunta precisa. El análisis automático lee los pasajes más cercanos e indica si responden a la pregunta. Puede limitar la búsqueda a algunas piezas.",
+    "ar": "«العثور على مقطع»: اطرح سؤالًا دقيقًا. يقرأ التحليل الآلي أقرب المقاطع ويبيّن هل تجيب عن السؤال. يمكنك حصر البحث في بعض المستندات."
+  },
+  "La recherche rapide ne fait pas appel à l’analyse automatique : elle répond en quelques secondes, en classant les passages par proximité de sens. Utilisez-la si l’analyse est lente ou injoignable.": {
+    "en": "Quick search does not use the automatic analysis: it answers in a few seconds, ranking passages by closeness of meaning. Use it when the analysis is slow or unreachable.",
+    "es": "La búsqueda rápida no usa el análisis automático: responde en unos segundos, ordenando los pasajes por proximidad de sentido. Úsela si el análisis es lento o no responde.",
+    "ar": "لا يستعين البحث السريع بالتحليل الآلي: يجيب في ثوانٍ مرتّبًا المقاطع حسب تقارب المعنى. استخدمه إذا كان التحليل بطيئًا أو غير متاح."
+  },
+  "« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). Chaque pièce choisie est lue en entier et les constats sont cités. Un fichier extérieur peut être ajouté pour cette seule analyse.": {
+    "en": "“Analyse documents one by one”: ask for a list (for example every mention of a vehicle). Each chosen document is read in full and findings are quoted. An outside file can be added for this analysis only.",
+    "es": "«Analizar las piezas una a una»: pida un listado (por ejemplo todas las menciones de un vehículo). Cada pieza elegida se lee entera y las constataciones se citan. Se puede añadir un archivo externo solo para este análisis.",
+    "ar": "«تحليل المستندات واحدًا تلو الآخر»: اطلب حصرًا (مثل كل إشارة إلى مركبة). يُقرأ كل مستند مختار كاملًا وتُقتبس النتائج. يمكن إضافة ملف خارجي لهذا التحليل فقط."
+  },
+  "La synthèse résume le dossier par thème et par pièce. Chaque affirmation renvoie à ses sources, que vous pouvez ouvrir ou épingler.": {
+    "en": "The summary covers the case by theme and by document. Each statement points to its sources, which you can open or pin.",
+    "es": "La síntesis resume el expediente por tema y por pieza. Cada afirmación remite a sus fuentes, que puede abrir o fijar.",
+    "ar": "يلخّص الموجز الملف حسب الموضوع والمستند. تحيل كل عبارة إلى مصادرها التي يمكنك فتحها أو تثبيتها."
+  },
+  "La chronologie relève les dates citées dans les pièces. Ce sont des mentions, pas des faits établis : épinglez-les, faites-en des événements du carnet, et rattachez les noms cités à vos protagonistes.": {
+    "en": "The timeline lists dates mentioned in the documents. They are mentions, not established facts: pin them, turn them into notebook events and link the names to your people.",
+    "es": "La cronología recoge las fechas citadas en las piezas. Son menciones, no hechos establecidos: fíjelas, conviértalas en eventos del cuaderno y vincule los nombres a sus protagonistas.",
+    "ar": "يرصد التسلسل الزمني التواريخ الواردة في المستندات. إنها إشارات لا وقائع مثبتة: ثبّتها، وحوّلها إلى أحداث في الدفتر، واربط الأسماء بالأشخاص لديك."
+  },
+  "Passages : copies exactes des extraits épinglés, avec leur statut (à vérifier, confirmé, contredit, écarté) et votre annotation. Vous pouvez aussi épingler un texte sélectionné dans le lecteur.": {
+    "en": "Passages: exact copies of pinned extracts, with their status (to check, confirmed, contradicted, dismissed) and your note. You can also pin text selected in the reader.",
+    "es": "Pasajes: copias exactas de los extractos fijados, con su estado (por verificar, confirmado, contradicho, descartado) y su anotación. También puede fijar un texto seleccionado en el lector.",
+    "ar": "المقاطع: نسخ مطابقة للمقتطفات المثبتة مع حالتها (للتحقق، مؤكد، متناقض، مستبعد) وملاحظتك. يمكنك أيضًا تثبيت نص تحدده في القارئ."
+  },
+  "Notes, protagonistes et liens, événements : ce que vous écrivez reste distinct des textes générés et n’est jamais modifié par Sillage.": {
+    "en": "Notes, people and links, events: what you write stays separate from generated text and is never changed by Sillage.",
+    "es": "Notas, protagonistas y vínculos, eventos: lo que escribe queda separado de los textos generados y Sillage nunca lo modifica.",
+    "ar": "الملاحظات والأشخاص والروابط والأحداث: ما تكتبه يبقى منفصلًا عن النصوص المولّدة ولا يعدّله Sillage أبدًا."
+  },
+  "Journal : chaque recherche, analyse et question est notée avec les passages proposés à ce moment-là. « Reposer la question » permet de la relancer.": {
+    "en": "Log: every search, analysis and question is recorded with the passages offered at that time. “Ask again” runs it once more.",
+    "es": "Diario: cada búsqueda, análisis y pregunta se anota con los pasajes propuestos en ese momento. «Volver a preguntar» la repite.",
+    "ar": "السجل: تُسجَّل كل عملية بحث وتحليل وسؤال مع المقاطع المقترحة حينها. «إعادة طرح السؤال» تعيد تشغيله."
+  },
+  "Exporter : rapport imprimable (ou PDF), texte Markdown, ou copie de sauvegarde complète à conserver en lieu sûr.": {
+    "en": "Export: printable report (or PDF), Markdown text, or a full backup copy to keep somewhere safe.",
+    "es": "Exportar: informe imprimible (o PDF), texto Markdown o copia de seguridad completa para guardar en lugar seguro.",
+    "ar": "التصدير: تقرير قابل للطباعة (أو PDF)، أو نص Markdown، أو نسخة احتياطية كاملة تحفظها في مكان آمن."
+  },
+  "Transcrivez un PDF scanné : le service de transcription lit chaque page. Relisez et corrigez le texte page par page, puis choisissez le dossier où l’ajouter. Rien n’est ajouté à la recherche sans votre vérification.": {
+    "en": "Transcribe a scanned PDF: the transcription service reads each page. Review and correct the text page by page, then choose the case to add it to. Nothing is added to search without your review.",
+    "es": "Transcriba un PDF escaneado: el servicio de transcripción lee cada página. Revise y corrija el texto página a página y elija el expediente donde añadirlo. Nada se añade a la búsqueda sin su revisión.",
+    "ar": "انسخ ملف PDF ممسوحًا ضوئيًا: تقرأ خدمة النسخ كل صفحة. راجع النص وصحّحه صفحة صفحة، ثم اختر الملف الذي تضيفه إليه. لا يُضاف شيء إلى البحث دون مراجعتك."
+  },
+  "Dossiers et pièces": {
+    "en": "Cases and documents",
+    "es": "Expedientes y piezas",
+    "ar": "الملفات والمستندات"
+  },
+  "Le bouton ⚙ d’un dossier permet de le renommer, de choisir la langue principale de ses pièces, de l’archiver ou de le supprimer. Le menu ⋯ d’une pièce permet de la déplacer ou de la supprimer.": {
+    "en": "A case’s ⚙ button lets you rename it, choose the main language of its documents, archive or delete it. A document’s ⋯ menu lets you move or delete it.",
+    "es": "El botón ⚙ de un expediente permite renombrarlo, elegir el idioma principal de sus piezas, archivarlo o eliminarlo. El menú ⋯ de una pieza permite moverla o eliminarla.",
+    "ar": "يتيح زر ⚙ للملف إعادة تسميته واختيار اللغة الرئيسية لمستنداته وأرشفته أو حذفه. وتتيح قائمة ⋯ للمستند نقله أو حذفه."
+  },
+  "Sillage se souvient du dossier et de l’onglet ouverts : vous reprenez là où vous vous étiez arrêté.": {
+    "en": "Sillage remembers the open case and tab: you pick up where you left off.",
+    "es": "Sillage recuerda el expediente y la pestaña abiertos: retoma donde lo dejó.",
+    "ar": "يتذكر Sillage الملف والتبويب المفتوحين: تستأنف من حيث توقفت."
+  },
+  "Services distants": {
+    "en": "Remote services",
+    "es": "Servicios remotos",
+    "ar": "الخدمات البعيدة"
+  },
+  "L’analyse automatique et la transcription fonctionnent sur un serveur distant. Leur état apparaît en haut de la colonne de gauche. S’ils sont injoignables, la recherche rapide, la lecture des pièces et le carnet restent disponibles.": {
+    "en": "Automatic analysis and transcription run on a remote server. Their status appears at the top of the left column. If they are unreachable, quick search, reading documents and the notebook remain available.",
+    "es": "El análisis automático y la transcripción funcionan en un servidor remoto. Su estado aparece arriba en la columna izquierda. Si no responden, la búsqueda rápida, la lectura de las piezas y el cuaderno siguen disponibles.",
+    "ar": "يعمل التحليل الآلي والنسخ على خادم بعيد. تظهر حالتهما أعلى العمود الجانبي. إن تعذّر الوصول إليهما يبقى البحث السريع وقراءة المستندات والدفتر متاحة."
+  },
+  "Sillage lit la pièce et la prépare pour la recherche. Pour un PDF, cela peut prendre quelques minutes ; vous pouvez continuer à travailler pendant ce temps.": {
+    "en": "Sillage reads the document and prepares it for search. For a PDF this can take a few minutes; you can keep working meanwhile.",
+    "es": "Sillage lee la pieza y la prepara para la búsqueda. Para un PDF puede tardar unos minutos; mientras tanto puede seguir trabajando.",
+    "ar": "يقرأ Sillage المستند ويهيّئه للبحث. قد يستغرق ملف PDF بضع دقائق، ويمكنك مواصلة العمل خلالها."
+  },
+  "Dossier": {
+    "en": "Case",
+    "es": "Expediente",
+    "ar": "الملف"
+  },
+  "PDF de 1 000 pages au plus, dont le texte peut être sélectionné. Fichiers texte de 2 millions de caractères au plus.": {
+    "en": "PDFs of up to 1,000 pages with selectable text. Text files of up to 2 million characters.",
+    "es": "PDF de hasta 1000 páginas con texto seleccionable. Archivos de texto de hasta 2 millones de caracteres.",
+    "ar": "ملفات PDF حتى 1000 صفحة بنص قابل للتحديد. ملفات نصية حتى مليوني حرف."
+  },
+  "Un document scanné (photo, photocopie) doit d’abord être transcrit.": {
+    "en": "A scanned document (photo, photocopy) must be transcribed first.",
+    "es": "Un documento escaneado (foto, fotocopia) debe transcribirse antes.",
+    "ar": "يجب نسخ المستند الممسوح ضوئيًا (صورة، نسخة مصورة) أولًا."
+  },
+  "Ajouter au dossier": {
+    "en": "Add to the case",
+    "es": "Añadir al expediente",
+    "ar": "إضافة إلى الملف"
+  },
+  "La transcription avance page par page. Vous pouvez déjà consulter les pages terminées.": {
+    "en": "Transcription proceeds page by page. You can already view finished pages.",
+    "es": "La transcripción avanza página a página. Ya puede consultar las páginas terminadas.",
+    "ar": "يتقدّم النسخ صفحة صفحة. يمكنك الآن الاطلاع على الصفحات المنجزة."
+  },
+  "Le document sera envoyé au service de transcription, sur un serveur distant.": {
+    "en": "The document will be sent to the transcription service on a remote server.",
+    "es": "El documento se enviará al servicio de transcripción, en un servidor remoto.",
+    "ar": "سيُرسل المستند إلى خدمة النسخ على خادم بعيد."
+  },
+  "Si la page a été mal lue, demandez une nouvelle transcription. Les corrections non enregistrées seront perdues.": {
+    "en": "If the page was misread, ask for a new transcription. Unsaved corrections will be lost.",
+    "es": "Si la página se leyó mal, pida una nueva transcripción. Las correcciones no guardadas se perderán.",
+    "ar": "إذا قُرئت الصفحة خطأً فاطلب نسخًا جديدًا. ستضيع التصحيحات غير المحفوظة."
+  },
+  "Avis de l’analyse automatique": {
+    "en": "Automatic analysis opinion",
+    "es": "Valoración del análisis automático",
+    "ar": "رأي التحليل الآلي"
+  },
+  "passages examinés. Vérifiez dans les pièces : cet avis n’établit pas la vérité des faits.": {
+    "en": "passages examined. Check the documents: this opinion does not establish the facts.",
+    "es": "pasajes examinados. Compruebe en las piezas: esta valoración no establece la verdad de los hechos.",
+    "ar": "مقاطع مفحوصة. تحقّق في المستندات: هذا الرأي لا يثبت صحة الوقائع."
+  },
+  "Sans analyse automatique, la recherche rapide reste possible : elle classe les passages par proximité de sens, sans avis sur leur pertinence. Pour rétablir le service, vérifiez la connexion au serveur distant (voir le guide d’installation).": {
+    "en": "Without automatic analysis, quick search still works: it ranks passages by closeness of meaning, without judging relevance. To restore the service, check the connection to the remote server (see the installation guide).",
+    "es": "Sin análisis automático, la búsqueda rápida sigue disponible: ordena los pasajes por proximidad de sentido, sin valorar su pertinencia. Para restablecer el servicio, compruebe la conexión con el servidor remoto (véase la guía de instalación).",
+    "ar": "دون التحليل الآلي يبقى البحث السريع ممكنًا: يرتّب المقاطع حسب تقارب المعنى دون الحكم على صلتها. لاستعادة الخدمة تحقّق من الاتصال بالخادم البعيد (راجع دليل التثبيت)."
+  },
+  "Lecteur": {
+    "en": "Reader",
+    "es": "Lector",
+    "ar": "القارئ"
+  },
+  "Passage repéré": {
+    "en": "Located passage",
+    "es": "Pasaje localizado",
+    "ar": "المقطع المحدد"
+  },
+  "Texte sélectionné": {
+    "en": "Selected text",
+    "es": "Texto seleccionado",
+    "ar": "النص المحدد"
+  },
+  "Épingler la sélection": {
+    "en": "Pin the selection",
+    "es": "Fijar la selección",
+    "ar": "تثبيت التحديد"
+  },
+  "Exporter": {
+    "en": "Export",
+    "es": "Exportar",
+    "ar": "تصدير"
+  },
+  "Rapport imprimable": {
+    "en": "Printable report",
+    "es": "Informe imprimible",
+    "ar": "تقرير قابل للطباعة"
+  },
+  "À imprimer ou enregistrer en PDF": {
+    "en": "To print or save as PDF",
+    "es": "Para imprimir o guardar en PDF",
+    "ar": "للطباعة أو الحفظ بصيغة PDF"
+  },
+  "Pour un traitement de texte ou Obsidian": {
+    "en": "For a word processor or Obsidian",
+    "es": "Para un procesador de textos u Obsidian",
+    "ar": "لمعالج نصوص أو Obsidian"
+  },
+  "Copie de sauvegarde": {
+    "en": "Backup copy",
+    "es": "Copia de seguridad",
+    "ar": "نسخة احتياطية"
+  },
+  "Fichier complet du carnet, à conserver en lieu sûr": {
+    "en": "Complete notebook file, to keep somewhere safe",
+    "es": "Archivo completo del cuaderno, para guardar en lugar seguro",
+    "ar": "ملف كامل للدفتر، احفظه في مكان آمن"
+  },
+  "Ce que vous gardez ici vous appartient : les passages sont copiés mot pour mot, vos annotations ne sont jamais modifiées par Sillage.": {
+    "en": "What you keep here is yours: passages are copied word for word and Sillage never changes your notes.",
+    "es": "Lo que guarda aquí le pertenece: los pasajes se copian literalmente y Sillage nunca modifica sus anotaciones.",
+    "ar": "ما تحفظه هنا ملكك: تُنسخ المقاطع حرفيًا ولا يعدّل Sillage ملاحظاتك أبدًا."
+  },
+  "État des passages": {
+    "en": "Passage status",
+    "es": "Estado de los pasajes",
+    "ar": "حالة المقاطع"
+  },
+  "Rubriques du carnet": {
+    "en": "Notebook sections",
+    "es": "Secciones del cuaderno",
+    "ar": "أقسام الدفتر"
+  },
+  "Date inconnue": {
+    "en": "Unknown date",
+    "es": "Fecha desconocida",
+    "ar": "تاريخ غير معروف"
+  },
+  "Ce qui s’est passé": {
+    "en": "What happened",
+    "es": "Qué ocurrió",
+    "ar": "ما الذي حدث"
+  },
+  "Par exemple : Dernier contact téléphonique": {
+    "en": "For example: Last phone contact",
+    "es": "Por ejemplo: Último contacto telefónico",
+    "ar": "مثال: آخر اتصال هاتفي"
+  },
+  "Date (ou début)": {
+    "en": "Date (or start)",
+    "es": "Fecha (o inicio)",
+    "ar": "التاريخ (أو البداية)"
+  },
+  "Fin, si c’est une période": {
+    "en": "End, if it is a period",
+    "es": "Fin, si es un periodo",
+    "ar": "النهاية إن كانت فترة"
+  },
+  "Votre annotation": {
+    "en": "Your note",
+    "es": "Su anotación",
+    "ar": "ملاحظتك"
+  },
+  "Protagonistes concernés": {
+    "en": "People involved",
+    "es": "Protagonistas implicados",
+    "ar": "الأشخاص المعنيون"
+  },
+  "Enregistrer l’événement": {
+    "en": "Save the event",
+    "es": "Guardar el evento",
+    "ar": "حفظ الحدث"
+  },
+  "Ajouter un événement": {
+    "en": "Add an event",
+    "es": "Añadir un evento",
+    "ar": "إضافة حدث"
+  },
+  "Voir la chronologie du dossier": {
+    "en": "See the case timeline",
+    "es": "Ver la cronología del expediente",
+    "ar": "عرض التسلسل الزمني للملف"
+  },
+  "Aucun événement établi": {
+    "en": "No established event",
+    "es": "Ningún evento establecido",
+    "ar": "لا توجد أحداث مثبتة"
+  },
+  "Notez ici les faits que vous tenez pour établis, avec leur date. Depuis la chronologie, « En faire un événement » reprend une date relevée dans une pièce.": {
+    "en": "Record here the facts you consider established, with their date. In the timeline, “Make it an event” reuses a date found in a document.",
+    "es": "Anote aquí los hechos que considera establecidos, con su fecha. Desde la cronología, «Convertir en evento» retoma una fecha hallada en una pieza.",
+    "ar": "سجّل هنا الوقائع التي تعدّها مثبتة مع تاريخها. من التسلسل الزمني، يستعيد «تحويله إلى حدث» تاريخًا ورد في مستند."
+  },
+  "Supprimer cet événement ?": {
+    "en": "Delete this event?",
+    "es": "¿Eliminar este evento?",
+    "ar": "حذف هذا الحدث؟"
+  },
+  "Épinglé le": {
+    "en": "Pinned on",
+    "es": "Fijado el",
+    "ar": "ثُبّت في"
+  },
+  "Extrait exact de la pièce": {
+    "en": "Exact extract from the document",
+    "es": "Extracto exacto de la pieza",
+    "ar": "مقتطف مطابق من المستند"
+  },
+  "Trouvé par": {
+    "en": "Found through",
+    "es": "Encontrado mediante",
+    "ar": "عُثر عليه عبر"
+  },
+  "Enregistré": {
+    "en": "Saved",
+    "es": "Guardado",
+    "ar": "حُفظ"
+  },
+  "Pourquoi ce passage compte, ce qu’il faut vérifier…": {
+    "en": "Why this passage matters, what to check…",
+    "es": "Por qué importa este pasaje, qué hay que verificar…",
+    "ar": "لماذا يهم هذا المقطع، وما الذي يجب التحقق منه…"
+  },
+  "Retirer du carnet": {
+    "en": "Remove from notebook",
+    "es": "Quitar del cuaderno",
+    "ar": "إزالة من الدفتر"
+  },
+  "Retirer ce passage du carnet ?": {
+    "en": "Remove this passage from the notebook?",
+    "es": "¿Quitar este pasaje del cuaderno?",
+    "ar": "إزالة هذا المقطع من الدفتر؟"
+  },
+  "Aucun passage épinglé": {
+    "en": "No pinned passage",
+    "es": "Ningún pasaje fijado",
+    "ar": "لا توجد مقاطع مثبتة"
+  },
+  "Pendant une recherche, cliquez sur « Épingler » sous un passage utile : il sera conservé ici, mot pour mot, avec sa pièce et sa page.": {
+    "en": "During a search, click “Pin” under a useful passage: it will be kept here word for word, with its document and page.",
+    "es": "Durante una búsqueda, pulse «Fijar» bajo un pasaje útil: se conservará aquí literalmente, con su pieza y su página.",
+    "ar": "أثناء البحث انقر «تثبيت» أسفل المقطع المفيد: سيُحفظ هنا حرفيًا مع مستنده وصفحته."
+  },
+  "Faire une recherche": {
+    "en": "Run a search",
+    "es": "Hacer una búsqueda",
+    "ar": "إجراء بحث"
+  },
+  "Chercher dans le carnet": {
+    "en": "Search the notebook",
+    "es": "Buscar en el cuaderno",
+    "ar": "البحث في الدفتر"
+  },
+  "Un mot, un nom…": {
+    "en": "A word, a name…",
+    "es": "Una palabra, un nombre…",
+    "ar": "كلمة، اسم…"
+  },
+  "Le journal est vide": {
+    "en": "The log is empty",
+    "es": "El diario está vacío",
+    "ar": "السجل فارغ"
+  },
+  "Chaque recherche, analyse de pièces ou question sur la vue d’ensemble est notée ici automatiquement, avec les passages proposés à ce moment-là. Vous pourrez ainsi retrouver et justifier votre démarche.": {
+    "en": "Every search, document analysis or overview question is recorded here automatically, with the passages offered at that time, so you can retrace and justify your work.",
+    "es": "Cada búsqueda, análisis de piezas o pregunta sobre la vista general se anota aquí automáticamente, con los pasajes propuestos en ese momento. Así podrá reconstruir y justificar su trabajo.",
+    "ar": "تُسجَّل هنا تلقائيًا كل عملية بحث أو تحليل مستندات أو سؤال عن النظرة العامة، مع المقاطع المقترحة حينها، لتتمكن من تتبّع عملك وتبريره."
+  },
+  "Vider le journal": {
+    "en": "Clear the log",
+    "es": "Vaciar el diario",
+    "ar": "مسح السجل"
+  },
+  "Effacer tout le journal de ce dossier ?": {
+    "en": "Erase the whole log for this case?",
+    "es": "¿Borrar todo el diario de este expediente?",
+    "ar": "مسح سجل هذا الملف بالكامل؟"
+  },
+  "recherche rapide": {
+    "en": "quick search",
+    "es": "búsqueda rápida",
+    "ar": "بحث سريع"
+  },
+  "Pièces": {
+    "en": "Documents",
+    "es": "Piezas",
+    "ar": "المستندات"
+  },
+  "Reposer la question": {
+    "en": "Ask again",
+    "es": "Volver a preguntar",
+    "ar": "إعادة طرح السؤال"
+  },
+  "Effacer": {
+    "en": "Erase",
+    "es": "Borrar",
+    "ar": "مسح"
+  },
+  "Effacer cette entrée du journal ?": {
+    "en": "Erase this log entry?",
+    "es": "¿Borrar esta entrada del diario?",
+    "ar": "مسح هذا الإدخال من السجل؟"
+  },
+  "Par exemple : Hypothèse sur le dernier trajet": {
+    "en": "For example: Hypothesis about the last journey",
+    "es": "Por ejemplo: Hipótesis sobre el último trayecto",
+    "ar": "مثال: فرضية حول آخر مسار"
+  },
+  "Aucune note": {
+    "en": "No notes",
+    "es": "Ninguna nota",
+    "ar": "لا توجد ملاحظات"
+  },
+  "Écrivez ici vos hypothèses, vos pistes et ce qu’il reste à faire. Une note peut s’appuyer sur des passages épinglés.": {
+    "en": "Write your hypotheses, leads and to-dos here. A note can rely on pinned passages.",
+    "es": "Escriba aquí sus hipótesis, pistas y lo que queda por hacer. Una nota puede apoyarse en pasajes fijados.",
+    "ar": "اكتب هنا فرضياتك وخيوطك وما بقي لإنجازه. يمكن أن تستند الملاحظة إلى مقاطع مثبتة."
+  },
+  "Modifiée le": {
+    "en": "Edited on",
+    "es": "Modificada el",
+    "ar": "عُدّلت في"
+  },
+  "Modifier le protagoniste": {
+    "en": "Edit person",
+    "es": "Modificar el protagonista",
+    "ar": "تعديل الشخص"
+  },
+  "Autres façons d’écrire ce nom, une par ligne": {
+    "en": "Other ways this name is written, one per line",
+    "es": "Otras formas de escribir este nombre, una por línea",
+    "ar": "صيغ أخرى لكتابة هذا الاسم، واحدة في كل سطر"
+  },
+  "Surnom, orthographe différente, initiales…": {
+    "en": "Nickname, different spelling, initials…",
+    "es": "Apodo, otra ortografía, iniciales…",
+    "ar": "لقب، تهجئة مختلفة، أحرف أولى…"
+  },
+  "Modifier la relation": {
+    "en": "Edit link",
+    "es": "Modificar la relación",
+    "ar": "تعديل العلاقة"
+  },
+  "est le frère de, a hébergé…": {
+    "en": "is the brother of, put up…",
+    "es": "es hermano de, alojó a…",
+    "ar": "هو شقيق، استضاف…"
+  },
+  "Choisissez deux protagonistes différents.": {
+    "en": "Choose two different people.",
+    "es": "Elija dos protagonistas distintos.",
+    "ar": "اختر شخصين مختلفين."
+  },
+  "Ajoutez d’abord deux protagonistes.": {
+    "en": "Add two people first.",
+    "es": "Añada primero dos protagonistas.",
+    "ar": "أضف شخصين أولًا."
+  },
+  "Aucun protagoniste": {
+    "en": "No people yet",
+    "es": "Ningún protagonista",
+    "ar": "لا يوجد أشخاص"
+  },
+  "Ajoutez les personnes, lieux et organisations de l’affaire, avec les différentes façons dont leur nom est écrit dans les pièces. Reliez-les ensuite pour voir le schéma des liens.": {
+    "en": "Add the people, places and organisations of the case, with the different ways their names are written in the documents. Then link them to see the diagram of connections.",
+    "es": "Añada las personas, lugares y organizaciones del caso, con las distintas formas en que se escribe su nombre en las piezas. Luego vincúlelos para ver el esquema de relaciones.",
+    "ar": "أضف أشخاص القضية وأماكنها ومنظماتها مع الصيغ المختلفة لكتابة أسمائها في المستندات، ثم اربط بينها لترى مخطط العلاقات."
+  },
+  "Aussi écrit": {
+    "en": "Also written",
+    "es": "También escrito",
+    "ar": "يُكتب أيضًا"
+  },
+  "Oui, supprimer": {
+    "en": "Yes, delete",
+    "es": "Sí, eliminar",
+    "ar": "نعم، احذف"
+  },
+  "Aucun passage épinglé à lier pour l’instant.": {
+    "en": "No pinned passage to link yet.",
+    "es": "Todavía no hay pasajes fijados que vincular.",
+    "ar": "لا توجد مقاطع مثبتة للربط حتى الآن."
+  },
+  "Filtrer les passages…": {
+    "en": "Filter passages…",
+    "es": "Filtrar pasajes…",
+    "ar": "تصفية المقاطع…"
+  },
+  "Lisez les résumés du dossier et sa chronologie, puis posez une question d’ensemble.": {
+    "en": "Read the case summaries and timeline, then ask an overall question.",
+    "es": "Lea los resúmenes del expediente y su cronología y haga una pregunta general.",
+    "ar": "اقرأ ملخصات الملف وتسلسله الزمني، ثم اطرح سؤالًا عامًا."
+  },
+  "Posez une question en langage courant : Sillage retrouve les passages des pièces qui y répondent le mieux.": {
+    "en": "Ask a question in plain language: Sillage finds the passages that answer it best.",
+    "es": "Haga una pregunta en lenguaje corriente: Sillage encuentra los pasajes de las piezas que mejor responden.",
+    "ar": "اطرح سؤالًا بلغة عادية: يعثر Sillage على مقاطع المستندات التي تجيب عنه أفضل إجابة."
+  },
+  "Faites relever, pièce par pièce, tout ce qui correspond à votre demande, avec la citation exacte.": {
+    "en": "List, document by document, everything matching your request, with the exact quotation.",
+    "es": "Obtenga, pieza por pieza, todo lo que corresponde a su petición, con la cita exacta.",
+    "ar": "احصل، مستندًا تلو الآخر، على كل ما يطابق طلبك مع الاقتباس الدقيق."
+  },
+  "Vos passages, notes, protagonistes, événements et le journal de vos recherches.": {
+    "en": "Your passages, notes, people, events and the log of your searches.",
+    "es": "Sus pasajes, notas, protagonistas, eventos y el diario de sus búsquedas.",
+    "ar": "مقاطعك وملاحظاتك وأشخاصك وأحداثك وسجل عمليات بحثك."
+  },
+  "Transformez un document scanné en texte, relisez-le, puis ajoutez-le à un dossier.": {
+    "en": "Turn a scanned document into text, review it, then add it to a case.",
+    "es": "Convierta un documento escaneado en texto, revíselo y añádalo a un expediente.",
+    "ar": "حوّل مستندًا ممسوحًا ضوئيًا إلى نص، وراجعه، ثم أضفه إلى ملف."
+  },
+  "Répond en partie": {
+    "en": "Partly answers",
+    "es": "Responde en parte",
+    "ar": "يجيب جزئيًا"
+  },
+  "Sujet voisin seulement": {
+    "en": "Related topic only",
+    "es": "Solo un tema cercano",
+    "ar": "موضوع قريب فقط"
+  },
+  "Ce passage était déjà dans le carnet": {
+    "en": "This passage was already in the notebook",
+    "es": "Este pasaje ya estaba en el cuaderno",
+    "ar": "هذا المقطع موجود في الدفتر من قبل"
+  },
+  "Passage épinglé dans le carnet": {
+    "en": "Passage pinned to the notebook",
+    "es": "Pasaje fijado en el cuaderno",
+    "ar": "ثُبّت المقطع في الدفتر"
+  },
+  "Voir dans le carnet": {
+    "en": "See in notebook",
+    "es": "Ver en el cuaderno",
+    "ar": "عرض في الدفتر"
+  },
+  "Recherche annulée": {
+    "en": "Search cancelled",
+    "es": "Búsqueda cancelada",
+    "ar": "أُلغي البحث"
+  },
+  "Passage retiré du carnet": {
+    "en": "Passage removed from the notebook",
+    "es": "Pasaje quitado del cuaderno",
+    "ar": "أُزيل المقطع من الدفتر"
+  },
+  "Événement ajouté au carnet : relisez-le et corrigez-le si besoin": {
+    "en": "Event added to the notebook: review and correct it if needed",
+    "es": "Evento añadido al cuaderno: revíselo y corríjalo si hace falta",
+    "ar": "أُضيف الحدث إلى الدفتر: راجعه وصحّحه عند الحاجة"
+  },
+  "Ouvrir le carnet": {
+    "en": "Open the notebook",
+    "es": "Abrir el cuaderno",
+    "ar": "فتح الدفتر"
+  },
+  "Nom ajouté comme variante du protagoniste": {
+    "en": "Name added as another spelling of the person",
+    "es": "Nombre añadido como variante del protagonista",
+    "ar": "أُضيف الاسم كصيغة أخرى لاسم الشخص"
+  },
+  "Protagoniste créé dans le carnet": {
+    "en": "Person created in the notebook",
+    "es": "Protagonista creado en el cuaderno",
+    "ar": "أُنشئ الشخص في الدفتر"
+  },
+  "Dossiers archivés": {
+    "en": "Archived cases",
+    "es": "Expedientes archivados",
+    "ar": "الملفات المؤرشفة"
+  },
+  "Aucun dossier archivé": {
+    "en": "No archived case",
+    "es": "Ningún expediente archivado",
+    "ar": "لا توجد ملفات مؤرشفة"
+  },
+  "Revenir aux dossiers en cours": {
+    "en": "Back to current cases",
+    "es": "Volver a los expedientes en curso",
+    "ar": "العودة إلى الملفات الجارية"
+  },
+  "Voir les dossiers archivés": {
+    "en": "Show archived cases",
+    "es": "Ver los expedientes archivados",
+    "ar": "عرض الملفات المؤرشفة"
+  },
+  "Prêt pour la recherche": {
+    "en": "Ready for search",
+    "es": "Lista para la búsqueda",
+    "ar": "جاهز للبحث"
+  },
+  "Transcription à relire": {
+    "en": "Transcription to review",
+    "es": "Transcripción por revisar",
+    "ar": "نسخ بحاجة إلى مراجعة"
+  },
+  "En préparation": {
+    "en": "Being prepared",
+    "es": "En preparación",
+    "ar": "قيد التحضير"
+  },
+  "Échec de la préparation": {
+    "en": "Preparation failed",
+    "es": "Error de preparación",
+    "ar": "فشل التحضير"
+  },
+  "Pas encore consultable": {
+    "en": "Not searchable yet",
+    "es": "Aún no consultable",
+    "ar": "غير قابل للبحث بعد"
+  },
+  "Que s’est-il passé ?": {
+    "en": "What happened?",
+    "es": "¿Qué ha pasado?",
+    "ar": "ماذا حدث؟"
+  },
+  "Remarque": {
+    "en": "Note",
+    "es": "Observación",
+    "ar": "ملاحظة"
+  },
+  "Passages": {
+    "en": "Passages",
+    "es": "Pasajes",
+    "ar": "المقاطع"
+  },
+  "Personnes et liens": {
+    "en": "People and links",
+    "es": "Personas y vínculos",
+    "ar": "الأشخاص والروابط"
+  },
+  "Événements": {
+    "en": "Events",
+    "es": "Eventos",
+    "ar": "الأحداث"
+  },
+  "Journal": {
+    "en": "Log",
+    "es": "Diario",
+    "ar": "السجل"
+  },
+  "Analyse de pièces": {
+    "en": "Document analysis",
+    "es": "Análisis de piezas",
+    "ar": "تحليل المستندات"
+  },
+  "Question sur la vue d’ensemble": {
+    "en": "Overview question",
+    "es": "Pregunta sobre la vista general",
+    "ar": "سؤال عن النظرة العامة"
+  },
+  "affirmations": {
+    "en": "statements",
+    "es": "afirmaciones",
+    "ar": "عبارات"
+  },
+  "constats": {
+    "en": "findings",
+    "es": "constataciones",
+    "ar": "نتائج"
+  },
+  "passages": {
+    "en": "passages",
+    "es": "pasajes",
+    "ar": "مقاطع"
+  },
+  "Lecture d’une pièce": {
+    "en": "Reading a document",
+    "es": "Lectura de una pieza",
+    "ar": "قراءة مستند"
+  },
+  "Analyse automatique": {
+    "en": "Automatic analysis",
+    "es": "Análisis automático",
+    "ar": "التحليل الآلي"
+  },
+  "Transcription des scans": {
+    "en": "Scan transcription",
+    "es": "Transcripción de escaneos",
+    "ar": "نسخ المستندات الممسوحة"
+  },
+  "Services disponibles": {
+    "en": "Services available",
+    "es": "Servicios disponibles",
+    "ar": "الخدمات متاحة"
+  },
+  "Service distant injoignable": {
+    "en": "Remote service unreachable",
+    "es": "Servicio remoto inaccesible",
+    "ar": "تعذّر الوصول إلى خدمة بعيدة"
+  },
+  "État des services inconnu": {
+    "en": "Service status unknown",
+    "es": "Estado de los servicios desconocido",
+    "ar": "حالة الخدمات غير معروفة"
+  },
+  "Injoignable": {
+    "en": "Unreachable",
+    "es": "Inaccesible",
+    "ar": "غير متاح"
+  },
+  "Inconnu": {
+    "en": "Unknown",
+    "es": "Desconocido",
+    "ar": "غير معروف"
+  },
+  "Écrivez la date sous la forme AAAA, AAAA-MM ou AAAA-MM-JJ.": {
+    "en": "Write the date as YYYY, YYYY-MM or YYYY-MM-DD.",
+    "es": "Escriba la fecha como AAAA, AAAA-MM o AAAA-MM-DD.",
+    "ar": "اكتب التاريخ بصيغة YYYY أو YYYY-MM أو YYYY-MM-DD."
+  },
+  "Indiquez une date de début avant la date de fin.": {
+    "en": "Enter a start date before the end date.",
+    "es": "Indique una fecha de inicio antes de la fecha de fin.",
+    "ar": "أدخل تاريخ البداية قبل تاريخ النهاية."
+  },
+  "La date de fin précède la date de début.": {
+    "en": "The end date is before the start date.",
+    "es": "La fecha de fin es anterior a la de inicio.",
+    "ar": "تاريخ النهاية يسبق تاريخ البداية."
+  },
+  "Année seule (2023), mois (2023-06) ou jour (2023-06-26). Laissez vide si la date est inconnue.": {
+    "en": "Year only (2023), month (2023-06) or day (2023-06-26). Leave empty if the date is unknown.",
+    "es": "Solo el año (2023), mes (2023-06) o día (2023-06-26). Déjelo vacío si la fecha es desconocida.",
+    "ar": "السنة فقط (2023) أو الشهر (2023-06) أو اليوم (2023-06-26). اتركه فارغًا إذا كان التاريخ مجهولًا."
+  },
+  "L’analyse automatique ne répond pas. Réessayez plus tard, ou vérifiez la connexion au serveur distant, puis relancez la synthèse.": {
+    "en": "The automatic analysis is not responding. Try again later, or check the connection to the remote server, then restart the summary.",
+    "es": "El análisis automático no responde. Vuelva a intentarlo más tarde o compruebe la conexión con el servidor remoto y relance la síntesis.",
+    "ar": "التحليل الآلي لا يستجيب. أعد المحاولة لاحقًا أو تحقّق من الاتصال بالخادم البعيد، ثم أعد تشغيل الموجز."
+  },
+  "L’analyse automatique ne répond pas. Réessayez plus tard, ou vérifiez la connexion au serveur distant, puis relancez la chronologie.": {
+    "en": "The automatic analysis is not responding. Try again later, or check the connection to the remote server, then restart the timeline.",
+    "es": "El análisis automático no responde. Vuelva a intentarlo más tarde o compruebe la conexión con el servidor remoto y relance la cronología.",
+    "ar": "التحليل الآلي لا يستجيب. أعد المحاولة لاحقًا أو تحقّق من الاتصال بالخادم البعيد، ثم أعد تشغيل التسلسل الزمني."
+  },
+  "Épingler cette source": {
+    "en": "Pin this source",
+    "es": "Fijar esta fuente",
+    "ar": "تثبيت هذا المصدر"
+  },
+  "Dans le carnet": {
+    "en": "In the notebook",
+    "es": "En el cuaderno",
+    "ar": "في الدفتر"
+  },
+  "Épingler ce passage": {
+    "en": "Pin this passage",
+    "es": "Fijar este pasaje",
+    "ar": "تثبيت هذا المقطع"
+  },
+  "Cette source ne peut pas être épinglée.": {
+    "en": "This source cannot be pinned.",
+    "es": "Esta fuente no se puede fijar.",
+    "ar": "لا يمكن تثبيت هذا المصدر."
+  },
+  "Analyse Qwen indisponible ou invalide : classement de recherche, sans bilan.": {
+    "fr": "Analyse automatique indisponible : passages classés par proximité de sens, sans avis sur leur pertinence.",
+    "en": "Automatic analysis unavailable: passages ranked by closeness of meaning, without a relevance opinion.",
+    "es": "Análisis automático no disponible: pasajes ordenados por proximidad de sentido, sin valoración de pertinencia.",
+    "ar": "التحليل الآلي غير متاح: رُتّبت المقاطع حسب تقارب المعنى دون رأي في صلتها."
+  },
+  "OCR interrompu. Vérifiez Inkling, le tunnel et Poppler puis réessayez.": {
+    "fr": "Transcription interrompue. Vérifiez la connexion au serveur distant, puis réessayez.",
+    "en": "Transcription interrupted. Check the connection to the remote server, then try again.",
+    "es": "Transcripción interrumpida. Compruebe la conexión con el servidor remoto y vuelva a intentarlo.",
+    "ar": "انقطع النسخ. تحقّق من الاتصال بالخادم البعيد ثم أعد المحاولة."
+  },
+  "Trace automatique : les passages restent tels qu’ils ont été proposés, même si les pièces changent ensuite.": {
+    "en": "Automatic record: passages stay as they were offered, even if the documents change later.",
+    "es": "Registro automático: los pasajes quedan tal como se propusieron, aunque las piezas cambien después.",
+    "ar": "سجل آلي: تبقى المقاطع كما اقتُرحت حتى لو تغيّرت المستندات لاحقًا."
   }
 }

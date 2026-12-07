@@ -3,16 +3,26 @@ import { DeleteDialog } from "./components/DeleteDialog";
 import type { DeleteTarget } from "./components/DeleteDialog";
 import { useEffect, useRef, useState } from "react";
 import {
-  Folder,
-  Plus,
-  Search,
-  LoaderCircle,
-  Settings2,
+  AlertTriangle,
   ArrowRight,
+  BookOpen,
+  Folder,
+  FolderArchive,
+  LoaderCircle,
+  NotebookPen,
+  Plus,
+  ScanText,
+  Search,
+  Settings2,
+  SlidersHorizontal,
+  X,
+  Zap,
 } from "lucide-react";
 import { useLanguage, LanguageSelector } from "./i18n";
 import { api } from "./api/client";
 import { useDocuments } from "./hooks/useDocuments";
+import { usePersistentState } from "./hooks/usePersistentState";
+import { useServices } from "./hooks/useServices";
 import { Button } from "./components/ui/button";
 import { DocumentList } from "./components/DocumentList";
 import { ImportDialog } from "./components/ImportDialog";
@@ -20,41 +30,113 @@ import { DocumentAnalysisPanel } from "./components/DocumentAnalysisPanel";
 import { GeneralPanel } from "./components/GeneralPanel";
 import { HelpDialog } from "./components/HelpDialog";
 import { SourceViewer } from "./components/SourceViewer";
-import { ExcerptText, ExcerptTranslations, TranslatableExcerpt } from "./components/ExcerptTranslations";
+import {
+  ExcerptText,
+  ExcerptTranslations,
+  TranslatableExcerpt,
+} from "./components/ExcerptTranslations";
 import { SearchAssessment } from "./components/SearchAssessment";
 import { PinButton } from "./components/PinButton";
+import { ServiceStatus } from "./components/ServiceStatus";
+import { useToast } from "./components/Toast";
 import { WorkspacePanel } from "./components/WorkspacePanel";
-import { useWorkspace } from "./hooks/useWorkspace";
+import { useWorkspace, type WorkspaceApi } from "./hooks/useWorkspace";
 import { ManageDialog } from "./components/ManageDialog";
 import type { ManagementAction } from "./components/ManageDialog";
-import type { Dossier, Hit, SearchResponse, Selection } from "./types";
+import type {
+  Dossier,
+  HistoryEntry,
+  HistoryPassage,
+  Hit,
+  SearchResponse,
+  Selection,
+  WorkspaceItem,
+} from "./types";
+
+type Tab = "search" | "ocr" | "general" | "workspace";
+const tabs: Tab[] = ["general", "search", "workspace", "ocr"];
+export type Replay = {
+  kind: HistoryEntry["kind"];
+  question: string;
+  nonce: number;
+} | null;
+
+const relevanceLabel = {
+  direct: "Répond directement",
+  partial: "Répond en partie",
+  context: "Apporte du contexte",
+  unrelated: "Sujet voisin seulement",
+} as const;
+
+function hitPassage(hit: Hit): HistoryPassage {
+  return {
+    document_id: hit.document_id,
+    name: hit.name,
+    text: hit.text,
+    title: hit.title,
+    page: hit.page_start,
+    page_end: hit.page_end,
+    relevance: hit.relevance,
+    content_kind: hit.content_kind ?? null,
+    has_original_pdf: hit.has_original_pdf,
+  };
+}
+
 export default function App() {
   const { t } = useLanguage();
+  const notify = useToast();
+  const services = useServices();
   const ocrWorkspace = "__ocr_workspace__";
   const ocrDocuments = useDocuments(ocrWorkspace);
-  const [tab, setTab] = useState<"search" | "ocr" | "general" | "workspace">("search");
-  const [searchMode, setSearchMode] = useState<"specific" | "document">("specific");
+  const [tab, setTab] = usePersistentState<Tab>("sillage-tab", "search", (v) =>
+    tabs.includes(v as Tab),
+  );
+  const [searchMode, setSearchMode] = usePersistentState<
+    "specific" | "document"
+  >(
+    "sillage-search-mode",
+    "specific",
+    (v) => v === "specific" || v === "document",
+  );
+  const [savedDossier, setSavedDossier] = usePersistentState(
+    "sillage-dossier",
+    "",
+    (v) => typeof v === "string",
+  );
+  const [guideSeen, setGuideSeen] = usePersistentState(
+    "sillage-guide-vu",
+    false,
+    (v) => typeof v === "boolean",
+  );
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
-  const [dossier, setDossier] = useState("");
+  const [dossier, setDossierState] = useState("");
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [error, setError] = useState("");
   const [question, setQuestion] = useState("");
   const [diversify, setDiversify] = useState(false);
+  const [quick, setQuick] = useState(false);
   const [candidateCount, setCandidateCount] = useState(30);
   const [resultCount, setResultCount] = useState(5);
   const [searchDocuments, setSearchDocuments] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState("");
   const [analysis, setAnalysis] = useState<SearchResponse | null>(null);
+  const [recorded, setRecorded] = useState(false);
   const [searching, setSearching] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [importing, setImporting] = useState(false);
   const [management, setManagement] = useState<ManagementAction | null>(null);
   const [archived, setArchived] = useState(false);
   const [catalogError, setCatalogError] = useState("");
+  const [focus, setFocus] = useState<{ item: string; nonce: number } | null>(
+    null,
+  );
+  const [replay, setReplay] = useState<Replay>(null);
   const catalogRequest = useRef(0);
   const [analysisDocuments, setAnalysisDocuments] = useState<string[]>([]);
   const controller = useRef<AbortController | null>(null);
+  const questionField = useRef<HTMLTextAreaElement>(null);
   const {
     documents,
     error: documentError,
@@ -66,6 +148,53 @@ export default function App() {
   const pending = documents.filter((d) =>
     ["queued", "running"].includes(d.status),
   );
+  const ready = documents.filter(
+    (d) => d.dossier_id === dossier && d.status === "done",
+  );
+  const analysisDown = services?.analysis.status === "unreachable";
+
+  /** Le carnet, avec une confirmation visible à chaque épinglage. */
+  const notebook: WorkspaceApi = {
+    ...workspace,
+    async pin(values) {
+      const existing = workspace.find(values.document_id, values.text);
+      const item: WorkspaceItem = await workspace.pin(values);
+      notify(
+        existing
+          ? "Ce passage était déjà dans le carnet"
+          : "Passage épinglé dans le carnet",
+        {
+          action: {
+            label: "Voir dans le carnet",
+            run: () => showInNotebook(item.item_id),
+          },
+        },
+      );
+      return item;
+    },
+  };
+
+  function showInNotebook(item: string) {
+    setTab("workspace");
+    setFocus({ item, nonce: Date.now() });
+  }
+
+  function setDossier(id: string) {
+    setDossierState(id);
+    if (id) setSavedDossier(id);
+  }
+
+  useEffect(() => {
+    if (!searching) return;
+    const started = Date.now();
+    setElapsed(0);
+    const timer = setInterval(
+      () => setElapsed(Math.round((Date.now() - started) / 1000)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [searching]);
+
   function clearSearch() {
     controller.current?.abort();
     setQuestion("");
@@ -91,25 +220,62 @@ export default function App() {
     const selected = explicit ? analysisDocuments : searchDocuments;
     const update = explicit ? setAnalysisDocuments : setSearchDocuments;
     return (
-      <div className="search-options">
-        <details>
-          <summary>{explicit ? t("Sélectionner les pièces du dossier") : t("Limiter aux documents sélectionnés")} ({selected.length})</summary>
-          <div className="search-document-options">
-            {documents.filter((d) => d.dossier_id === dossier && d.status === "done").map((d) => (
-              <label key={d.document_id}>
-                <input type="checkbox" checked={selected.includes(d.document_id)}
-                  disabled={disabled || !active || active.archived}
-                  onChange={(e) => {
-                    const checked = e.currentTarget.checked;
-                    update((old) => checked
-                      ? [...old, d.document_id] : old.filter((id) => id !== d.document_id));
-                  }} />
-                {d.name}
-              </label>
-            ))}
-          </div>
-        </details>
-      </div>
+      <details
+        className="search-options"
+        open={explicit && !selected.length ? true : undefined}
+      >
+        <summary>
+          {explicit ? t("Pièces à analyser") : t("Limiter à certaines pièces")}{" "}
+          <span className="summary-hint">
+            {selected.length
+              ? `${selected.length} ${t("sélectionnée(s)")}`
+              : explicit
+                ? t("aucune sélectionnée")
+                : t("toutes les pièces")}
+          </span>
+        </summary>
+        <div className="search-document-options">
+          {ready.length > 1 && (
+            <div className="search-document-bulk">
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => update(ready.map((d) => d.document_id))}
+              >
+                {t("Tout sélectionner")}
+              </button>
+              <button
+                type="button"
+                disabled={disabled || !selected.length}
+                onClick={() => update([])}
+              >
+                {t("Tout désélectionner")}
+              </button>
+            </div>
+          )}
+          {ready.map((d) => (
+            <label key={d.document_id}>
+              <input
+                type="checkbox"
+                checked={selected.includes(d.document_id)}
+                disabled={disabled || !active || active.archived}
+                onChange={(e) => {
+                  const checked = e.currentTarget.checked;
+                  update((old) =>
+                    checked
+                      ? [...old, d.document_id]
+                      : old.filter((id) => id !== d.document_id),
+                  );
+                }}
+              />
+              <span dir="auto">{d.name}</span>
+            </label>
+          ))}
+          {!ready.length && (
+            <p className="muted">{t("Aucune pièce prête pour l’instant.")}</p>
+          )}
+        </div>
+      </details>
     );
   }
   async function loadCatalog(selected?: string) {
@@ -120,17 +286,26 @@ export default function App() {
       const data = await api.dossiers();
       if (request !== catalogRequest.current) return;
       setDossiers(data);
-      const target = data.find((d) => d.dossier_id === selected);
+      const target = data.find(
+        (d) =>
+          d.dossier_id === (selected ?? (dossier ? undefined : savedDossier)),
+      );
       if (target) {
         setArchived(!!target.archived);
         changeDossier(target.dossier_id);
       } else {
         const visible = data.filter((d) => !!d.archived === archived);
-        setDossier((old) => visible.some((d) => d.dossier_id === old)
-          ? old : visible[0]?.dossier_id ?? "");
+        setDossierState((old) => {
+          const next = visible.some((d) => d.dossier_id === old)
+            ? old
+            : (visible[0]?.dossier_id ?? "");
+          if (next) setSavedDossier(next);
+          return next;
+        });
       }
     } catch (e) {
-      if (request === catalogRequest.current) setCatalogError((e as Error).message);
+      if (request === catalogRequest.current)
+        setCatalogError((e as Error).message);
     } finally {
       if (request === catalogRequest.current) setCatalogLoading(false);
     }
@@ -141,6 +316,7 @@ export default function App() {
       catalogRequest.current++;
       controller.current?.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   async function changed(id?: string) {
     clearSearch();
@@ -149,23 +325,58 @@ export default function App() {
   }
   async function search(e: React.FormEvent) {
     e.preventDefault();
-    if (!question.trim() || !active || active.archived) return;
+    const query = question.trim();
+    if (!query || !active || active.archived) return;
     controller.current?.abort();
     const request = new AbortController();
     controller.current = request;
+    const quickRun = quick;
     setSearching(true);
     setAnalysis(null);
+    setRecorded(false);
     setError("");
-    setSubmitted(question.trim());
+    setSubmitted(query);
     try {
-      const result = await api.search(dossier, question.trim(), request.signal,
-        searchDocuments.length ? searchDocuments : null, candidateCount, resultCount, diversify);
-      if (!request.signal.aborted) setAnalysis(result);
+      const result = await api.search(
+        dossier,
+        query,
+        request.signal,
+        searchDocuments.length ? searchDocuments : null,
+        candidateCount,
+        resultCount,
+        diversify,
+        !quickRun,
+      );
+      if (request.signal.aborted) return;
+      setAnalysis(result);
+      const names = searchDocuments
+        .map((id) => documents.find((d) => d.document_id === id)?.name)
+        .filter(Boolean) as string[];
+      void workspace
+        .record(
+          "search",
+          query,
+          {
+            quick: quickRun || result.reranking.status === "skipped",
+            coverage: result.assessment?.coverage ?? null,
+            document_names: names,
+            passages: result.results.map(hitPassage),
+          },
+          result.results.length,
+        )
+        .then((entry) => {
+          if (!request.signal.aborted) setRecorded(!!entry);
+        });
     } catch (e) {
       if (!request.signal.aborted) setError((e as Error).message);
     } finally {
       if (!request.signal.aborted) setSearching(false);
     }
+  }
+  function cancelSearch() {
+    controller.current?.abort();
+    setSearching(false);
+    notify("Recherche annulée");
   }
   async function retryDocument(document: string) {
     try {
@@ -189,7 +400,7 @@ export default function App() {
   async function pinHit(hit: Hit) {
     setError("");
     try {
-      await workspace.pin({
+      await notebook.pin({
         document_id: hit.document_id,
         document_name: hit.name,
         text: hit.text,
@@ -209,35 +420,96 @@ export default function App() {
     setError("");
     try {
       await workspace.removeItem(item.item_id);
+      notify("Passage retiré du carnet");
     } catch (e) {
       setError((e as Error).message);
     }
   }
+  function replayEntry(entry: HistoryEntry) {
+    if (entry.kind === "search") {
+      setQuestion(entry.question);
+      setAnalysis(null);
+      setSubmitted("");
+      setSearchMode("specific");
+      setTab("search");
+      requestAnimationFrame(() => questionField.current?.focus());
+    } else {
+      if (entry.kind === "analysis") {
+        setSearchMode("document");
+        setTab("search");
+      } else setTab("general");
+      setReplay({
+        kind: entry.kind,
+        question: entry.question,
+        nonce: Date.now(),
+      });
+    }
+  }
+
+  const selectionDossier = selection?.local
+    ? ""
+    : selection?.dossier_id || dossier;
+  const canPinSelection =
+    !!selection &&
+    !selection.local &&
+    selectionDossier === dossier &&
+    !!active &&
+    !active.archived;
+  const tabInfo: Record<Tab, { label: string; icon: typeof Search }> = {
+    general: { label: "Vue d’ensemble", icon: BookOpen },
+    search: { label: "Rechercher", icon: Search },
+    workspace: { label: "Carnet", icon: NotebookPen },
+    ocr: { label: "Numériser un scan", icon: ScanText },
+  };
+  const description = {
+    general:
+      "Lisez les résumés du dossier et sa chronologie, puis posez une question d’ensemble.",
+    search:
+      searchMode === "specific"
+        ? "Posez une question en langage courant : Sillage retrouve les passages des pièces qui y répondent le mieux."
+        : "Faites relever, pièce par pièce, tout ce qui correspond à votre demande, avec la citation exacte.",
+    workspace: "",
+    ocr: "Transformez un document scanné en texte, relisez-le, puis ajoutez-le à un dossier.",
+  }[tab];
+  const pinnedCount = workspace.data?.items.length ?? 0;
+
+  const emptyDossier = (
+    <div className="empty-state empty-state-wide">
+      <Folder size={28} aria-hidden="true" />
+      <h3>{t("Aucun dossier ouvert")}</h3>
+      <p>
+        {t(
+          "Choisissez un dossier dans la colonne de gauche, ou créez-en un pour y ranger les pièces d’une affaire.",
+        )}
+      </p>
+      <Button type="button" onClick={() => setManagement({ kind: "create" })}>
+        <Plus size={16} aria-hidden="true" />
+        {t("Créer un dossier")}
+      </Button>
+    </div>
+  );
+
   return (
-    <div className={tab === "general" && !selection ? "desk desk-general-wide" : "desk"}>
+    <div className={`desk ${selection ? "" : "desk-no-source"}`}>
       <aside className="work-sidebar" aria-label={t("Dossiers et documents")}>
         <div className="desk-brand">
-          Sillage <span>SPOC</span>
+          <span className="desk-brand-name">Sillage</span>
+          <span className="desk-brand-tagline">
+            {t("Carnet d’enquête documentaire")}
+          </span>
         </div>
-        <Button onClick={() => setManagement({ kind: "create" })}>
-          <Plus size={17} />
-          {t("Nouveau dossier")}
-        </Button>
+        <ServiceStatus health={services} />
         <div className="folder-heading">
-          <h2>{t("Dossiers")}</h2>
-          <label>
-            <input
-              type="checkbox"
-              checked={archived}
-              disabled={catalogLoading}
-              onChange={(e) => {
-                const showArchived = e.target.checked;
-                setArchived(showArchived);
-                changeDossier(dossiers.find((d) => !!d.archived === showArchived)?.dossier_id ?? "");
-              }}
-            />
-            {t("Archivés")}
-          </label>
+          <h2>{t(archived ? "Dossiers archivés" : "Dossiers")}</h2>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("Nouveau dossier")}
+            title={t("Nouveau dossier")}
+            onClick={() => setManagement({ kind: "create" })}
+          >
+            <Plus size={17} aria-hidden="true" />
+          </Button>
         </div>
         {catalogLoading && (
           <p className="muted" role="status">
@@ -247,7 +519,9 @@ export default function App() {
         {catalogError && (
           <div className="error-message" role="alert">
             {t(catalogError)}
-            <Button variant="outline" onClick={() => void loadCatalog()}>{t("Réessayer")}</Button>
+            <Button variant="outline" onClick={() => void loadCatalog()}>
+              {t("Réessayer")}
+            </Button>
           </div>
         )}
         <nav className="folder-list" aria-label={t("Dossiers")}>
@@ -262,31 +536,70 @@ export default function App() {
                   onClick={() => changeDossier(d.dossier_id)}
                   aria-current={dossier === d.dossier_id ? "true" : undefined}
                 >
-                  <Folder size={17} />
+                  {d.archived ? (
+                    <FolderArchive size={17} aria-hidden="true" />
+                  ) : (
+                    <Folder size={17} aria-hidden="true" />
+                  )}
                   <span dir="auto">{d.title}</span>
                 </button>
                 <Button
                   variant="ghost"
                   size="icon"
                   aria-label={`${t("Gérer le dossier")} : ${d.title}`}
+                  title={t("Gérer le dossier")}
                   onClick={() => setManagement({ kind: "dossier", dossier: d })}
                 >
-                  <Settings2 size={16} />
+                  <Settings2 size={16} aria-hidden="true" />
                 </Button>
               </div>
             ))}
           {!catalogLoading &&
             !dossiers.some((d) => !!d.archived === archived) && (
-              <p className="muted">{t("Aucun dossier")}</p>
+              <p className="muted">
+                {t(archived ? "Aucun dossier archivé" : "Aucun dossier")}
+              </p>
             )}
         </nav>
+        <button
+          type="button"
+          className="archive-toggle"
+          disabled={catalogLoading}
+          onClick={() => {
+            const showArchived = !archived;
+            setArchived(showArchived);
+            changeDossier(
+              dossiers.find((d) => !!d.archived === showArchived)?.dossier_id ??
+                "",
+            );
+          }}
+        >
+          {t(
+            archived
+              ? "Revenir aux dossiers en cours"
+              : "Voir les dossiers archivés",
+          )}
+        </button>
         {active && (
-          <DocumentList key={dossier} documents={documents} documentsLoading={documentsLoading}
-            documentError={documentError} archived={!!active.archived} selectedDocument={selection?.document_id}
-            onImport={() => setImporting(true)} onOpen={setSelection}
+          <DocumentList
+            key={dossier}
+            documents={documents}
+            documentsLoading={documentsLoading}
+            documentError={documentError}
+            archived={!!active.archived}
+            selectedDocument={selection?.document_id}
+            onImport={() => setImporting(true)}
+            onOpen={setSelection}
             onMove={(document) => setManagement({ kind: "move", document })}
-            onDelete={(doc) => setDeleting({ dossier, document: doc.document_id, name: doc.name })}
-            retryDocument={retryDocument} />
+            onDelete={(doc) =>
+              setDeleting({
+                dossier,
+                document: doc.document_id,
+                name: doc.name,
+              })
+            }
+            retryDocument={retryDocument}
+          />
         )}
         <div className="desk-utilities">
           <LanguageSelector />
@@ -295,38 +608,51 @@ export default function App() {
       </aside>
       <main className="desk-search">
         <header className="desk-heading">
-          <h1 dir="auto">
-            {tab === "ocr"
-              ? t("Espace OCR indépendant")
-              : active?.title || (tab === "search" && searchMode === "document"
-                ? t("Analyse documentaire") : t("Choisissez un dossier"))}
-          </h1>
-          {tab !== "ocr" && active?.archived && <span>{t("Archivé")}</span>}
+          <div>
+            <h1 dir="auto">
+              {tab === "ocr"
+                ? t("Numériser un scan")
+                : active?.title || t("Aucun dossier ouvert")}
+            </h1>
+            {tab !== "ocr" && active && (
+              <p className="desk-heading-meta">
+                {active.archived && (
+                  <span className="archived-badge">{t("Archivé")}</span>
+                )}
+                {ready.length} {t("pièce(s) prête(s)")}
+                {pending.length > 0 && (
+                  <>
+                    {" "}
+                    · {pending.length} {t("en préparation")}
+                  </>
+                )}
+                {" · "}
+                {pinnedCount} {t("passage(s) dans le carnet")}
+              </p>
+            )}
+          </div>
         </header>
-        <nav className="ocr-actions" aria-label={t("Outils")}>
-          <Button aria-pressed={tab === "general"} variant={tab === "general" ? "default" : "outline"} onClick={() => setTab("general")}>{t("Général")}</Button>
-          <Button
-            aria-pressed={tab === "search"}
-            variant={tab === "search" ? "default" : "outline"}
-            onClick={() => setTab("search")}
-          >
-            {t("Rechercher")}
-          </Button>
-          <Button
-            aria-pressed={tab === "workspace"}
-            variant={tab === "workspace" ? "default" : "outline"}
-            onClick={() => setTab("workspace")}
-          >
-            {t("Carnet")}
-          </Button>
-          <Button
-            aria-pressed={tab === "ocr"}
-            variant={tab === "ocr" ? "default" : "outline"}
-            onClick={() => setTab("ocr")}
-          >
-            OCR
-          </Button>
+        <nav className="main-tabs" aria-label={t("Outils")}>
+          {tabs.map((id) => {
+            const { label, icon: Icon } = tabInfo[id];
+            return (
+              <button
+                key={id}
+                type="button"
+                className="main-tab"
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => setTab(id)}
+              >
+                <Icon size={17} aria-hidden="true" />
+                {t(label)}
+                {id === "workspace" && pinnedCount > 0 && (
+                  <span className="tab-count">{pinnedCount}</span>
+                )}
+              </button>
+            );
+          })}
         </nav>
+        {description ? <p className="tab-description">{t(description)}</p> : <div className="tab-description-gap" />}
         <div hidden={tab !== "ocr"}>
           {ocrDocuments.error ? (
             <p role="alert">
@@ -345,7 +671,7 @@ export default function App() {
             />
           )}
           {active && documents.some((d) => d.ocr) && (
-            <details>
+            <details className="ocr-history">
               <summary>{t("Anciennes transcriptions de ce dossier")}</summary>
               <OCRPanel
                 key={dossier}
@@ -360,234 +686,520 @@ export default function App() {
             </details>
           )}
         </div>
-        {tab === "general" && !active && !catalogLoading && (
-          <p className="desk-empty">{t("Choisissez un dossier ou créez-en un pour commencer.")}</p>
+        {(tab === "general" || tab === "workspace") &&
+          !active &&
+          !catalogLoading &&
+          emptyDossier}
+        {tab === "workspace" && active && (
+          <WorkspacePanel
+            key={dossier}
+            dossier={dossier}
+            documentLanguage={active.document_language}
+            workspace={notebook}
+            readOnly={!!active.archived}
+            focus={focus}
+            onOpen={setSelection}
+            onReplay={replayEntry}
+            onSearch={() => {
+              setSearchMode("specific");
+              setTab("search");
+            }}
+            onChronology={() => setTab("general")}
+          />
         )}
-        {tab === "workspace" && !active && !catalogLoading && (
-          <p className="desk-empty">{t("Choisissez un dossier ou créez-en un pour commencer.")}</p>
+        {tab === "general" && active && (
+          <GeneralPanel
+            key={dossier}
+            dossier={dossier}
+            documentLanguage={active.document_language}
+            onOpen={setSelection}
+            workspace={active.archived ? undefined : notebook}
+            replay={replay?.kind === "general" ? replay : null}
+            onShowNotebook={() => setTab("workspace")}
+            onSearch={(q) => {
+              setQuestion(q);
+              setSearchMode("specific");
+              setTab("search");
+            }}
+          />
         )}
-        {tab === "workspace" && active && <WorkspacePanel key={dossier} dossier={dossier}
-          documentLanguage={active.document_language} workspace={workspace}
-          readOnly={!!active.archived} onOpen={setSelection} />}
-        {tab === "general" && active && <GeneralPanel key={dossier} dossier={dossier} documentLanguage={active.document_language} onOpen={setSelection}
-          onSearch={(q) => { setQuestion(q); setSearchMode("specific"); setTab("search"); }} />}
-        {tab === "search" && <nav className="ocr-actions" aria-label={t("Modes de recherche")}>
-          <Button type="button" aria-pressed={searchMode === "specific"}
-            variant={searchMode === "specific" ? "default" : "outline"}
-            onClick={() => setSearchMode("specific")}>{t("Recherche spécifique")}</Button>
-          <Button type="button" aria-pressed={searchMode === "document"}
-            variant={searchMode === "document" ? "default" : "outline"}
-            onClick={() => setSearchMode("document")}>{t("Analyse documentaire")}</Button>
-        </nav>}
+        {tab === "search" && (
+          <nav className="mode-switch" aria-label={t("Modes de recherche")}>
+            <button
+              type="button"
+              aria-pressed={searchMode === "specific"}
+              onClick={() => setSearchMode("specific")}
+            >
+              {t("Retrouver un passage")}
+            </button>
+            <button
+              type="button"
+              aria-pressed={searchMode === "document"}
+              onClick={() => setSearchMode("document")}
+            >
+              {t("Analyser des pièces une à une")}
+            </button>
+          </nav>
+        )}
         <div hidden={tab !== "search" || searchMode !== "document"}>
-          <DocumentAnalysisPanel workspace={workspace} picker={(disabled) => tab === "search" && searchMode === "document" && active ? documentPicker(disabled, true) : null} onOpen={setSelection}
-            pieces={active && !active.archived ? documents
-              .filter((doc) => doc.dossier_id === dossier && doc.status === "done" && analysisDocuments.includes(doc.document_id))
-              .map((doc) => ({ name: doc.name, input: { dossier, document: doc.document_id } })) : []} />
+          {!active && !catalogLoading ? (
+            emptyDossier
+          ) : (
+            <DocumentAnalysisPanel
+              workspace={active?.archived ? undefined : notebook}
+              replay={replay?.kind === "analysis" ? replay : null}
+              picker={(disabled) =>
+                tab === "search" && searchMode === "document" && active
+                  ? documentPicker(disabled, true)
+                  : null
+              }
+              onOpen={setSelection}
+              pieces={
+                active && !active.archived
+                  ? documents
+                      .filter(
+                        (doc) =>
+                          doc.dossier_id === dossier &&
+                          doc.status === "done" &&
+                          analysisDocuments.includes(doc.document_id),
+                      )
+                      .map((doc) => ({
+                        name: doc.name,
+                        input: { dossier, document: doc.document_id },
+                      }))
+                  : []
+              }
+            />
+          )}
         </div>
         <div hidden={tab !== "search" || searchMode !== "specific"}>
-          <form
-            onSubmit={(e) => {
-              void search(e);
-            }}
-            className="desk-search-form"
-          >
-            <label htmlFor="question">
-              {t("Votre question sur ce dossier")}
-            </label>
-            <textarea
-              id="question"
-              dir="auto"
-              rows={3}
-              maxLength={2000}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={t("Écrivez votre question…")}
-              disabled={!active || active.archived}
-            />
-            <div className="search-diversity">
-              <label>
-                <input id="diversify-documents" type="checkbox" checked={diversify}
-                  disabled={searching}
-                  onChange={(e) => setDiversify(e.target.checked)} />
-                {t("Diversifier les documents")}
-              </label>
-            </div>
-            <div className="search-sliders">
-              <div>
-                <label htmlFor="candidate-count">
-                  {t("Passages à examiner")} <output htmlFor="candidate-count">{candidateCount}</output>
-                </label>
-                <input id="candidate-count" type="range" min={1} max={100} step={1}
-                  value={candidateCount}
-                  disabled={searching || !active || active.archived}
-                  onChange={(e) => setCandidateCount(Number(e.target.value))} />
-                <div className="search-range-bounds" aria-hidden="true"><span>1</span><span>100</span></div>
-              </div>
-              <div>
-                <label htmlFor="result-count">
-                  {t("Résultats à afficher")} <output htmlFor="result-count">{resultCount}</output>
-                </label>
-                <input id="result-count" type="range" min={1} max={100} step={1}
-                  value={resultCount}
-                  disabled={searching || !active || active.archived}
-                  onChange={(e) => setResultCount(Number(e.target.value))} />
-                <div className="search-range-bounds" aria-hidden="true"><span>1</span><span>100</span></div>
-              </div>
-            </div>
-            {searchMode === "specific" && documentPicker(searching)}
-            <Button
-              type="submit"
-              disabled={
-                !question.trim() || searching || !active || active.archived
-              }
-            >
-              {searching ? (
-                <LoaderCircle size={17} className="spin" />
-              ) : (
-                <Search size={17} />
-              )}{" "}
-              {t(searching ? "Recherche en cours…" : "Rechercher")}
-            </Button>
-          </form>
-          {error && (
-            <div className="error-message" role="alert">
-              {t(error)}
-              <Button
-                variant="ghost"
-                onClick={() => setError("")}
-              >
-                {t("Fermer")}
-              </Button>
-            </div>
-          )}
           {active?.archived ? (
-            <p className="desk-empty">
-              {t(
-                "Restaurez ce dossier pour ajouter des documents ou lancer une recherche.",
-              )}
-            </p>
-          ) : !active ? (
-            <p className="desk-empty">
-              {t("Choisissez un dossier ou créez-en un pour commencer.")}
-            </p>
-          ) : !documents.length && !documentsLoading ? (
-            <div className="desk-empty">
-              <p>{t("Ajoutez des documents pour commencer.")}</p>
-              <Button variant="outline" onClick={() => setImporting(true)}>
-                {t("Ajouter des documents")}
+            <div className="empty-state empty-state-wide">
+              <FolderArchive size={28} aria-hidden="true" />
+              <h3>{t("Dossier archivé")}</h3>
+              <p>
+                {t(
+                  "Restaurez ce dossier pour ajouter des documents ou lancer une recherche.",
+                )}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() =>
+                  setManagement({ kind: "dossier", dossier: active })
+                }
+              >
+                {t("Gérer le dossier")}
               </Button>
             </div>
-          ) : null}
-          {pending.length > 0 && (
-            <p className="processing-note" role="status">
-              <LoaderCircle className="spin" size={15} />
-              {pending.length} {t("documents en traitement")}
-            </p>
-          )}
-          {searching && (
-            <p role="status" className="desk-empty">
-              {t("Recherche et analyse des passages par Qwen…")}
-            </p>
-          )}
-          {analysis && (
-            <section
-              aria-label={t("Résultats de recherche")}
-              className="desk-results"
-            >
-              <p className="submitted" dir="auto">
-                {submitted}
-              </p>
-              <SearchAssessment analysis={analysis} onOpen={open} />
-              {analysis.results.map((hit, index) => (
-                <ExcerptTranslations
-                  key={hit.passage_id}
-                  dossier={dossier}
-                  documentLanguage={active?.document_language}
-                  text={hit.content_kind === "image_description" ? "" : hit.title}
-                  translateLabel={t("Traduire le titre")}
-                >
-                  {(translatedTitle, titleControls) => (
-                    <article
-                      className={`desk-result ${selection?.text === hit.text ? "selected" : ""}`}
-                    >
-                      <div className="result-source">
-                        <span>{index + 1}</span>
-                        <span dir="auto">{hit.name}</span>
-                        {hit.page_start && (
-                          <small>
-                            {t("Page")} {hit.page_start}
-                            {hit.page_end !== hit.page_start
-                              ? `–${hit.page_end}`
-                              : ""}
-                          </small>
-                        )}
-                      </div>
-                      {hit.content_kind === "image_description"
-                        ? <h2>{t("Description d’image")}</h2>
-                        : <ExcerptText as="h2" original={hit.title} translation={translatedTitle} />}
-                      {hit.relevance && (
-                        <span className={`relevance relevance-${hit.relevance}`}>
-                          {t(
-                            {
-                              direct: "Répond directement",
-                              partial: "Répond partiellement",
-                              context: "Apporte du contexte",
-                              unrelated: "Proximité thématique",
-                            }[hit.relevance],
-                          )}
-                        </span>
-                      )}
-                      <TranslatableExcerpt
-                        className="passage-text"
-                        dossier={dossier}
-                        documentLanguage={active?.document_language}
-                        text={hit.text}
-                      />
-                      <Button variant="outline" onClick={() => open(hit)}>
-                        {t("Voir dans le document")}
-                        <ArrowRight size={15} aria-hidden="true" />
-                      </Button>
-                      <PinButton
-                        pinned={workspace.find(hit.document_id, hit.text)}
-                        disabled={!!active?.archived}
-                        onPin={() => void pinHit(hit)}
-                        onUnpin={() => void unpinHit(hit)}
-                      />
-                      <details>
-                        <summary>{t("Détails de la recherche")}</summary>
-                        <p>
-                          {t("Similarité")} : {hit.score.toFixed(3)}
-                        </p>
-                        {titleControls}
-                        {hit.relevance_reason && <TranslatableExcerpt
-                          dossier={dossier}
-                          documentLanguage={active?.document_language}
-                          text={hit.relevance_reason}
-                          translateLabel={t("Traduire la justification")}
-                        />}
-                      </details>
-                    </article>
-                  )}
-                </ExcerptTranslations>
-              ))}
-              {!analysis.results.length && (
-                <p className="desk-empty">
-                  {t("Aucun passage retrouvé")} —{" "}
+          ) : !active ? (
+            !catalogLoading && emptyDossier
+          ) : !documents.length && !documentsLoading ? (
+            <div className="empty-state empty-state-wide">
+              <h3>{t("Pour commencer")}</h3>
+              <ol className="steps">
+                <li>
+                  <strong>{t("Ajoutez les pièces de l’affaire.")}</strong>{" "}
                   {t(
-                    "Vérifiez que les documents sont indexés, ou essayez une autre formulation.",
+                    "PDF ou fichiers texte. Pour un document scanné, passez par « Numériser un scan ».",
+                  )}
+                </li>
+                <li>
+                  <strong>{t("Posez vos questions.")}</strong>{" "}
+                  {t(
+                    "Sillage retrouve les passages utiles et vous montre la page d’origine.",
+                  )}
+                </li>
+                <li>
+                  <strong>{t("Gardez l’essentiel.")}</strong>{" "}
+                  {t(
+                    "Épinglez les passages importants dans le carnet et annotez-les.",
+                  )}
+                </li>
+              </ol>
+              <Button type="button" onClick={() => setImporting(true)}>
+                <Plus size={16} aria-hidden="true" />
+                {t("Ajouter des pièces")}
+              </Button>
+            </div>
+          ) : (
+            <>
+              {analysisDown && !quick && (
+                <div className="notice notice-warning" role="status">
+                  <AlertTriangle size={18} aria-hidden="true" />
+                  <p>
+                    {t(
+                      "L’analyse automatique est injoignable : une recherche complète risque d’échouer ou d’être très longue.",
+                    )}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setQuick(true)}
+                  >
+                    <Zap size={15} aria-hidden="true" />
+                    {t("Passer en recherche rapide")}
+                  </Button>
+                </div>
+              )}
+              <form
+                onSubmit={(e) => void search(e)}
+                className="desk-search-form"
+              >
+                <label htmlFor="question">{t("Votre question")}</label>
+                <textarea
+                  ref={questionField}
+                  id="question"
+                  dir="auto"
+                  rows={3}
+                  maxLength={2000}
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  placeholder={t(
+                    "Par exemple : Qui a vu la personne pour la dernière fois, et où ?",
+                  )}
+                />
+                <label className="quick-toggle">
+                  <input
+                    type="checkbox"
+                    checked={quick}
+                    disabled={searching}
+                    onChange={(e) => setQuick(e.target.checked)}
+                  />
+                  <span>
+                    <strong>
+                      <Zap size={14} aria-hidden="true" />
+                      {t("Recherche rapide")}
+                    </strong>
+                    <small>
+                      {t(
+                        "Quelques secondes, sans avis de l’analyse automatique sur la pertinence des passages.",
+                      )}
+                    </small>
+                  </span>
+                </label>
+                {documentPicker(searching)}
+                <details className="search-options">
+                  <summary>
+                    <SlidersHorizontal size={14} aria-hidden="true" />
+                    {t("Réglages avancés")}{" "}
+                    <span className="summary-hint">
+                      {candidateCount} {t("examinés")}, {resultCount}{" "}
+                      {t("affichés")}
+                    </span>
+                  </summary>
+                  <div className="search-advanced">
+                    <div className="search-sliders">
+                      <div>
+                        <label htmlFor="candidate-count">
+                          {t("Passages examinés")}{" "}
+                          <output htmlFor="candidate-count">
+                            {candidateCount}
+                          </output>
+                        </label>
+                        <input
+                          id="candidate-count"
+                          type="range"
+                          min={1}
+                          max={100}
+                          step={1}
+                          value={candidateCount}
+                          disabled={searching}
+                          onChange={(e) =>
+                            setCandidateCount(Number(e.target.value))
+                          }
+                        />
+                        <small>
+                          {t(
+                            "Plus il y en a, plus la recherche est complète, mais longue.",
+                          )}
+                        </small>
+                      </div>
+                      <div>
+                        <label htmlFor="result-count">
+                          {t("Passages affichés")}{" "}
+                          <output htmlFor="result-count">{resultCount}</output>
+                        </label>
+                        <input
+                          id="result-count"
+                          type="range"
+                          min={1}
+                          max={100}
+                          step={1}
+                          value={resultCount}
+                          disabled={searching}
+                          onChange={(e) =>
+                            setResultCount(Number(e.target.value))
+                          }
+                        />
+                        <small>
+                          {t("Nombre de passages présentés à la fin.")}
+                        </small>
+                      </div>
+                    </div>
+                    <label className="search-diversity">
+                      <input
+                        id="diversify-documents"
+                        type="checkbox"
+                        checked={diversify}
+                        disabled={searching}
+                        onChange={(e) => setDiversify(e.target.checked)}
+                      />
+                      {t("Varier les pièces dans les résultats")}
+                    </label>
+                  </div>
+                </details>
+                <div className="search-submit">
+                  <Button
+                    type="submit"
+                    disabled={!question.trim() || searching}
+                  >
+                    {searching ? (
+                      <LoaderCircle
+                        size={17}
+                        className="spin"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Search size={17} aria-hidden="true" />
+                    )}
+                    {searching
+                      ? `${t("Recherche en cours…")} ${elapsed} s`
+                      : t("Rechercher")}
+                  </Button>
+                  {searching && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={cancelSearch}
+                    >
+                      <X size={15} aria-hidden="true" />
+                      {t("Annuler")}
+                    </Button>
+                  )}
+                  {!searching && (
+                    <small className="shortcut-hint">
+                      {t("Ctrl + Entrée pour lancer")}
+                    </small>
+                  )}
+                </div>
+                {searching && !quick && elapsed >= 40 && (
+                  <p className="notice" role="status">
+                    {t(
+                      "L’analyse automatique lit chaque passage examiné ; cela peut prendre plusieurs minutes. Vous pouvez annuler et relancer en recherche rapide.",
+                    )}
+                  </p>
+                )}
+              </form>
+              {error && (
+                <div className="error-message" role="alert">
+                  {t(error)}
+                  <Button variant="ghost" onClick={() => setError("")}>
+                    {t("Fermer")}
+                  </Button>
+                </div>
+              )}
+              {pending.length > 0 && (
+                <p className="processing-note" role="status">
+                  <LoaderCircle className="spin" size={15} aria-hidden="true" />
+                  {pending.length}{" "}
+                  {t(
+                    "pièce(s) en préparation : elles seront consultables à la fin.",
                   )}
                 </p>
               )}
-            </section>
+              {!analysis && !searching && !guideSeen && (
+                <aside className="guide-card">
+                  <ol className="steps">
+                    <li>
+                      <strong>{t("Posez une question")}</strong>{" "}
+                      {t("comme vous la poseriez à un collègue.")}
+                    </li>
+                    <li>
+                      <strong>{t("Vérifiez dans la pièce")}</strong>{" "}
+                      {t(
+                        "avec « Voir dans le document » : la page d’origine s’ouvre à droite.",
+                      )}
+                    </li>
+                    <li>
+                      <strong>{t("Épinglez ce qui compte")}</strong>{" "}
+                      {t(
+                        "pour le retrouver dans le carnet, avec votre annotation.",
+                      )}
+                    </li>
+                  </ol>
+                  <p className="muted">
+                    {t(
+                      "Chaque recherche est aussi notée dans le journal du carnet.",
+                    )}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setGuideSeen(true)}
+                  >
+                    {t("J’ai compris")}
+                  </Button>
+                </aside>
+              )}
+              {analysis && (
+                <section
+                  aria-label={t("Résultats de recherche")}
+                  className="desk-results"
+                >
+                  <header className="results-heading">
+                    <q className="submitted" dir="auto">
+                      {submitted}
+                    </q>
+                    {recorded && (
+                      <small>{t("Notée dans le journal du carnet")}</small>
+                    )}
+                  </header>
+                  {analysis.reranking.status === "skipped" && (
+                    <p className="notice">
+                      {t(
+                        "Recherche rapide : les passages sont classés par proximité de sens, sans avis de l’analyse automatique. Lisez-les avec attention.",
+                      )}
+                    </p>
+                  )}
+                  <SearchAssessment analysis={analysis} onOpen={open} />
+                  {analysis.results.map((hit, index) => (
+                    <ExcerptTranslations
+                      key={hit.passage_id}
+                      dossier={dossier}
+                      documentLanguage={active?.document_language}
+                      text={
+                        hit.content_kind === "image_description"
+                          ? ""
+                          : hit.title
+                      }
+                      translateLabel={t("Traduire le titre")}
+                    >
+                      {(translatedTitle, titleControls) => (
+                        <article
+                          className={`desk-result ${selection?.text === hit.text ? "selected" : ""}`}
+                          data-pinned={
+                            !!workspace.find(hit.document_id, hit.text)
+                          }
+                        >
+                          <div className="result-source">
+                            <span className="result-rank">{index + 1}</span>
+                            <span dir="auto">{hit.name}</span>
+                            {hit.page_start && (
+                              <small>
+                                {t("Page")} {hit.page_start}
+                                {hit.page_end !== hit.page_start
+                                  ? `–${hit.page_end}`
+                                  : ""}
+                              </small>
+                            )}
+                            {hit.relevance && (
+                              <span
+                                className={`relevance relevance-${hit.relevance}`}
+                              >
+                                {t(relevanceLabel[hit.relevance])}
+                              </span>
+                            )}
+                          </div>
+                          {hit.content_kind === "image_description" ? (
+                            <h2>{t("Description d’image")}</h2>
+                          ) : (
+                            <ExcerptText
+                              as="h2"
+                              original={hit.title}
+                              translation={translatedTitle}
+                            />
+                          )}
+                          <TranslatableExcerpt
+                            className="passage-text"
+                            dossier={dossier}
+                            documentLanguage={active?.document_language}
+                            text={hit.text}
+                          />
+                          <div className="result-actions">
+                            <Button variant="outline" onClick={() => open(hit)}>
+                              {t("Voir dans le document")}
+                              <ArrowRight
+                                size={15}
+                                aria-hidden="true"
+                                className="flip-rtl"
+                              />
+                            </Button>
+                            <PinButton
+                              pinned={workspace.find(hit.document_id, hit.text)}
+                              disabled={!!active?.archived}
+                              onPin={() => void pinHit(hit)}
+                              onUnpin={() => void unpinHit(hit)}
+                            />
+                          </div>
+                          {(hit.relevance_reason || titleControls) && (
+                            <details>
+                              <summary>{t("Pourquoi ce passage ?")}</summary>
+                              {titleControls}
+                              {hit.relevance_reason && (
+                                <TranslatableExcerpt
+                                  dossier={dossier}
+                                  documentLanguage={active?.document_language}
+                                  text={hit.relevance_reason}
+                                  translateLabel={t(
+                                    "Traduire la justification",
+                                  )}
+                                />
+                              )}
+                              <p className="muted">
+                                {t("Proximité de sens (indicateur technique)")}{" "}
+                                : {hit.score.toFixed(2)}
+                              </p>
+                            </details>
+                          )}
+                        </article>
+                      )}
+                    </ExcerptTranslations>
+                  ))}
+                  {!analysis.results.length && (
+                    <div className="empty-state">
+                      <h3>{t("Aucun passage retrouvé")}</h3>
+                      <p>
+                        {t(
+                          "Essayez une autre formulation, des mots plus simples, ou vérifiez que les pièces sont prêtes pour la recherche.",
+                        )}
+                      </p>
+                    </div>
+                  )}
+                </section>
+              )}
+            </>
           )}
         </div>
       </main>
       <SourceViewer
-        dossier={selection?.local ? "" : selection?.dossier_id || dossier}
-        documentLanguage={selection?.local ? undefined : dossiers.find((item) => item.dossier_id === (selection?.dossier_id || dossier))?.document_language}
+        dossier={selectionDossier}
+        documentLanguage={
+          selection?.local
+            ? undefined
+            : dossiers.find((item) => item.dossier_id === selectionDossier)
+                ?.document_language
+        }
         selection={selection}
         onClose={() => setSelection(null)}
+        pinning={
+          canPinSelection
+            ? {
+                isPinned: (text) =>
+                  !!selection && !!workspace.find(selection.document_id, text),
+                pin: (values) =>
+                  notebook
+                    .pin({ ...values, origin: "reader" })
+                    .then(() => undefined),
+              }
+            : undefined
+        }
       />
       {importing && active && (
         <ImportDialog
@@ -595,6 +1207,10 @@ export default function App() {
           title={active.title}
           onClose={() => setImporting(false)}
           onImported={reload}
+          onScan={() => {
+            setImporting(false);
+            setTab("ocr");
+          }}
         />
       )}
       {management && (
@@ -623,7 +1239,8 @@ export default function App() {
           onDone={async () => {
             clearSearch();
             if (!deleting.document) {
-              setDossier("");
+              setDossierState("");
+              setSavedDossier("");
               await loadCatalog();
             } else await reload();
           }}

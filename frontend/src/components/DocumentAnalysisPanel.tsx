@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
-import type { AnalysisFinding, AnalysisInput, Selection } from "../types";
+import { FilePlus2 } from "lucide-react";
+import type { Replay } from "../App";
+import type { AnalysisFinding, AnalysisInput, HistoryPassage, Selection } from "../types";
 import type { WorkspaceApi } from "../hooks/useWorkspace";
 import { PinButton } from "./PinButton";
 import { Button } from "./ui/button";
@@ -18,8 +20,9 @@ type Result = Piece & {
   error?: string;
 };
 
-export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
+export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, replay }: {
   workspace?: WorkspaceApi;
+  replay?: Replay;
   pieces: Piece[];
   picker: (disabled: boolean) => ReactNode;
   onOpen: (selection: Selection) => void;
@@ -34,6 +37,9 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
   const controller = useRef<AbortController | null>(null);
   const [pinError, setPinError] = useState("");
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    if (replay) setQuestion(replay.question);
+  }, [replay?.nonce]);
 
   /** Épingle (ou retire) un constat d’une pièce du dossier ; les dépôts directs ne sont pas épinglables. */
   async function togglePin(result: Result, item: AnalysisFinding, pinned: ReturnType<WorkspaceApi["find"]>) {
@@ -74,8 +80,12 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
     setResults(inputs.map((piece) => ({
       ...piece, total: 0, analyzed: 0, failed: 0, rejectedCitations: 0, findings: [], status: "waiting",
     })));
+    let latest: Result[] = inputs.map((piece) => ({
+      ...piece, total: 0, analyzed: 0, failed: 0, rejectedCitations: 0, findings: [], status: "waiting",
+    }));
     function update(index: number, patch: (entry: Result) => Result) {
-      setResults((old) => old.map((entry, current) => current === index ? patch(entry) : entry));
+      latest = latest.map((entry, current) => current === index ? patch(entry) : entry);
+      setResults(latest);
     }
     try {
       for (const [index, piece] of inputs.entries()) {
@@ -120,6 +130,15 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
     } finally {
       controller.current = null;
       setRunning(false);
+      const passages: HistoryPassage[] = latest.flatMap((result) => "document" in result.input
+        ? result.findings.map((item) => ({
+          document_id: (result.input as { document: string }).document, name: result.name, text: item.text,
+          description: item.description, page: item.page, page_end: item.page_end,
+          start: item.start, end: item.end, content_kind: item.content_kind, has_original_pdf: result.selection?.has_original_pdf,
+        })) : []);
+      const count = latest.reduce((sum, result) => sum + result.findings.length, 0);
+      if (latest.some((result) => result.analyzed > 0))
+        void workspace?.record("analysis", query, { document_names: inputs.map((piece) => piece.name), passages }, count);
     }
   }
 
@@ -128,15 +147,21 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
       <form className="desk-search-form" onSubmit={(event) => void submit(event)}>
         <label htmlFor="document-analysis-question">{t("Que souhaitez-vous relever dans les pièces ?")}</label>
         <textarea id="document-analysis-question" dir="auto" rows={3} maxLength={2000}
+          placeholder={t("Par exemple : toutes les mentions d’un véhicule, avec sa description")}
           value={question} onChange={(event) => setQuestion(event.target.value)} />
         {picker(running)}
-        <label htmlFor="analysis-files">{t("Ajouter des fichiers à cette analyse")}</label>
-        <input id="analysis-files" type="file" multiple accept=".pdf,.txt,.md,text/plain"
-          disabled={running} onChange={(event) => {
-            const selected = Array.from(event.currentTarget.files ?? []);
-            setFiles((old) => [...old, ...selected]);
-            event.currentTarget.value = "";
-          }} />
+        <div className="analysis-file-picker">
+          <input id="analysis-files" className="visually-hidden" type="file" multiple accept=".pdf,.txt,.md,text/plain"
+            disabled={running} onChange={(event) => {
+              const selected = Array.from(event.currentTarget.files ?? []);
+              setFiles((old) => [...old, ...selected]);
+              event.currentTarget.value = "";
+            }} />
+          <label htmlFor="analysis-files" className="button button-outline" aria-disabled={running}>
+            <FilePlus2 size={15} aria-hidden="true" />{t("Ajouter un fichier hors dossier")}
+          </label>
+          <small>{t("Il sera analysé pour cette question seulement, sans être ajouté au dossier.")}</small>
+        </div>
         {files.length > 0 && <ul className="analysis-files">{files.map((file, index) => (
           <li key={index}><bdi>{file.name}</bdi> <Button type="button" variant="ghost"
             disabled={running} onClick={() => setFiles((old) => old.filter((_, position) => position !== index))}>
@@ -156,9 +181,9 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
       {results.length > 0 && (
         <section className="document-analysis-results">
           <h2 dir="auto">{submitted}</h2>
-          <p>{t("Les constats sont générés. Vérifiez chaque constat dans sa source. Une omission reste possible.")}</p>
+          <p className="notice">{t("Les constats sont rédigés par l’analyse automatique. Vérifiez chacun dans sa source : une omission reste possible.")}</p>
           {stopped && <p role="status">{t("Analyse arrêtée")}</p>}
-          {pinError && <p role="alert">{pinError}</p>}
+          {pinError && <p role="alert" className="error-message">{t(pinError)}</p>}
           {results.map((result, index) => (
             <section key={index} className="document-analysis-piece">
               <h3 dir="auto">{result.name}</h3>
@@ -180,8 +205,9 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
               )}
               {result.findings.map((item, position) => (
                 <article key={item.finding_id ?? `legacy-${position}`} className="desk-result">
-                  <p dir="auto">{item.description}</p>
+                  <p dir="auto" className="finding-description"><span className="provenance">{t("Constat automatique")}</span> {item.description}</p>
                   <blockquote dir="auto">{item.text}</blockquote>
+                  <div className="result-actions">
                   <Button variant="outline" onClick={() => onOpen({
                     ...result.selection,
                     dossier_id: "dossier" in result.input ? result.input.dossier : undefined,
@@ -192,11 +218,12 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace }: {
                     start: item.start,
                     end: item.end,
                     content_kind: item.content_kind ?? undefined,
-                  })}>{t("Source")}{item.page && ` · p. ${item.page}`}
+                  })}>{t("Voir dans le document")}{item.page && ` · p. ${item.page}`}
                     {item.page_end && item.page_end !== item.page && `–${item.page_end}`}
                     {item.content_kind && ` · ${t("Description d’image")}`}
                   </Button>
                   {pinControl(result, item)}
+                  </div>
                 </article>
               ))}
             </section>

@@ -8,10 +8,11 @@ import {
   LoaderCircle,
   Minus,
   Plus,
+  Pin,
   X,
 } from "lucide-react";
 import { api } from "../api/client";
-import type { DocumentLanguage, Selection, Source } from "../types";
+import type { DocumentLanguage, Selection, Source, WorkspacePin } from "../types";
 import { Button } from "./ui/button";
 import { ExcerptText, ExcerptTranslations } from "./ExcerptTranslations";
 const PdfPage = lazy(() => import("./PdfPage"));
@@ -45,11 +46,17 @@ export function SourceViewer({
   documentLanguage,
   selection,
   onClose,
+  pinning,
 }: {
   dossier: string;
   documentLanguage?: DocumentLanguage | null;
   selection: Selection | null;
   onClose: () => void;
+  /** Épinglage depuis le lecteur, seulement pour une pièce du dossier actif non archivé. */
+  pinning?: {
+    isPinned: (text: string) => boolean;
+    pin: (values: Omit<WorkspacePin, "origin">) => Promise<void>;
+  };
 }) {
   const { t } = useLanguage();
   const excerpt = selection?.text;
@@ -97,6 +104,43 @@ export function SourceViewer({
   const [width, setWidth] = useState(400);
   const [zoom, setZoom] = useState(1);
   const container = useRef<HTMLDivElement>(null);
+  const [picked, setPicked] = useState("");
+  const [pinError, setPinError] = useState("");
+  // Texte sélectionné à la souris dans la pièce affichée.
+  useEffect(() => {
+    setPicked("");
+    if (!pinning) return;
+    const update = () => {
+      const current = window.getSelection();
+      const node = current?.anchorNode;
+      const text = current?.toString().trim() ?? "";
+      setPicked(node && container.current?.contains(node) && text.length >= 3 ? text.slice(0, 20000) : "");
+    };
+    document.addEventListener("selectionchange", update);
+    return () => document.removeEventListener("selectionchange", update);
+  }, [pinning ? 1 : 0, selection]);
+  async function pinText(text: string, exact: boolean) {
+    if (!pinning || !selection) return;
+    setPinError("");
+    try {
+      await pinning.pin({
+        document_id: selection.document_id,
+        document_name: selection.name,
+        text,
+        page: source?.kind === "pdf" ? page : exact ? selection.page : null,
+        has_original_pdf: selection.has_original_pdf,
+        content_kind: exact ? selection.content_kind : undefined,
+        ...(exact && selection.start !== undefined && selection.end !== undefined && !selection.content_kind
+          ? { start: selection.start, end: selection.end } : {}),
+      });
+      if (!exact) {
+        window.getSelection()?.removeAllRanges();
+        setPicked("");
+      }
+    } catch (e) {
+      setPinError((e as Error).message);
+    }
+  }
   const pageText = pdfText?.source === source && pdfText?.page === page ? pdfText.text : "";
   useEffect(() => {
     setExpanded(false);
@@ -134,7 +178,7 @@ export function SourceViewer({
   const content = (
     <>
       <div className="panel-heading">
-        <div className="eyebrow">{t("DOCUMENT SOURCE")}</div>
+        <div className="panel-title">{t("Lecteur")}</div>
         {selection && (
           <>
             {!compact && <Button ref={expandButton} variant="ghost" onClick={() => setExpanded((v) => !v)}>
@@ -284,7 +328,7 @@ export function SourceViewer({
           {excerpt && (
             <div className="source-excerpt">
               <span className="eyebrow">
-                {selection.content_kind === "image_description" ? t("Description d’image") : t("PASSAGE SÉLECTIONNÉ")}
+                {selection.content_kind === "image_description" ? t("Description d’image") : t("Passage repéré")}
               </span>
               <ExcerptTranslations
                 key={JSON.stringify([selection.document_id, excerpt])}
@@ -294,8 +338,24 @@ export function SourceViewer({
               >
                 {(translation, controls) => <>{controls}<ExcerptText original={excerpt} translation={translation} /></>}
               </ExcerptTranslations>
+              {pinning && (
+                <Button type="button" variant="outline" className="workspace-pin" aria-pressed={pinning.isPinned(excerpt)}
+                  disabled={pinning.isPinned(excerpt)} onClick={() => void pinText(excerpt, true)}>
+                  <Pin size={15} aria-hidden="true" />
+                  {t(pinning.isPinned(excerpt) ? "Dans le carnet" : "Épingler ce passage")}
+                </Button>
+              )}
             </div>
           )}
+          {pinning && picked && (
+            <div className="source-selection-bar" role="region" aria-label={t("Texte sélectionné")}>
+              <q dir="auto">{picked.length > 140 ? picked.slice(0, 139) + "…" : picked}</q>
+              <Button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => void pinText(picked, false)}>
+                <Pin size={15} aria-hidden="true" />{t("Épingler la sélection")}
+              </Button>
+            </div>
+          )}
+          {pinError && <p className="source-pin-error" role="alert">{t(pinError)}</p>}
         </>
       ) : (
         <div className="source-placeholder">
