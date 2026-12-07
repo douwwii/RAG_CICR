@@ -72,6 +72,10 @@ class WebTests(unittest.TestCase):
         while time.monotonic() < deadline:
             job = self.client.get('/api/jobs/' + job['job_id']).json()
             if job['status'] in {'done', 'error'}:
+                # Synthèse, chronologie et relevé des noms se préparent après l'import avec le même
+                # modèle simulé : les laisser finir, pour qu'ils n'atteignent pas un modèle remplacé ensuite.
+                self.service.executor.submit(lambda: None).result(timeout=5)
+                self.service.general.executor.submit(lambda: None).result(timeout=5)
                 return job
             time.sleep(.02)
         self.fail('Import non terminé dans le délai de test.')

@@ -68,6 +68,8 @@ class WebService(Management):
         self.general = GeneralService(self)
         from web.chronology import ChronologyService
         self.chronology = ChronologyService(self)
+        from web.names import NamesService
+        self.names = NamesService(self)
         from web.workspace import WorkspaceStore
         self.workspace = WorkspaceStore(self.data_path / 'workspace.sqlite')
         self.recover_move()
@@ -302,6 +304,10 @@ class WebService(Management):
                 self.chronology.overview(source.dossier_id, prepare=True)
             except Exception:
                 log.exception('Préparation de chronologie indisponible')
+            try:
+                self.names.overview(source.dossier_id, prepare=True)
+            except Exception:
+                log.exception('Préparation du relevé des noms indisponible')
         except Exception as exc:
             log.exception('Échec de l’import %s', job_id)
             message = str(exc) if isinstance(exc, ValueError) else 'Le traitement a échoué. Consultez le journal du serveur.'

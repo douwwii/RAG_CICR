@@ -1,11 +1,28 @@
-import { Pencil, Plus, Users } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { IdCard, Pencil, Plus, Users } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useNames } from "../../hooks/useNames";
 import type { WorkspaceApi } from "../../hooks/useWorkspace";
 import { useLanguage } from "../../i18n";
-import { kindGroupLabel, kindLabel, kinds } from "../../lib/workspace";
-import type { EntityKind, WorkspaceStatus } from "../../types";
+import {
+  kindGroupLabel,
+  kindLabel,
+  kinds,
+  roleLabel,
+  roles,
+} from "../../lib/workspace";
+import type {
+  DocumentLanguage,
+  EntityKind,
+  EntityRole,
+  NameSummary,
+  Selection,
+  WorkspaceEntity,
+  WorkspaceStatus,
+} from "../../types";
 import { RelationGraph, type GraphSelection } from "../RelationGraph";
 import { Button } from "../ui/button";
+import { DetectedNames } from "./DetectedNames";
+import { ProfileView, type ProfileTarget } from "./ProfileView";
 import {
   ConfirmButton,
   ItemPicker,
@@ -21,6 +38,13 @@ type EntityDraft = {
   name: string;
   description: string;
   aliases: string;
+  role: EntityRole;
+  /** Écritures relevées non reprises d’office, car partagées avec un autre nom. */
+  ambiguous?: string[];
+  /** Écritures voisines du nom adopté, préremplies comme variantes. */
+  near?: string[];
+  /** Fiche créée à partir d’un nom relevé : son profil s’ouvre après l’enregistrement. */
+  adopted?: boolean;
 };
 type RelationDraft = {
   id: string | null;
@@ -33,28 +57,113 @@ type RelationDraft = {
 };
 
 export function PeopleSection({
+  dossier,
+  documentLanguage,
   workspace,
   readOnly,
   onError,
   onShowItem,
+  onOpen,
+  onSearchName,
+  onChronology,
+  initialProfile,
+  onProfileOpened,
 }: {
+  dossier: string;
+  documentLanguage?: DocumentLanguage | null;
   workspace: WorkspaceApi;
   readOnly: boolean;
   onError: (message: string) => void;
   onShowItem: (id: string) => void;
+  onOpen: (selection: Selection) => void;
+  onSearchName: (name: string) => void;
+  onChronology: () => void;
+  /** Profil à ouvrir à l’arrivée dans la section (demandé depuis la vue d’ensemble). */
+  initialProfile?: ProfileTarget | null;
+  onProfileOpened?: () => void;
 }) {
   const { t } = useLanguage();
   const run = useRunner(onError);
   const data = workspace.data!;
+  const detected = useNames(dossier);
   const [entity, setEntity] = useState<EntityDraft | null>(null);
   const [relation, setRelation] = useState<RelationDraft | null>(null);
   const [selected, setSelected] = useState<GraphSelection>(null);
+  const [profile, setProfile] = useState<ProfileTarget | null>(
+    initialProfile ?? null,
+  );
+  useEffect(() => {
+    if (!initialProfile) return;
+    setProfile(initialProfile);
+    onProfileOpened?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialProfile]);
+  const [mergeSource, setMergeSource] = useState("");
+  const [confirmMerge, setConfirmMerge] = useState(false);
   const names = new Map(data.entities.map((e) => [e.entity_id, e.name]));
 
   function close() {
     setEntity(null);
     setRelation(null);
     setSelected(null);
+    setMergeSource("");
+    setConfirmMerge(false);
+  }
+
+  function edit(found: WorkspaceEntity) {
+    setProfile(null);
+    setRelation(null);
+    setSelected({ type: "entity", id: found.entity_id });
+    setEntity({
+      id: found.entity_id,
+      kind: found.kind,
+      name: found.name,
+      description: found.description,
+      aliases: found.aliases.join("\n"),
+      role: found.role,
+    });
+  }
+
+  /** Reprend un nom relevé dans le formulaire : rien n’est enregistré avant la validation. */
+  function adopt(name: NameSummary) {
+    close();
+    setProfile(null);
+    // Écritures voisines encore libres : proposées comme variantes, à retirer si elles désignent quelqu’un d’autre.
+    const near = (detected.data?.names ?? [])
+      .filter(
+        (other) =>
+          other.group === name.group &&
+          other.name_id !== name.name_id &&
+          !other.entity_id,
+      )
+      .map((other) => other.name);
+    setEntity({
+      id: null,
+      kind: name.kind,
+      name: name.name,
+      description: "",
+      aliases: [
+        ...name.variants
+          .filter((variant) => !variant.ambiguous)
+          .map((variant) => variant.text),
+        ...near,
+      ].join("\n"),
+      role: "",
+      near,
+      ambiguous: name.variants
+        .filter((variant) => variant.ambiguous)
+        .map((variant) => variant.text),
+      adopted: true,
+    });
+  }
+
+  async function merge() {
+    if (!entity?.id || !mergeSource) return;
+    const ok = await run(() => workspace.mergeEntity(entity.id!, mergeSource));
+    if (ok) {
+      close();
+      void detected.reload();
+    }
   }
 
   function pick(selection: GraphSelection) {
@@ -63,14 +172,7 @@ export function PeopleSection({
     if (selection.type === "entity") {
       const found = data.entities.find((e) => e.entity_id === selection.id);
       if (!found) return;
-      setRelation(null);
-      setEntity({
-        id: found.entity_id,
-        kind: found.kind,
-        name: found.name,
-        description: found.description,
-        aliases: found.aliases.join("\n"),
-      });
+      edit(found);
     } else {
       const found = data.relations.find((r) => r.relation_id === selection.id);
       if (!found) return;
@@ -86,15 +188,21 @@ export function PeopleSection({
       .split("\n")
       .map((line) => line.trim())
       .filter(Boolean);
-    const ok = await run(() =>
-      workspace.saveEntity(entity.id, {
+    let saved: WorkspaceEntity | undefined;
+    const ok = await run(async () => {
+      saved = await workspace.saveEntity(entity.id, {
         kind: entity.kind,
         name: entity.name.trim(),
         description: entity.description,
         aliases,
-      }),
-    );
-    if (ok) close();
+        role: entity.role,
+      });
+    });
+    if (!ok) return;
+    close();
+    void detected.reload();
+    if (entity.adopted && saved)
+      setProfile({ type: "entity", id: saved.entity_id });
   }
 
   async function submitRelation(event: FormEvent) {
@@ -148,6 +256,24 @@ export function PeopleSection({
         </select>
       </label>
       <label>
+        <span>{t("Rôle dans l’affaire")}</span>
+        <select
+          value={entity.role}
+          onChange={(event) =>
+            setEntity({
+              ...entity,
+              role: event.currentTarget.value as EntityRole,
+            })
+          }
+        >
+          {roles.map((role) => (
+            <option key={role} value={role}>
+              {t(roleLabel[role])}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
         <span>{t("Nom")}</span>
         <input
           dir="auto"
@@ -183,6 +309,22 @@ export function PeopleSection({
           }
         />
       </label>
+      {entity.near && entity.near.length > 0 && (
+        <p className="workspace-hint" dir="auto">
+          {t(
+            "Écritures voisines reprises comme variantes ; retirez celles qui désignent quelqu’un d’autre",
+          )}{" "}
+          : {entity.near.join(" ; ")}
+        </p>
+      )}
+      {entity.ambiguous && entity.ambiguous.length > 0 && (
+        <p className="workspace-hint" dir="auto">
+          {t(
+            "Écritures relevées non reprises, car elles désignent aussi un autre nom dans les pièces",
+          )}{" "}
+          : {entity.ambiguous.join(" ; ")}
+        </p>
+      )}
       <div className="workspace-actions">
         <Button type="submit" disabled={readOnly || !entity.name.trim()}>
           {t("Enregistrer le protagoniste")}
@@ -195,11 +337,79 @@ export function PeopleSection({
             disabled={readOnly}
             question={t("Supprimer ce protagoniste et ses relations ?")}
             onConfirm={() =>
-              void run(() => workspace.removeEntity(entity.id!)).then(close)
+              void run(() => workspace.removeEntity(entity.id!)).then(() => {
+                close();
+                void detected.reload();
+              })
             }
           />
         )}
       </div>
+      {entity.id && data.entities.length > 1 && (
+        <fieldset className="workspace-merge" disabled={readOnly}>
+          <legend>{t("Fusionner avec un autre protagoniste")}</legend>
+          <p className="workspace-hint">
+            {t(
+              "Si deux fiches désignent le même protagoniste, réunissez-les : le nom et les variantes de l’autre fiche deviennent des variantes de celle-ci, ses relations, événements et passages sont conservés.",
+            )}
+          </p>
+          <div className="workspace-actions">
+            <select
+              value={mergeSource}
+              aria-label={t("Fiche à réunir dans celle-ci")}
+              onChange={(event) => {
+                setMergeSource(event.currentTarget.value);
+                setConfirmMerge(false);
+              }}
+            >
+              <option value="">{t("Choisir une fiche…")}</option>
+              {data.entities
+                .filter((e) => e.entity_id !== entity.id)
+                .map((e) => (
+                  <option key={e.entity_id} value={e.entity_id}>
+                    {e.name}
+                  </option>
+                ))}
+            </select>
+            {!confirmMerge ? (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!mergeSource}
+                onClick={() => setConfirmMerge(true)}
+              >
+                {t("Fusionner")}
+              </Button>
+            ) : (
+              <span
+                className="confirm-inline"
+                role="group"
+                aria-label={t("Fusionner ces deux fiches ?")}
+              >
+                <span>
+                  {t("Fusionner ces deux fiches ?")}{" "}
+                  {t("La fiche choisie sera supprimée.")}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="danger-ghost"
+                  onClick={() => void merge()}
+                >
+                  {t("Oui, fusionner")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setConfirmMerge(false)}
+                >
+                  {t("Annuler")}
+                </Button>
+              </span>
+            )}
+          </div>
+        </fieldset>
+      )}
     </form>
   );
 
@@ -304,6 +514,27 @@ export function PeopleSection({
     </form>
   );
 
+  if (profile)
+    return (
+      <ProfileView
+        dossier={dossier}
+        documentLanguage={documentLanguage}
+        target={profile}
+        workspace={workspace}
+        names={detected}
+        readOnly={readOnly}
+        onBack={() => setProfile(null)}
+        onNavigate={setProfile}
+        onOpen={onOpen}
+        onShowItem={onShowItem}
+        onSearchName={onSearchName}
+        onChronology={onChronology}
+        onEdit={edit}
+        onAdopt={adopt}
+        onError={onError}
+      />
+    );
+
   return (
     <>
       <div className="workspace-section-actions">
@@ -318,6 +549,7 @@ export function PeopleSection({
               name: "",
               description: "",
               aliases: "",
+              role: "",
             });
           }}
         >
@@ -387,6 +619,11 @@ export function PeopleSection({
                     >
                       <div>
                         <strong dir="auto">{e.name}</strong>
+                        {e.role && (
+                          <span className="workspace-tag">
+                            {t(roleLabel[e.role])}
+                          </span>
+                        )}
                         {e.aliases.length > 0 && (
                           <small dir="auto">
                             {" "}
@@ -395,6 +632,16 @@ export function PeopleSection({
                         )}
                         {e.description && <p dir="auto">{e.description}</p>}
                       </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() =>
+                          setProfile({ type: "entity", id: e.entity_id })
+                        }
+                      >
+                        <IdCard size={15} aria-hidden="true" />
+                        {t("Ouvrir le profil")}
+                      </Button>
                       <Button
                         type="button"
                         variant="ghost"
@@ -458,6 +705,14 @@ export function PeopleSection({
               </ul>
             </div>
           )}
+          <DetectedNames
+            names={detected}
+            workspace={workspace}
+            readOnly={readOnly}
+            onProfile={(id) => setProfile({ type: "name", id })}
+            onAdopt={adopt}
+            onError={onError}
+          />
         </div>
         {(entity || relation) && (
           <aside className="people-form">

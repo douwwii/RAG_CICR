@@ -21,6 +21,7 @@ from segmentation_schemas import GenerationError
 from text_extraction import InvalidUpload
 from web.service import WebService
 from web.chronology import register_routes as register_chronology_routes
+from web.names import register_routes as register_names_routes
 from web.document_analysis import dossier_sources, stream_analysis, uploaded_source
 from web.management import ImportInProgressError
 from prompt_languages import DocumentLanguage
@@ -418,6 +419,7 @@ def create_app(factory=WebService):
         return FileResponse(result['path'], media_type='application/pdf', filename=result['name'], content_disposition_type='inline')
 
     register_chronology_routes(app)
+    register_names_routes(app)
     register_workspace_routes(app)
     return app
 

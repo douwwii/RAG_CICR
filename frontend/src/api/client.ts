@@ -11,6 +11,13 @@ import type {
   Source,
   SourceDocument,
   EntityKind,
+  EntityProfile,
+  EntityRole,
+  IgnoredName,
+  NameKind,
+  NameProfile,
+  NamesOverview,
+  Occurrences,
   Workspace,
   WorkspaceEntity,
   WorkspaceItem,
@@ -222,10 +229,27 @@ export const api = {
     request<WorkspaceNote>(workspaceScope(id) + `/notes/${encodeURIComponent(note)}`, sendJson("PATCH", data)),
   deleteNote: (id: string, note: string) =>
     request(workspaceScope(id) + `/notes/${encodeURIComponent(note)}`, { method: "DELETE" }),
-  createEntity: (id: string, data: { kind: EntityKind; name: string; description: string; aliases: string[] }) =>
+  createEntity: (id: string, data: { kind: EntityKind; name: string; description: string; aliases: string[];
+    role?: EntityRole; item_ids?: string[] }) =>
     request<WorkspaceEntity>(workspaceScope(id) + "/entities", sendJson("POST", data)),
-  updateEntity: (id: string, entity: string, data: { name?: string; description?: string; aliases?: string[] }) =>
+  updateEntity: (id: string, entity: string, data: { name?: string; description?: string; aliases?: string[];
+    role?: EntityRole; item_ids?: string[] }) =>
     request<WorkspaceEntity>(workspaceScope(id) + `/entities/${encodeURIComponent(entity)}`, sendJson("PATCH", data)),
+  mergeEntity: (id: string, entity: string, source: string) =>
+    request<WorkspaceEntity>(workspaceScope(id) + `/entities/${encodeURIComponent(entity)}/merge`,
+      sendJson("POST", { source_id: source })),
+  entityProfile: (id: string, entity: string) =>
+    request<EntityProfile>(workspaceScope(id) + `/entities/${encodeURIComponent(entity)}/profile`),
+  ignoreName: (id: string, data: { name_id: string; kind: NameKind; name: string }) =>
+    request<IgnoredName>(workspaceScope(id) + "/ignored-names", sendJson("POST", data)),
+  restoreName: (id: string, name: string) =>
+    request(workspaceScope(id) + `/ignored-names/${encodeURIComponent(name)}`, { method: "DELETE" }),
+  names: (id: string, prepare = false) =>
+    request<NamesOverview>(scope(id) + "/names", { method: prepare ? "POST" : "GET" }),
+  nameProfile: (id: string, name: string) =>
+    request<NameProfile>(scope(id) + `/names/${encodeURIComponent(name)}`),
+  occurrences: (id: string, forms: string[]) =>
+    request<Occurrences>(scope(id) + "/names/occurrences", sendJson("POST", { forms })),
   deleteEntity: (id: string, entity: string) =>
     request(workspaceScope(id) + `/entities/${encodeURIComponent(entity)}`, { method: "DELETE" }),
   createRelation: (id: string, data: { source_entity: string; target_entity: string; label: string;

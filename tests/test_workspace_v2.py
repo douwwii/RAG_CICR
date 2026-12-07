@@ -13,7 +13,7 @@ from web.workspace import ITEMS_TABLE, WorkspaceStore, export_html
 TEXT = test_workspace.TEXT
 QUOTE = test_workspace.QUOTE
 
-V1_SCHEMA = (ITEMS_TABLE.format(name='items').replace(",'reader','summary'", '') + ';\n'
+V1_SCHEMA = (ITEMS_TABLE.format(name='items').replace(",'reader','summary','profile'", '') + ';\n'
              "CREATE UNIQUE INDEX items_unique ON items (dossier_id, document_id, text, COALESCE(mention_id, ''));\n"
              'CREATE TABLE notes (note_id TEXT PRIMARY KEY, dossier_id TEXT NOT NULL, title TEXT NOT NULL,'
              " body TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);\n"
@@ -70,7 +70,7 @@ class WorkspaceV2Tests(test_workspace.WorkspaceTests):
                        " updated_at) VALUES ('i2','A','d1','p.txt','Autre','reader','t','t')")
         store = WorkspaceStore(path)
         with sqlite3.connect(path) as db:
-            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0], 2)
+            self.assertEqual(db.execute('PRAGMA user_version').fetchone()[0], 3)
             self.assertEqual(db.execute('PRAGMA foreign_key_check').fetchall(), [])
         state = store.snapshot('A')
         self.assertEqual([(i['item_id'], i['text'], i['status'], i['comment']) for i in state['items']],
@@ -238,7 +238,7 @@ class WorkspaceV2Tests(test_workspace.WorkspaceTests):
         self.assertEqual(backup.headers['content-disposition'], 'attachment; filename="carnet-A.json"')
         data = backup.json()
         self.assertEqual((data['format'], data['version'], data['dossier_id'], data['title']),
-                         ('sillage-carnet', 2, 'A', 'Dossier A'))
+                         ('sillage-carnet', 3, 'A', 'Dossier A'))
         self.assertEqual(data['items'][0]['text'], QUOTE)
         self.assertEqual(len(data['history']), 1)
         for path in ('/report', '/backup'):

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
 import type {
   EntityKind,
+  EntityRole,
+  NameKind,
   HistoryDetails,
   HistoryEntry,
   HistoryKind,
@@ -50,7 +52,17 @@ export function useWorkspace(dossier: string) {
       const data = await api.workspace(dossier);
       // Un serveur antérieur au journal ne renvoie pas « history ».
       if (request === latest.current)
-        setSnapshot({ dossier, data: { ...data, history: data.history ?? [] }, error: "" });
+        setSnapshot({
+          dossier,
+          data: {
+            ...data,
+            history: data.history ?? [],
+            ignored_names: data.ignored_names ?? [],
+            // Un serveur antérieur au carnet v3 ne renvoie ni rôle ni passages rattachés.
+            entities: data.entities.map((e) => ({ ...e, role: e.role ?? "", item_ids: e.item_ids ?? [] })),
+          },
+          error: "",
+        });
     } catch (e) {
       if (request === latest.current) {
         setSnapshot((previous) => ({
@@ -118,6 +130,10 @@ export function useWorkspace(dossier: string) {
           ...r,
           item_ids: without(r.item_ids),
         })),
+        entities: d.entities.map((e) => ({
+          ...e,
+          item_ids: without(e.item_ids ?? []),
+        })),
         events: d.events.map((e) => ({ ...e, item_ids: without(e.item_ids) })),
       }));
     },
@@ -145,6 +161,7 @@ export function useWorkspace(dossier: string) {
         name: string;
         description: string;
         aliases: string[];
+        role?: EntityRole;
       },
     ) {
       const entity: WorkspaceEntity = id
@@ -152,6 +169,7 @@ export function useWorkspace(dossier: string) {
             name: values.name,
             description: values.description,
             aliases: values.aliases,
+            role: values.role,
           })
         : await api.createEntity(dossier, values);
       apply((d) => ({
@@ -159,6 +177,43 @@ export function useWorkspace(dossier: string) {
         entities: upsert(d.entities, entity, (e) => e.entity_id),
       }));
       return entity;
+    },
+    /** Modifie seulement les champs transmis (rôle, description, variantes, passages rattachés). */
+    async updateEntity(
+      id: string,
+      changes: {
+        description?: string;
+        aliases?: string[];
+        role?: EntityRole;
+        item_ids?: string[];
+      },
+    ) {
+      const entity = await api.updateEntity(dossier, id, changes);
+      apply((d) => ({
+        ...d,
+        entities: upsert(d.entities, entity, (e) => e.entity_id),
+      }));
+      return entity;
+    },
+    /** Réunit `source` dans `id` ; relations et événements sont relus depuis le serveur. */
+    async mergeEntity(id: string, source: string) {
+      const entity = await api.mergeEntity(dossier, id, source);
+      await reload();
+      return entity;
+    },
+    async ignoreName(name: { name_id: string; kind: NameKind; name: string }) {
+      const ignored = await api.ignoreName(dossier, name);
+      apply((d) => ({
+        ...d,
+        ignored_names: upsert(d.ignored_names ?? [], ignored, (n) => n.name_id),
+      }));
+    },
+    async restoreName(id: string) {
+      await api.restoreName(dossier, id);
+      apply((d) => ({
+        ...d,
+        ignored_names: (d.ignored_names ?? []).filter((n) => n.name_id !== id),
+      }));
     },
     async removeEntity(id: string) {
       await api.deleteEntity(dossier, id);

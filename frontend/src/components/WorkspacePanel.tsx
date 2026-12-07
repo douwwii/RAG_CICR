@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api/client";
+import type { ProfileRequest } from "../App";
 import type { WorkspaceApi } from "../hooks/useWorkspace";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useLanguage } from "../i18n";
@@ -27,6 +28,7 @@ import { ItemsSection } from "./workspace/ItemsSection";
 import { JournalSection } from "./workspace/JournalSection";
 import { NotesSection } from "./workspace/NotesSection";
 import { PeopleSection } from "./workspace/PeopleSection";
+import type { ProfileTarget } from "./workspace/ProfileView";
 import { statusIcon } from "./workspace/shared";
 
 const sections = ["items", "notes", "people", "events", "journal"] as const;
@@ -94,7 +96,10 @@ export function WorkspacePanel({
   onOpen,
   onReplay,
   onSearch,
+  onSearchName,
   onChronology,
+  profileRequest,
+  onProfileShown,
 }: {
   dossier: string;
   documentLanguage?: DocumentLanguage | null;
@@ -105,7 +110,12 @@ export function WorkspacePanel({
   onOpen: (selection: Selection) => void;
   onReplay: (entry: HistoryEntry) => void;
   onSearch: () => void;
+  /** Lance la recherche précise sur un nom, depuis un profil. */
+  onSearchName: (name: string) => void;
   onChronology: () => void;
+  /** Profil demandé depuis la vue d’ensemble ; sans cible, la section des personnes. */
+  profileRequest?: ProfileRequest;
+  onProfileShown?: () => void;
 }) {
   const { t } = useLanguage();
   const { data } = workspace;
@@ -119,6 +129,16 @@ export function WorkspacePanel({
     "all",
   );
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [opening, setOpening] = useState<ProfileTarget | null>(
+    profileRequest?.target ?? null,
+  );
+  useEffect(() => {
+    if (!profileRequest) return;
+    setOpening(profileRequest.target);
+    setSection("people");
+    onProfileShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileRequest?.nonce]);
 
   function showItem(id: string) {
     setStatusFilter("all");
@@ -264,10 +284,17 @@ export function WorkspacePanel({
         )}
         {section === "people" && (
           <PeopleSection
+            dossier={dossier}
+            documentLanguage={documentLanguage}
             workspace={workspace}
             readOnly={readOnly}
             onError={setError}
             onShowItem={showItem}
+            onOpen={onOpen}
+            onSearchName={onSearchName}
+            onChronology={onChronology}
+            initialProfile={opening}
+            onProfileOpened={() => setOpening(null)}
           />
         )}
         {section === "events" && (

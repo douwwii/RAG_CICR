@@ -6,10 +6,12 @@ import type { Replay } from "../App";
 import type { WorkspaceApi } from "../hooks/useWorkspace";
 import type { DocumentLanguage, HistoryPassage, Overview, Selection, SummaryClaim, SummaryNode } from "../types";
 import { ChronologyPanel } from "./ChronologyPanel";
+import { NamesCard } from "./NamesCard";
+import type { ProfileTarget } from "./workspace/ProfileView";
 import { ExcerptTranslations, TranslatableExcerpt } from "./ExcerptTranslations";
 import { Button } from "./ui/button";
 
-export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, workspace, replay, onShowNotebook }: {
+export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, workspace, replay, onShowNotebook, onProfile }: {
   dossier: string;
   documentLanguage?: DocumentLanguage | null;
   onOpen: (selection: Selection) => void;
@@ -18,6 +20,8 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, work
   workspace?: WorkspaceApi;
   replay?: Replay;
   onShowNotebook?: () => void;
+  /** Ouvre un profil (ou, sans cible, la liste des noms) dans le carnet. */
+  onProfile?: (target: ProfileTarget | null) => void;
 }) {
   const { t, language } = useLanguage();
   const [overview, setOverview] = useState<Overview | null>(null);
@@ -224,6 +228,7 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, work
           </Button>}
           {tree && <p className="general-note">{t("Synthèse générée : vérifiez les sources. Une omission ne prouve pas une absence dans le dossier.")}</p>}
         </article>
+        {workspace && onProfile && <NamesCard dossier={dossier} entities={workspace.data?.entities ?? []} onProfile={onProfile} />}
         {!!tree?.themes?.length && <section className="general-card">
           <div className="general-card-heading"><Layers3 size={19} aria-hidden="true" /><h2>{t("Thèmes du dossier")}</h2></div>
           {tree.themes.map(theme => disclosure({

@@ -131,7 +131,8 @@ export interface Chronology {
 }
 
 export type WorkspaceStatus = "to_check" | "confirmed" | "contradicted" | "dismissed";
-export type WorkspaceOrigin = "search" | "analysis" | "chronology" | "reader" | "summary";
+export type WorkspaceOrigin = "search" | "analysis" | "chronology" | "reader" | "summary" | "profile";
+export type EntityRole = "" | "victim" | "missing" | "witness" | "suspect" | "authority" | "other";
 export type EntityKind = "person" | "place" | "organization" | "other";
 export interface WorkspaceItem {
   item_id: string;
@@ -170,8 +171,114 @@ export interface WorkspaceEntity {
   name: string;
   description: string;
   aliases: string[];
+  role: EntityRole;
+  /** Passages épinglés à l’appui de ce protagoniste. */
+  item_ids: string[];
   created_at: string;
   updated_at: string;
+}
+/** Nom relevé que l’enquêteur a choisi de ne plus voir dans la liste. */
+export interface IgnoredName {
+  dossier_id: string;
+  name_id: string;
+  kind: NameKind;
+  name: string;
+  created_at: string;
+}
+
+/* Relevé des noms : donnée dérivée des pièces, jamais écrite dans le carnet. */
+export type NameKind = "person" | "organization" | "place";
+export type NamesStatus = "missing" | "preparing" | "ready" | "error";
+export interface NameVariant {
+  text: string;
+  count: number;
+  /** Écriture aussi portée par un autre nom du même type : jamais attribuée d’office. */
+  ambiguous: boolean;
+}
+export interface NameSummary {
+  name_id: string;
+  kind: NameKind;
+  name: string;
+  variants: NameVariant[];
+  /** Nom le plus relevé parmi les écritures voisines de celle-ci ; lui-même s’il n’en a pas. */
+  group: string;
+  unit_count: number;
+  document_count: number;
+  detail_count: number;
+  /** Protagoniste du carnet qui porte cette écriture, le cas échéant. */
+  entity_id: string | null;
+  ignored: boolean;
+}
+export interface NamesOverview {
+  revision: string;
+  status: NamesStatus;
+  error: string | null;
+  generated_at: string | null;
+  progress: { done: number; total: number } | null;
+  coverage: { units: number; errors: number; rejected: number } | null;
+  included: number;
+  excluded: string[];
+  names: NameSummary[];
+  suggestions: { name_ids: string[]; reason: "close" | "variant" | "partial" }[];
+}
+export type NameDetailCategory = "identity" | "role" | "contact" | "link" | "other";
+export interface NameDetail {
+  detail_id: string;
+  category: NameDetailCategory;
+  label: string;
+  quote: string;
+  start: number;
+  end: number;
+  document_id: string;
+  document_name: string;
+  content_kind: "image_description" | null;
+  page: number | null;
+  has_original_pdf: boolean;
+}
+/** Renvoi vers un autre nom relevé : voisin de passage ou rapprochement proposé. */
+export interface NameLink {
+  name_id: string;
+  name: string;
+  kind: NameKind;
+  entity_id: string | null;
+  count?: number;
+  reason?: "close" | "variant" | "partial";
+}
+export interface NameAutomatic {
+  details: NameDetail[];
+  documents: { document_id: string; name: string; units: number }[];
+  cooccurring: NameLink[];
+  suggestions: NameLink[];
+  chronology: ChronologyMention[];
+}
+export type NameProfile = NameSummary & NameAutomatic;
+export interface EntityProfile {
+  entity: WorkspaceEntity;
+  forms: string[];
+  automatic: NameAutomatic & { status: NamesStatus | "unavailable"; names: NameSummary[] };
+}
+export interface OccurrenceExcerpt {
+  text: string;
+  start: number;
+  end: number;
+  match_start: number;
+  match_end: number;
+  /** Toutes les occurrences visibles dans l’extrait, en positions absolues. */
+  matches: [number, number][];
+  content_kind: "image_description" | null;
+  page: number | null;
+  has_original_pdf: boolean;
+}
+export interface Occurrences {
+  total: number;
+  documents: {
+    document_id: string;
+    name: string;
+    count: number;
+    /** Occurrences visibles dans les extraits fournis. */
+    shown: number;
+    excerpts: OccurrenceExcerpt[];
+  }[];
 }
 export interface WorkspaceRelation {
   relation_id: string;
@@ -205,6 +312,7 @@ export interface Workspace {
   relations: WorkspaceRelation[];
   events: WorkspaceEvent[];
   history?: HistoryEntry[];
+  ignored_names?: IgnoredName[];
 }
 export type HistoryKind = "search" | "analysis" | "general";
 /** Trace automatique d’une recherche, d’une analyse ou d’une question générale. */

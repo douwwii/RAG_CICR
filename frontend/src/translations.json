@@ -3419,5 +3419,515 @@
     "en": "Automatic record: passages stay as they were offered, even if the documents change later.",
     "es": "Registro automático: los pasajes quedan tal como se propusieron, aunque las piezas cambien después.",
     "ar": "سجل آلي: تبقى المقاطع كما اقتُرحت حتى لو تغيّرت المستندات لاحقًا."
+  },
+  "Légende : couleur des rôles": {
+    "en": "Legend: role colours",
+    "es": "Leyenda: color de los roles",
+    "ar": "وسيلة الإيضاح: ألوان الأدوار"
+  },
+  "Noms relevés dans les pièces": {
+    "en": "Names found in the documents",
+    "es": "Nombres encontrados en los documentos",
+    "ar": "الأسماء الواردة في المستندات"
+  },
+  "Relevé automatique": {
+    "en": "Automatic index",
+    "es": "Registro automático",
+    "ar": "حصر آلي"
+  },
+  "Relevé de ce que disent les pièces, pas un fait établi. Un nom n’est pas une identité : deux homonymes partagent la même ligne, et rien n’entre au carnet sans votre accord.": {
+    "en": "A record of what the documents say, not an established fact. A name is not an identity: two namesakes share one line, and nothing enters the notebook without your approval.",
+    "es": "Registro de lo que dicen los documentos, no un hecho establecido. Un nombre no es una identidad: dos homónimos comparten la misma línea y nada entra en el cuaderno sin su acuerdo.",
+    "ar": "حصر لما تقوله المستندات، وليس واقعة ثابتة. الاسم ليس هوية: يتشارك حاملا الاسم نفسه سطرًا واحدًا، ولا يدخل شيء إلى الدفتر دون موافقتك."
+  },
+  "Chargement du relevé…": {
+    "en": "Loading the index…",
+    "es": "Cargando el registro…",
+    "ar": "جارٍ تحميل الحصر…"
+  },
+  "Importez une pièce pour obtenir le relevé des noms.": {
+    "en": "Import a document to get the index of names.",
+    "es": "Importe un documento para obtener el registro de nombres.",
+    "ar": "استورد مستندًا للحصول على حصر الأسماء."
+  },
+  "Préparer le relevé": {
+    "en": "Prepare the index",
+    "es": "Preparar el registro",
+    "ar": "إعداد الحصر"
+  },
+  "Qwen lit chaque section des pièces publiées ; le relevé se prépare en arrière-plan.": {
+    "en": "Qwen reads every section of the published documents; the index is prepared in the background.",
+    "es": "Qwen lee cada sección de los documentos publicados; el registro se prepara en segundo plano.",
+    "ar": "يقرأ Qwen كل قسم من المستندات المنشورة؛ ويُعدّ الحصر في الخلفية."
+  },
+  "Préparation du relevé": {
+    "en": "Preparing the index",
+    "es": "Preparación del registro",
+    "ar": "إعداد الحصر جارٍ"
+  },
+  "sections lues": {
+    "en": "sections read",
+    "es": "secciones leídas",
+    "ar": "أقسام مقروءة"
+  },
+  "Qwen est injoignable : le relevé n’a pas pu être préparé.": {
+    "en": "Qwen is unreachable: the index could not be prepared.",
+    "es": "Qwen no está disponible: no se pudo preparar el registro.",
+    "ar": "تعذّر الاتصال بـ Qwen: لم يُعدّ الحصر."
+  },
+  "La préparation du relevé a échoué.": {
+    "en": "Preparing the index failed.",
+    "es": "La preparación del registro ha fallado.",
+    "ar": "فشل إعداد الحصر."
+  },
+  "propositions rejetées, introuvables dans la source": {
+    "en": "proposals rejected, not found in the source",
+    "es": "propuestas rechazadas, no encontradas en la fuente",
+    "ar": "مقترحات مرفوضة لعدم وجودها في المصدر"
+  },
+  "sections en erreur": {
+    "en": "sections in error",
+    "es": "secciones con error",
+    "ar": "أقسام بها خطأ"
+  },
+  "pièces non publiées exclues": {
+    "en": "unpublished documents excluded",
+    "es": "documentos no publicados excluidos",
+    "ar": "مستندات غير منشورة مستبعدة"
+  },
+  "Compléter le relevé": {
+    "en": "Complete the index",
+    "es": "Completar el registro",
+    "ar": "استكمال الحصر"
+  },
+  "Chercher un nom": {
+    "en": "Search for a name",
+    "es": "Buscar un nombre",
+    "ar": "البحث عن اسم"
+  },
+  "Tous les types": {
+    "en": "All types",
+    "es": "Todos los tipos",
+    "ar": "كل الأنواع"
+  },
+  "Afficher les noms ignorés": {
+    "en": "Show ignored names",
+    "es": "Mostrar los nombres ignorados",
+    "ar": "إظهار الأسماء المتجاهَلة"
+  },
+  "Aucun nom ne correspond à ces filtres.": {
+    "en": "No name matches these filters.",
+    "es": "Ningún nombre corresponde a estos filtros.",
+    "ar": "لا يوجد اسم يطابق عوامل التصفية هذه."
+  },
+  "pièces": {
+    "en": "documents",
+    "es": "documentos",
+    "ar": "مستندات"
+  },
+  "pièce": {
+    "en": "document",
+    "es": "documento",
+    "ar": "مستند"
+  },
+  "éléments relevés": {
+    "en": "details found",
+    "es": "elementos registrados",
+    "ar": "عناصر مرصودة"
+  },
+  "élément relevé": {
+    "en": "detail found",
+    "es": "elemento registrado",
+    "ar": "عنصر مرصود"
+  },
+  "Voir le profil": {
+    "en": "View profile",
+    "es": "Ver el perfil",
+    "ar": "عرض الملف"
+  },
+  "Ajouter au carnet": {
+    "en": "Add to notebook",
+    "es": "Añadir al cuaderno",
+    "ar": "إضافة إلى الدفتر"
+  },
+  "Rétablir ce nom": {
+    "en": "Restore this name",
+    "es": "Restablecer este nombre",
+    "ar": "استعادة هذا الاسم"
+  },
+  "Ignorer ce nom": {
+    "en": "Ignore this name",
+    "es": "Ignorar este nombre",
+    "ar": "تجاهل هذا الاسم"
+  },
+  "Afficher plus de noms": {
+    "en": "Show more names",
+    "es": "Mostrar más nombres",
+    "ar": "إظهار أسماء أخرى"
+  },
+  "Tous les noms relevés sont déjà repris dans le carnet.": {
+    "en": "Every name found is already in the notebook.",
+    "es": "Todos los nombres encontrados ya están en el cuaderno.",
+    "ar": "كل الأسماء المرصودة مدرجة في الدفتر."
+  },
+  "Aucun nom n’a été relevé dans les pièces.": {
+    "en": "No name was found in the documents.",
+    "es": "No se encontró ningún nombre en los documentos.",
+    "ar": "لم يُرصد أي اسم في المستندات."
+  },
+  "Détacher": {
+    "en": "Detach",
+    "es": "Desvincular",
+    "ar": "فصل"
+  },
+  "Rattacher à un protagoniste": {
+    "en": "Attach to a person or entity",
+    "es": "Vincular a un protagonista",
+    "ar": "ربط بأحد الأطراف"
+  },
+  "Rattacher à un protagoniste…": {
+    "en": "Attach to a person or entity…",
+    "es": "Vincular a un protagonista…",
+    "ar": "ربط بأحد الأطراف…"
+  },
+  "Rôle dans l’affaire": {
+    "en": "Role in the case",
+    "es": "Papel en el caso",
+    "ar": "الدور في القضية"
+  },
+  "Écritures relevées non reprises, car elles désignent aussi un autre nom dans les pièces": {
+    "en": "Spellings found but not carried over, because they also refer to another name in the documents",
+    "es": "Grafías encontradas no incluidas, porque también designan otro nombre en los documentos",
+    "ar": "صيغ مرصودة لم تُدرج لأنها تشير أيضًا إلى اسم آخر في المستندات"
+  },
+  "Fusionner avec un autre protagoniste": {
+    "en": "Merge with another person or entity",
+    "es": "Fusionar con otro protagonista",
+    "ar": "دمج مع طرف آخر"
+  },
+  "Si deux fiches désignent le même protagoniste, réunissez-les : le nom et les variantes de l’autre fiche deviennent des variantes de celle-ci, ses relations, événements et passages sont conservés.": {
+    "en": "If two records refer to the same person or entity, merge them: the name and variants of the other record become variants of this one, and its relations, events and passages are kept.",
+    "es": "Si dos fichas designan al mismo protagonista, reúnalas: el nombre y las variantes de la otra ficha pasan a ser variantes de esta, y se conservan sus relaciones, eventos y pasajes.",
+    "ar": "إذا كانت بطاقتان تشيران إلى الطرف نفسه فادمجهما: يصبح اسم البطاقة الأخرى وصيغها صيغًا لهذه البطاقة، وتُحفظ علاقاتها وأحداثها ومقاطعها."
+  },
+  "Fiche à réunir dans celle-ci": {
+    "en": "Record to merge into this one",
+    "es": "Ficha que se reunirá en esta",
+    "ar": "البطاقة المراد دمجها في هذه"
+  },
+  "Choisir une fiche…": {
+    "en": "Choose a record…",
+    "es": "Elegir una ficha…",
+    "ar": "اختر بطاقة…"
+  },
+  "Fusionner": {
+    "en": "Merge",
+    "es": "Fusionar",
+    "ar": "دمج"
+  },
+  "Fusionner ces deux fiches ?": {
+    "en": "Merge these two records?",
+    "es": "¿Fusionar estas dos fichas?",
+    "ar": "هل تريد دمج هاتين البطاقتين؟"
+  },
+  "La fiche choisie sera supprimée.": {
+    "en": "The chosen record will be deleted.",
+    "es": "La ficha elegida se eliminará.",
+    "ar": "ستُحذف البطاقة المختارة."
+  },
+  "Oui, fusionner": {
+    "en": "Yes, merge",
+    "es": "Sí, fusionar",
+    "ar": "نعم، ادمج"
+  },
+  "Ouvrir le profil": {
+    "en": "Open profile",
+    "es": "Abrir el perfil",
+    "ar": "فتح الملف"
+  },
+  "Ouvrir la fiche du carnet": {
+    "en": "Open the notebook record",
+    "es": "Abrir la ficha del cuaderno",
+    "ar": "فتح بطاقة الدفتر"
+  },
+  "Profil": {
+    "en": "Profile",
+    "es": "Perfil",
+    "ar": "الملف"
+  },
+  "Retour aux protagonistes": {
+    "en": "Back to people and entities",
+    "es": "Volver a los protagonistas",
+    "ar": "العودة إلى الأطراف"
+  },
+  "Chargement du profil…": {
+    "en": "Loading the profile…",
+    "es": "Cargando el perfil…",
+    "ar": "جارٍ تحميل الملف…"
+  },
+  "Nom relevé, pas encore dans le carnet": {
+    "en": "Name found, not yet in the notebook",
+    "es": "Nombre encontrado, aún no está en el cuaderno",
+    "ar": "اسم مرصود لم يُدرج في الدفتر بعد"
+  },
+  "Autres écritures relevées": {
+    "en": "Other spellings found",
+    "es": "Otras grafías encontradas",
+    "ar": "صيغ أخرى مرصودة"
+  },
+  "partagée avec un autre nom": {
+    "en": "shared with another name",
+    "es": "compartida con otro nombre",
+    "ar": "مشتركة مع اسم آخر"
+  },
+  "Rechercher dans le dossier": {
+    "en": "Search the case",
+    "es": "Buscar en el expediente",
+    "ar": "البحث في الملف"
+  },
+  "Établi par l’enquêteur": {
+    "en": "Established by the investigator",
+    "es": "Establecido por el investigador",
+    "ar": "ما أثبته المحقق"
+  },
+  "Ce que vous savez de ce protagoniste": {
+    "en": "What you know about this person or entity",
+    "es": "Lo que sabe de este protagonista",
+    "ar": "ما تعرفه عن هذا الطرف"
+  },
+  "Rattacher des passages épinglés": {
+    "en": "Attach pinned passages",
+    "es": "Vincular pasajes fijados",
+    "ar": "ربط مقاطع مثبّتة"
+  },
+  "Ce que disent les pièces": {
+    "en": "What the documents say",
+    "es": "Lo que dicen los documentos",
+    "ar": "ما تقوله المستندات"
+  },
+  "Relevé de ce que disent les pièces, pas un fait établi. Chaque citation a été retrouvée mot pour mot dans sa pièce ; le libellé qui la résume est proposé par Qwen.": {
+    "en": "A record of what the documents say, not an established fact. Each quotation was found word for word in its document; the label summarising it is proposed by Qwen.",
+    "es": "Registro de lo que dicen los documentos, no un hecho establecido. Cada cita se ha encontrado palabra por palabra en su documento; la etiqueta que la resume la propone Qwen.",
+    "ar": "حصر لما تقوله المستندات، وليس واقعة ثابتة. كل اقتباس وُجد حرفيًا في مستنده؛ أما العنوان الذي يلخّصه فمن اقتراح Qwen."
+  },
+  "Dossier archivé : le relevé des pièces n’est pas consultable.": {
+    "en": "Archived case: the index of the documents cannot be consulted.",
+    "es": "Expediente archivado: el registro de los documentos no se puede consultar.",
+    "ar": "ملف مؤرشف: لا يمكن الاطلاع على حصر المستندات."
+  },
+  "Le relevé des noms de ce dossier n’est pas encore préparé.": {
+    "en": "The index of names for this case is not prepared yet.",
+    "es": "El registro de nombres de este expediente aún no está preparado.",
+    "ar": "لم يُعدّ حصر الأسماء لهذا الملف بعد."
+  },
+  "Aucun nom relevé ne correspond au nom ou aux variantes de ce protagoniste. Ajoutez une variante telle qu’elle est écrite dans les pièces.": {
+    "en": "No name found matches the name or variants of this person or entity. Add a variant as it is written in the documents.",
+    "es": "Ningún nombre encontrado corresponde al nombre o a las variantes de este protagonista. Añada una variante tal como está escrita en los documentos.",
+    "ar": "لا يطابق أي اسم مرصود اسم هذا الطرف أو صيغه. أضف صيغة كما هي مكتوبة في المستندات."
+  },
+  "Éléments relevés": {
+    "en": "Details found",
+    "es": "Elementos registrados",
+    "ar": "العناصر المرصودة"
+  },
+  "Présence dans les pièces": {
+    "en": "Presence in the documents",
+    "es": "Presencia en los documentos",
+    "ar": "الورود في المستندات"
+  },
+  "occurrences": {
+    "en": "occurrences",
+    "es": "apariciones",
+    "ar": "مرات ورود"
+  },
+  "occurrence": {
+    "en": "occurrence",
+    "es": "aparición",
+    "ar": "مرة ورود"
+  },
+  "Écritures cherchées mot pour mot": {
+    "en": "Spellings searched word for word",
+    "es": "Grafías buscadas palabra por palabra",
+    "ar": "الصيغ المبحوث عنها حرفيًا"
+  },
+  "Aucune occurrence exacte dans les pièces publiées.": {
+    "en": "No exact occurrence in the published documents.",
+    "es": "Ninguna aparición exacta en los documentos publicados.",
+    "ar": "لا ورود حرفيًا في المستندات المنشورة."
+  },
+  "Seuls les premiers extraits sont affichés ; la recherche dans le dossier donne les autres passages.": {
+    "en": "Only the first excerpts are shown; searching the case gives the other passages.",
+    "es": "Solo se muestran los primeros extractos; la búsqueda en el expediente ofrece los demás pasajes.",
+    "ar": "تُعرض المقتطفات الأولى فقط؛ والبحث في الملف يعطي المقاطع الأخرى."
+  },
+  "Mentions datées": {
+    "en": "Dated mentions",
+    "es": "Menciones fechadas",
+    "ar": "الإشارات المؤرخة"
+  },
+  "Ouvrir la chronologie": {
+    "en": "Open the timeline",
+    "es": "Abrir la cronología",
+    "ar": "فتح التسلسل الزمني"
+  },
+  "Cités dans les mêmes passages": {
+    "en": "Named in the same passages",
+    "es": "Citados en los mismos pasajes",
+    "ar": "مذكورون في المقاطع نفسها"
+  },
+  "Rapprochements proposés": {
+    "en": "Suggested matches",
+    "es": "Coincidencias propuestas",
+    "ar": "تقريبات مقترحة"
+  },
+  "Ces écritures pourraient désigner le même protagoniste. Rien n’est réuni sans votre décision.": {
+    "en": "These spellings may refer to the same person or entity. Nothing is merged without your decision.",
+    "es": "Estas grafías podrían designar al mismo protagonista. Nada se reúne sin su decisión.",
+    "ar": "قد تشير هذه الصيغ إلى الطرف نفسه. لا يُدمج شيء دون قرارك."
+  },
+  "Écriture donnée comme variante dans une pièce": {
+    "en": "Spelling given as a variant in a document",
+    "es": "Grafía dada como variante en un documento",
+    "ar": "صيغة وردت كبديل في أحد المستندات"
+  },
+  "Nom contenu dans celui-ci": {
+    "en": "Name contained in this one",
+    "es": "Nombre contenido en este",
+    "ar": "اسم متضمَّن في هذا الاسم"
+  },
+  "Profil d’un protagoniste": {
+    "en": "Profile of a person or entity",
+    "es": "Perfil de un protagonista",
+    "ar": "ملف أحد الأطراف"
+  },
+  "Rôle non précisé": {
+    "en": "Role not specified",
+    "es": "Papel no precisado",
+    "ar": "الدور غير محدد"
+  },
+  "Victime": {
+    "en": "Victim",
+    "es": "Víctima",
+    "ar": "ضحية"
+  },
+  "Personne disparue": {
+    "en": "Missing person",
+    "es": "Persona desaparecida",
+    "ar": "شخص مفقود"
+  },
+  "Témoin": {
+    "en": "Witness",
+    "es": "Testigo",
+    "ar": "شاهد"
+  },
+  "Mis en cause": {
+    "en": "Suspect",
+    "es": "Implicado",
+    "ar": "مشتبه به"
+  },
+  "Autorité": {
+    "en": "Authority",
+    "es": "Autoridad",
+    "ar": "سلطة"
+  },
+  "Autre rôle": {
+    "en": "Other role",
+    "es": "Otro papel",
+    "ar": "دور آخر"
+  },
+  "Identité": {
+    "en": "Identity",
+    "es": "Identidad",
+    "ar": "الهوية"
+  },
+  "Fonction ou rôle": {
+    "en": "Position or role",
+    "es": "Función o papel",
+    "ar": "الوظيفة أو الدور"
+  },
+  "Coordonnées et identifiants": {
+    "en": "Contact details and identifiers",
+    "es": "Datos de contacto e identificadores",
+    "ar": "بيانات الاتصال والمعرّفات"
+  },
+  "Liens": {
+    "en": "Links",
+    "es": "Vínculos",
+    "ar": "الروابط"
+  },
+  "Autres éléments": {
+    "en": "Other details",
+    "es": "Otros elementos",
+    "ar": "عناصر أخرى"
+  },
+  "Noms relevés et profils : après chaque import, Sillage relève les personnes, organisations et lieux nommés dans les pièces. Ouvrez un profil pour voir où le nom apparaît et ce que les pièces en disent, citation à l’appui. « Ajouter au carnet » en fait un protagoniste que vous complétez : rôle, variantes, passages, relations. Deux fiches ne sont jamais réunies sans vous.": {
+    "en": "Names found and profiles: after each import, Sillage records the people, organisations and places named in the documents. Open a profile to see where the name appears and what the documents say about it, with the supporting quotation. “Add to notebook” turns it into a person or entity you complete: role, variants, passages, relations. Two records are never merged without you.",
+    "es": "Nombres encontrados y perfiles: tras cada importación, Sillage registra las personas, organizaciones y lugares nombrados en los documentos. Abra un perfil para ver dónde aparece el nombre y qué dicen de él los documentos, con la cita correspondiente. «Añadir al cuaderno» lo convierte en un protagonista que usted completa: papel, variantes, pasajes, relaciones. Dos fichas nunca se reúnen sin usted.",
+    "ar": "الأسماء المرصودة والملفات: بعد كل استيراد يحصر Sillage الأشخاص والمنظمات والأماكن المذكورة في المستندات. افتح ملفًا لترى أين يرد الاسم وما تقوله المستندات عنه مع الاقتباس الداعم. «إضافة إلى الدفتر» تجعله طرفًا تستكمل بياناته: الدور والصيغ والمقاطع والعلاقات. لا تُدمج بطاقتان أبدًا دون قرارك."
+  },
+  "Protagonistes et noms du dossier": {
+    "en": "People, entities and names in the case file",
+    "es": "Protagonistas y nombres del expediente",
+    "ar": "أطراف الملف والأسماء الواردة فيه"
+  },
+  "Aucun protagoniste pour l’instant.": {
+    "en": "No people or entities yet.",
+    "es": "Ningún protagonista por ahora.",
+    "ar": "لا توجد أطراف حتى الآن."
+  },
+  "Fiche du carnet : ouvrir le profil": {
+    "en": "Notebook record: open the profile",
+    "es": "Ficha del cuaderno: abrir el perfil",
+    "ar": "بطاقة من الدفتر: فتح الملف"
+  },
+  "Nom relevé dans les pièces : ouvrir le profil": {
+    "en": "Name found in the documents: open the profile",
+    "es": "Nombre encontrado en los documentos: abrir el perfil",
+    "ar": "اسم مرصود في المستندات: فتح الملف"
+  },
+  "autres": {
+    "en": "more",
+    "es": "más",
+    "ar": "أخرى"
+  },
+  "Voir tous les noms dans le carnet": {
+    "en": "See all names in the notebook",
+    "es": "Ver todos los nombres en el cuaderno",
+    "ar": "عرض كل الأسماء في الدفتر"
+  },
+  "Surligné : fiche de votre carnet.": {
+    "en": "Highlighted: record from your notebook.",
+    "es": "Resaltado: ficha de su cuaderno.",
+    "ar": "المظلَّل: بطاقة من دفترك."
+  },
+  "Les autres noms sont relevés automatiquement, avec le nombre de pièces qui les citent : ce que disent les pièces, pas un fait établi.": {
+    "en": "The other names are found automatically, with the number of documents that mention them: what the documents say, not an established fact.",
+    "es": "Los demás nombres se detectan automáticamente, con el número de documentos que los citan: lo que dicen los documentos, no un hecho establecido.",
+    "ar": "تُرصد الأسماء الأخرى آليًا مع عدد المستندات التي تذكرها: هذا ما تقوله المستندات، وليس واقعة ثابتة."
+  },
+  "Écritures voisines": {
+    "en": "Close spellings",
+    "es": "Grafías cercanas",
+    "ar": "صيغ كتابة متقاربة"
+  },
+  "Écritures voisines reprises comme variantes ; retirez celles qui désignent quelqu’un d’autre": {
+    "en": "Close spellings added as other spellings; remove those that refer to someone else",
+    "es": "Grafías cercanas incluidas como variantes; quite las que designen a otra persona",
+    "ar": "أُدرجت الصيغ المتقاربة كصيغ أخرى للاسم؛ احذف ما يشير منها إلى شخص آخر"
+  },
+  "Écriture voisine : coquille, ordre des mots ou nom tronqué": {
+    "en": "Close spelling: typo, word order or truncated name",
+    "es": "Grafía cercana: errata, orden de las palabras o nombre truncado",
+    "ar": "صيغة متقاربة: خطأ طباعي أو ترتيب مختلف للكلمات أو اسم مبتور"
+  },
+  "Masquer les noms cités une seule fois": {
+    "en": "Hide names mentioned only once",
+    "es": "Ocultar los nombres citados una sola vez",
+    "ar": "إخفاء الأسماء المذكورة مرة واحدة"
+  },
+  "Afficher les noms cités une seule fois": {
+    "en": "Show names mentioned only once",
+    "es": "Mostrar los nombres citados una sola vez",
+    "ar": "إظهار الأسماء المذكورة مرة واحدة"
   }
 }

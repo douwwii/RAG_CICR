@@ -21,14 +21,17 @@ from catalog import Catalog
 from web.chronology import valid_date
 from web.service import OCR_WORKSPACE
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 STATUSES = ('to_check', 'confirmed', 'contradicted', 'dismissed')
 Status = Literal['to_check', 'confirmed', 'contradicted', 'dismissed']
 STATUS_LABELS = {'to_check': 'À vérifier', 'confirmed': 'Confirmé',
                  'contradicted': 'Contredit', 'dismissed': 'Écarté'}
 STATE_LABELS = {'moved': 'Pièce déplacée vers un autre dossier', 'deleted': 'Pièce supprimée du dossier'}
 ORIGIN_LABELS = {'search': 'Recherche', 'analysis': 'Analyse documentaire', 'chronology': 'Chronologie',
-                 'reader': 'Lecture de la pièce', 'summary': 'Source de la synthèse'}
+                 'reader': 'Lecture de la pièce', 'summary': 'Source de la synthèse', 'profile': 'Profil'}
+Role = Literal['', 'victim', 'missing', 'witness', 'suspect', 'authority', 'other']
+ROLE_LABELS = {'victim': 'victime', 'missing': 'personne disparue', 'witness': 'témoin',
+               'suspect': 'mis en cause', 'authority': 'autorité', 'other': 'autre rôle'}
 HISTORY_LABELS = {'search': 'Recherche', 'analysis': 'Analyse documentaire', 'general': 'Question générale'}
 MISMATCH = 'L’extrait ne correspond pas à la source.'
 
@@ -41,7 +44,7 @@ CREATE TABLE {name} (
   start INTEGER, "end" INTEGER,
   page INTEGER, content_kind TEXT,
   has_original_pdf INTEGER NOT NULL DEFAULT 0,
-  origin TEXT NOT NULL CHECK (origin IN ('search','analysis','chronology','reader','summary')),
+  origin TEXT NOT NULL CHECK (origin IN ('search','analysis','chronology','reader','summary','profile')),
   question TEXT,
   mention_id TEXT, mention TEXT,
   status TEXT NOT NULL DEFAULT 'to_check'
@@ -61,6 +64,18 @@ CREATE TABLE history (
   created_at TEXT NOT NULL)'''
 HISTORY_INDEX = 'CREATE INDEX history_by_dossier ON history (dossier_id, created_at)'
 
+# Version 3 : rôle et passages à l’appui d’un protagoniste, origine « profile », noms relevés ignorés.
+ENTITY_ITEMS_TABLE = '''
+CREATE TABLE entity_items (
+  entity_id TEXT NOT NULL REFERENCES entities ON DELETE CASCADE,
+  item_id TEXT NOT NULL REFERENCES items ON DELETE CASCADE,
+  PRIMARY KEY (entity_id, item_id))'''
+IGNORED_NAMES_TABLE = '''
+CREATE TABLE ignored_names (
+  dossier_id TEXT NOT NULL, name_id TEXT NOT NULL,
+  kind TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL,
+  PRIMARY KEY (dossier_id, name_id))'''
+
 SCHEMA = ITEMS_TABLE.format(name='items') + ';\n' + ITEMS_INDEX + ';\n' + '''
 CREATE TABLE notes (
   note_id TEXT PRIMARY KEY, dossier_id TEXT NOT NULL,
@@ -76,6 +91,7 @@ CREATE TABLE entities (
   kind TEXT NOT NULL CHECK (kind IN ('person','place','organization','other')),
   name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT '',
   UNIQUE (dossier_id, kind, name));
 CREATE TABLE aliases (
   entity_id TEXT NOT NULL REFERENCES entities ON DELETE CASCADE,
@@ -111,7 +127,7 @@ CREATE TABLE event_items (
   event_id TEXT NOT NULL REFERENCES events ON DELETE CASCADE,
   item_id TEXT NOT NULL REFERENCES items ON DELETE CASCADE,
   PRIMARY KEY (event_id, item_id));
-''' + HISTORY_TABLE + ';\n' + HISTORY_INDEX + ';\n'
+''' + HISTORY_TABLE + ';\n' + HISTORY_INDEX + ';\n' + ENTITY_ITEMS_TABLE + ';\n' + IGNORED_NAMES_TABLE + ';\n'
 
 # Migration 1 → 2 selon la procédure SQLite de modification de schéma : la table des passages
 # est recréée (nouvelle contrainte CHECK), les liens vers elle sont vérifiés avant validation.
@@ -124,10 +140,22 @@ MIGRATION_V2 = (
     HISTORY_TABLE,
     HISTORY_INDEX,
 )
+# Migration 2 → 3 : même procédure pour la table des passages (origine « profile »).
+MIGRATION_V3 = (
+    ITEMS_TABLE.format(name='items_v3'),
+    'INSERT INTO items_v3 SELECT * FROM items',
+    'DROP TABLE items',
+    'ALTER TABLE items_v3 RENAME TO items',
+    ITEMS_INDEX,
+    "ALTER TABLE entities ADD COLUMN role TEXT NOT NULL DEFAULT ''",
+    ENTITY_ITEMS_TABLE,
+    IGNORED_NAMES_TABLE,
+)
+MIGRATIONS = {1: MIGRATION_V2, 2: MIGRATION_V3}
 
 HISTORY_LIMIT = 200
 KIND_LABELS = {'person': 'personne', 'place': 'lieu', 'organization': 'organisation', 'other': 'autre'}
-DOSSIER_TABLES = ('items', 'notes', 'relations', 'events', 'entities', 'history')
+DOSSIER_TABLES = ('items', 'notes', 'relations', 'events', 'entities', 'history', 'ignored_names')
 
 
 class WorkspaceError(Exception):
@@ -176,25 +204,27 @@ class WorkspaceStore:
             empty = not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' LIMIT 1").fetchone()
             if version == 0 and empty:
                 db.executescript('BEGIN;' + SCHEMA + f'PRAGMA user_version = {SCHEMA_VERSION};COMMIT;')
-            elif version == 1:
-                self._migrate_v2(db)
-            elif version != SCHEMA_VERSION:
-                raise ValueError('Version de l’espace de travail inconnue.')
+            else:
+                while version in MIGRATIONS:
+                    self._migrate(db, version)
+                    version += 1
+                if version != SCHEMA_VERSION:
+                    raise ValueError('Version de l’espace de travail inconnue.')
         finally:
             db.close()
 
     @staticmethod
-    def _migrate_v2(db):
-        """Passe une base v1 en v2 en une transaction ; aucun texte ni lien n’est modifié."""
+    def _migrate(db, version):
+        """Passe une base à la version suivante en une transaction ; aucun texte ni lien n’est modifié."""
         db.execute('PRAGMA foreign_keys = OFF')
         db.execute('BEGIN IMMEDIATE')
         try:
-            if db.execute('PRAGMA user_version').fetchone()[0] == 1:
-                for statement in MIGRATION_V2:
+            if db.execute('PRAGMA user_version').fetchone()[0] == version:
+                for statement in MIGRATIONS[version]:
                     db.execute(statement)
                 if db.execute('PRAGMA foreign_key_check').fetchall():
                     raise ValueError('Migration de l’espace de travail impossible : liens incohérents.')
-                db.execute(f'PRAGMA user_version = {SCHEMA_VERSION}')
+                db.execute(f'PRAGMA user_version = {version + 1}')
             db.execute('COMMIT')
         except BaseException:
             db.execute('ROLLBACK')
@@ -252,19 +282,22 @@ class WorkspaceStore:
             relation_items = self._links(db, 'relation_items', 'relation_id', 'item_id', item_order)
             event_items = self._links(db, 'event_items', 'event_id', 'item_id', item_order)
             event_entities = self._links(db, 'event_entities', 'event_id', 'entity_id', entity_order)
+            entity_items = self._links(db, 'entity_items', 'entity_id', 'item_id', item_order)
             aliases = {}
             for row in db.execute('SELECT entity_id, alias FROM aliases ORDER BY rowid'):
                 aliases.setdefault(row['entity_id'], []).append(row['alias'])
             return dict(
                 items=items,
                 notes=[dict(n, item_ids=note_items.get(n['note_id'], [])) for n in notes],
-                entities=[dict(e, aliases=aliases.get(e['entity_id'], [])) for e in entities],
+                entities=[dict(e, aliases=aliases.get(e['entity_id'], []),
+                               item_ids=entity_items.get(e['entity_id'], [])) for e in entities],
                 relations=[dict(r, item_ids=relation_items.get(r['relation_id'], [])) for r in relations],
                 events=[dict(e, entity_ids=event_entities.get(e['event_id'], []), item_ids=event_items.get(e['event_id'], []))
                         for e in events],
                 history=[self._history(h) for h in db.execute(
                     'SELECT * FROM history WHERE dossier_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?',
                     (dossier_id, HISTORY_LIMIT))],
+                ignored_names=[dict(r) for r in rows('ignored_names')],
             )
 
     def _one(self, db, table, key, resource_id, dossier_id):
@@ -288,6 +321,7 @@ class WorkspaceStore:
         elif table == 'entities':
             result['aliases'] = [r['alias'] for r in db.execute(
                 'SELECT alias FROM aliases WHERE entity_id = ? ORDER BY rowid', (row['entity_id'],))]
+            result['item_ids'] = self._linked(db, 'entity_items', 'entity_id', row['entity_id'], 'item_id', 'items')
         elif table == 'relations':
             result['item_ids'] = self._linked(db, 'relation_items', 'relation_id', row['relation_id'], 'item_id', 'items')
         elif table == 'events':
@@ -397,14 +431,17 @@ class WorkspaceStore:
     def _clean_aliases(name, aliases):
         return [a for a in unique(aliases) if a != name]
 
-    def create_entity(self, dossier_id, kind, name, description, aliases):
+    def create_entity(self, dossier_id, kind, name, description, aliases, role='', item_ids=()):
         entity_id, stamp = str(uuid4()), now()
         try:
             with self.connection() as db:
-                db.execute('INSERT INTO entities (entity_id, dossier_id, kind, name, description, created_at, updated_at) '
-                           'VALUES (?,?,?,?,?,?,?)', (entity_id, dossier_id, kind, name, description, stamp, stamp))
+                item_ids = self._require_owned(db, 'items', 'item_id', item_ids, dossier_id)
+                db.execute('INSERT INTO entities (entity_id, dossier_id, kind, name, description, role, created_at, '
+                           'updated_at) VALUES (?,?,?,?,?,?,?,?)',
+                           (entity_id, dossier_id, kind, name, description, role, stamp, stamp))
                 db.executemany('INSERT INTO aliases (entity_id, alias) VALUES (?, ?)',
                                [(entity_id, a) for a in self._clean_aliases(name, aliases)])
+                self._set_links(db, 'entity_items', 'entity_id', entity_id, 'item_id', item_ids)
                 return self._member(db, 'entities', 'entity_id', entity_id, dossier_id)
         except sqlite3.IntegrityError:
             raise WorkspaceError(409, 'Un protagoniste de ce type porte déjà ce nom.') from None
@@ -413,7 +450,10 @@ class WorkspaceStore:
         try:
             with self.connection() as db:
                 row = self._one(db, 'entities', 'entity_id', entity_id, dossier_id)
-                aliases = changes.pop('aliases', None)
+                aliases, item_ids = changes.pop('aliases', None), changes.pop('item_ids', None)
+                if item_ids is not None:
+                    item_ids = self._require_owned(db, 'items', 'item_id', item_ids, dossier_id)
+                    self._set_links(db, 'entity_items', 'entity_id', entity_id, 'item_id', item_ids)
                 self._update(db, 'entities', 'entity_id', entity_id, changes)
                 name = changes.get('name', row['name'])
                 if aliases is None and 'name' in changes:
@@ -424,6 +464,70 @@ class WorkspaceStore:
                 return self._member(db, 'entities', 'entity_id', entity_id, dossier_id)
         except sqlite3.IntegrityError:
             raise WorkspaceError(409, 'Un protagoniste de ce type porte déjà ce nom.') from None
+
+    def entity(self, dossier_id, entity_id):
+        with self.connection() as db:
+            return self._member(db, 'entities', 'entity_id', entity_id, dossier_id)
+
+    def merge_entity(self, dossier_id, entity_id, source_id):
+        """Réunit `source_id` dans `entity_id`, à la demande de l’enquêteur ; rien n’est perdu.
+
+        Le nom et les variantes de la source deviennent des variantes ; relations, événements et
+        passages sont repointés. Une relation qui relierait le protagoniste à lui-même disparaît.
+        """
+        if entity_id == source_id:
+            raise WorkspaceError(422, 'Un protagoniste ne peut pas être fusionné avec lui-même.')
+        with self.connection() as db:
+            target = self._one(db, 'entities', 'entity_id', entity_id, dossier_id)
+            source = self._one(db, 'entities', 'entity_id', source_id, dossier_id)
+
+            def aliases(owner):
+                return [r['alias'] for r in db.execute(
+                    'SELECT alias FROM aliases WHERE entity_id = ? ORDER BY rowid', (owner,))]
+
+            merged = self._clean_aliases(target['name'], aliases(entity_id) + [source['name']] + aliases(source_id))
+            self._set_links(db, 'aliases', 'entity_id', entity_id, 'alias', merged)
+            db.execute('DELETE FROM relations WHERE (source_entity = ? AND target_entity = ?) '
+                       'OR (source_entity = ? AND target_entity = ?)', (entity_id, source_id, source_id, entity_id))
+            for column in ('source_entity', 'target_entity'):
+                db.execute(f'UPDATE relations SET {column} = ? WHERE {column} = ?', (entity_id, source_id))
+            for table in ('event_entities', 'entity_items'):
+                db.execute(f'UPDATE OR IGNORE {table} SET entity_id = ? WHERE entity_id = ?', (entity_id, source_id))
+            description = '\n\n'.join(text for text in (target['description'], source['description']) if text)
+            self._update(db, 'entities', 'entity_id', entity_id,
+                         dict(description=description, role=target['role'] or source['role']))
+            db.execute('DELETE FROM entities WHERE entity_id = ?', (source_id,))
+            return self._member(db, 'entities', 'entity_id', entity_id, dossier_id)
+
+    def entity_forms(self, dossier_id):
+        """Écritures validées par l’enquêteur : (identifiant, type, [nom, variantes…]) par protagoniste."""
+        with self.connection() as db:
+            forms = {}
+            for row in db.execute('SELECT entity_id, kind, name FROM entities WHERE dossier_id = ? '
+                                  'ORDER BY created_at, rowid', (dossier_id,)):
+                forms[row['entity_id']] = (row['entity_id'], row['kind'], [row['name']])
+            for row in db.execute('SELECT a.entity_id, a.alias FROM aliases a JOIN entities e USING (entity_id) '
+                                  'WHERE e.dossier_id = ? ORDER BY a.rowid', (dossier_id,)):
+                forms[row['entity_id']][2].append(row['alias'])
+            return list(forms.values())
+
+    # --- Noms relevés ignorés ----------------------------------------------------------
+
+    def ignore_name(self, dossier_id, name_id, kind, name):
+        with self.connection() as db:
+            db.execute('INSERT OR IGNORE INTO ignored_names (dossier_id, name_id, kind, name, created_at) '
+                       'VALUES (?,?,?,?,?)', (dossier_id, name_id, kind, name, now()))
+            return dict(db.execute('SELECT * FROM ignored_names WHERE dossier_id = ? AND name_id = ?',
+                                   (dossier_id, name_id)).fetchone())
+
+    def restore_name(self, dossier_id, name_id):
+        with self.connection() as db:
+            db.execute('DELETE FROM ignored_names WHERE dossier_id = ? AND name_id = ?', (dossier_id, name_id))
+
+    def ignored_name_ids(self, dossier_id):
+        with self.connection() as db:
+            return {r['name_id'] for r in db.execute(
+                'SELECT name_id FROM ignored_names WHERE dossier_id = ?', (dossier_id,))}
 
     # --- Relations ---------------------------------------------------------------------
 
@@ -519,6 +623,11 @@ class WorkspaceStore:
 
 # --- Export Markdown -----------------------------------------------------------------------
 
+def kind_and_role(entity):
+    role = ROLE_LABELS.get(entity.get('role'))
+    return KIND_LABELS[entity['kind']] + (f', {role}' if role else '')
+
+
 def escape(value):
     """Neutralise le Markdown d’un champ saisi : `#` et `>` ne comptent qu’en début de ligne."""
     value = re.sub(r'([\\`*_\[\]<])', r'\\\1', value)
@@ -555,9 +664,10 @@ def export_markdown(title, data, exported_at=None):
             if e['entity_ids'] else '', 'Passages : ' + refs(e['item_ids']) if e['item_ids'] else ''])
         + (f"\n\n{escape(e['comment'])}" if e['comment'] else '') for e in data['events']])
     section('Protagonistes', [
-        f"- **{escape(e['name'])}** ({KIND_LABELS[e['kind']]})"
+        f"- **{escape(e['name'])}** ({kind_and_role(e)})"
         + (f" — variantes : {', '.join(escape(a) for a in e['aliases'])}" if e['aliases'] else '')
-        + (f" — {escape(e['description'])}" if e['description'] else '') for e in data['entities']], '\n')
+        + (f" — {escape(e['description'])}" if e['description'] else '')
+        + (f" {refs(e['item_ids'])}" if e.get('item_ids') else '') for e in data['entities']], '\n')
     section('Relations', [
         f"- {escape(entities[r['source_entity']]['name'])} → {escape(r['label'])} → "
         f"{escape(entities[r['target_entity']]['name'])} ({STATUS_LABELS[r['status']]})"
@@ -657,9 +767,10 @@ def export_html(title, data, exported_at=None, language='fr'):
         + (f' · Passages : {refs(e["item_ids"])}' if e['item_ids'] else '') + '</div>'
         + text(e['comment']) + '</div>' for e in data['events']])
     section('Protagonistes', ['<ul>' + ''.join(
-        f'<li><strong>{h(e["name"])}</strong> ({h(KIND_LABELS[e["kind"]])})'
+        f'<li><strong>{h(e["name"])}</strong> ({h(kind_and_role(e))})'
         + (f' — variantes : {", ".join(h(a) for a in e["aliases"])}' if e['aliases'] else '')
-        + (f' — <span class="pre">{h(e["description"])}</span>' if e['description'] else '') + '</li>'
+        + (f' — <span class="pre">{h(e["description"])}</span>' if e['description'] else '')
+        + (f' {refs(e["item_ids"])}' if e.get('item_ids') else '') + '</li>'
         for e in data['entities']) + '</ul>'] if data['entities'] else [])
     section('Relations', ['<ul>' + ''.join(
         f'<li>{h(entities[r["source_entity"]]["name"])} → <em>{h(r["label"])}</em> → '
@@ -704,7 +815,7 @@ class ItemCreate(BaseModel):
     document_id: str = Field(min_length=1, max_length=200)
     document_name: str = Field(min_length=1, max_length=500)
     text: str = Field(min_length=1, max_length=20_000)
-    origin: Literal['search', 'analysis', 'chronology', 'reader', 'summary']
+    origin: Literal['search', 'analysis', 'chronology', 'reader', 'summary', 'profile']
     start: int | None = Field(default=None, ge=0)
     end: int | None = Field(default=None, ge=0)
     page: int | None = Field(default=None, ge=1, le=100_000)
@@ -773,6 +884,8 @@ class EntityCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     description: str = Field(default='', max_length=5000)
     aliases: list[str] = Field(default_factory=list, max_length=200)
+    role: Role = ''
+    item_ids: list[str] = Field(default_factory=list, max_length=500)
 
     @field_validator('name')
     @classmethod
@@ -791,6 +904,8 @@ class EntityUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     description: str | None = Field(default=None, max_length=5000)
     aliases: list[str] | None = Field(default=None, max_length=200)
+    role: Role | None = None
+    item_ids: list[str] | None = Field(default=None, max_length=500)
 
     @field_validator('name')
     @classmethod
@@ -803,6 +918,16 @@ class EntityUpdate(BaseModel):
         if values is not None and any(len(v) > 120 for v in values):
             raise ValueError('Variante trop longue.')
         return clean_aliases(values)
+
+
+class EntityMerge(BaseModel):
+    source_id: str = Field(min_length=1, max_length=100)
+
+
+class IgnoredName(BaseModel):
+    name_id: str = Field(min_length=1, max_length=64)
+    kind: Literal['person', 'place', 'organization']
+    name: str = Field(min_length=1, max_length=200)
 
 
 class RelationCreate(BaseModel):
@@ -1029,11 +1154,24 @@ def register_routes(app):
     @app.post(base + '/entities', status_code=201)
     def create_entity(dossier_id: str, body: EntityCreate, request: Request):
         return scope(request, dossier_id, write=True)[1].create_entity(
-            dossier_id, body.kind, body.name, body.description, body.aliases)
+            dossier_id, body.kind, body.name, body.description, body.aliases, body.role, body.item_ids)
 
     @app.patch(base + '/entities/{entity_id}')
     def update_entity(dossier_id: str, entity_id: str, body: EntityUpdate, request: Request):
         return scope(request, dossier_id, write=True)[1].update_entity(dossier_id, entity_id, patch(body))
+
+    @app.post(base + '/entities/{entity_id}/merge')
+    def merge_entity(dossier_id: str, entity_id: str, body: EntityMerge, request: Request):
+        return scope(request, dossier_id, write=True)[1].merge_entity(dossier_id, entity_id, body.source_id)
+
+    @app.post(base + '/ignored-names')
+    def ignore_name(dossier_id: str, body: IgnoredName, request: Request):
+        return scope(request, dossier_id, write=True)[1].ignore_name(dossier_id, body.name_id, body.kind, body.name)
+
+    @app.delete(base + '/ignored-names/{name_id}')
+    def restore_name(dossier_id: str, name_id: str, request: Request):
+        scope(request, dossier_id, write=True)[1].restore_name(dossier_id, name_id)
+        return {'ok': True}
 
     @app.delete(base + '/entities/{entity_id}')
     def delete_entity(dossier_id: str, entity_id: str, request: Request):

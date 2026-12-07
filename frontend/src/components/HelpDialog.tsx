@@ -41,6 +41,7 @@ export function HelpDialog() {
       paragraphs: [
         t("Passages : copies exactes des extraits épinglés, avec leur statut (à vérifier, confirmé, contredit, écarté) et votre annotation. Vous pouvez aussi épingler un texte sélectionné dans le lecteur."),
         t("Notes, protagonistes et liens, événements : ce que vous écrivez reste distinct des textes générés et n’est jamais modifié par Sillage."),
+        t("Noms relevés et profils : après chaque import, Sillage relève les personnes, organisations et lieux nommés dans les pièces. Ouvrez un profil pour voir où le nom apparaît et ce que les pièces en disent, citation à l’appui. « Ajouter au carnet » en fait un protagoniste que vous complétez : rôle, variantes, passages, relations. Deux fiches ne sont jamais réunies sans vous."),
         t("Journal : chaque recherche, analyse et question est notée avec les passages proposés à ce moment-là. « Reposer la question » permet de la relancer."),
         t("Exporter : rapport imprimable (ou PDF), texte Markdown, ou copie de sauvegarde complète à conserver en lieu sûr."),
       ],

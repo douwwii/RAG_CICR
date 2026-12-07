@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Pin } from "lucide-react";
+import { ArrowRight, Check, Pin, X } from "lucide-react";
 import { useState } from "react";
 import type { WorkspaceApi } from "../../hooks/useWorkspace";
 import { useLanguage } from "../../i18n";
@@ -50,6 +50,9 @@ function ItemCard({
   const run = useRunner(onError);
   const [saved, setSaved] = useState(false);
   const unavailable = item.source_state !== "present";
+  const entities = workspace.data?.entities ?? [];
+  const linked = entities.filter((e) => e.item_ids.includes(item.item_id));
+  const others = entities.filter((e) => !e.item_ids.includes(item.item_id));
   return (
     <article
       id={`item-${item.item_id}`}
@@ -103,6 +106,56 @@ function ItemCard({
           </>
         )}
       </p>
+      {entities.length > 0 && (
+        <div className="workspace-item-people">
+          <span>{t("Protagonistes concernés")} :</span>
+          {linked.map((e) => (
+            <span key={e.entity_id} className="name-chip is-attached">
+              <bdi>{e.name}</bdi>
+              <button
+                type="button"
+                disabled={readOnly}
+                aria-label={`${t("Détacher")} : ${e.name}`}
+                title={t("Détacher")}
+                onClick={() =>
+                  void run(() =>
+                    workspace.updateEntity(e.entity_id, {
+                      item_ids: e.item_ids.filter((id) => id !== item.item_id),
+                    }),
+                  )
+                }
+              >
+                <X size={12} aria-hidden="true" />
+              </button>
+            </span>
+          ))}
+          {others.length > 0 && (
+            <select
+              value=""
+              disabled={readOnly}
+              aria-label={t("Rattacher à un protagoniste")}
+              onChange={(event) => {
+                const target = others.find(
+                  (e) => e.entity_id === event.currentTarget.value,
+                );
+                if (target)
+                  void run(() =>
+                    workspace.updateEntity(target.entity_id, {
+                      item_ids: [...target.item_ids, item.item_id],
+                    }),
+                  );
+              }}
+            >
+              <option value="">{t("Rattacher à un protagoniste…")}</option>
+              {others.map((e) => (
+                <option key={e.entity_id} value={e.entity_id}>
+                  {e.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
       <StatusChips
         value={item.status}
         disabled={readOnly}

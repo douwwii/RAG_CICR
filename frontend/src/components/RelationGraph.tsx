@@ -1,8 +1,9 @@
 import type { KeyboardEvent } from "react";
 import { useLanguage } from "../i18n";
-import { kindLabel, statusLabel } from "../lib/workspace";
+import { kindLabel, roleLabel, statusLabel } from "../lib/workspace";
 import type {
   EntityKind,
+  EntityRole,
   WorkspaceEntity,
   WorkspaceRelation,
   WorkspaceStatus,
@@ -112,6 +113,10 @@ export function RelationGraph({
   const names = new Map(
     entities.map((entity) => [entity.entity_id, entity.name]),
   );
+  // Le rôle colore le nœud ; il figure aussi dans son libellé accessible.
+  const usedRoles = [
+    ...new Set(entities.map((entity) => entity.role).filter(Boolean)),
+  ] as EntityRole[];
 
   // Relations regroupées par paire de nœuds, pour empiler leurs libellés.
   const groups = new Map<string, WorkspaceRelation[]>();
@@ -218,7 +223,7 @@ export function RelationGraph({
           const point = position.get(entity.entity_id)!;
           const isSelected =
             selected?.type === "entity" && selected.id === entity.entity_id;
-          const description = `${entity.name} (${t(kindLabel[entity.kind])})`;
+          const description = `${entity.name} (${t(kindLabel[entity.kind])}${entity.role ? `, ${t(roleLabel[entity.role])}` : ""})`;
           const select = () =>
             onSelect({ type: "entity", id: entity.entity_id });
           return (
@@ -226,6 +231,7 @@ export function RelationGraph({
               key={entity.entity_id}
               transform={`translate(${point.x} ${point.y})`}
               className={`workspace-node${isSelected ? " selected" : ""}`}
+              data-role={entity.role || undefined}
               tabIndex={0}
               role="button"
               aria-label={description}
@@ -272,6 +278,25 @@ export function RelationGraph({
             ),
           )}
         </ul>
+        {usedRoles.length > 0 && (
+          <ul aria-label={t("Légende : couleur des rôles")}>
+            {usedRoles.map((role) => (
+              <li key={role}>
+                <svg
+                  viewBox="-22 -22 44 44"
+                  width="22"
+                  height="22"
+                  aria-hidden="true"
+                  className="workspace-node"
+                  data-role={role}
+                >
+                  <circle className="workspace-node-shape" r={12} />
+                </svg>
+                {t(roleLabel[role])}
+              </li>
+            ))}
+          </ul>
+        )}
         <ul aria-label={t("Légende : trait des relations")}>
           {(Object.keys(strokes) as WorkspaceStatus[]).map((status) => (
             <li key={status}>

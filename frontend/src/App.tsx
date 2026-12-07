@@ -40,6 +40,7 @@ import { PinButton } from "./components/PinButton";
 import { ServiceStatus } from "./components/ServiceStatus";
 import { useToast } from "./components/Toast";
 import { WorkspacePanel } from "./components/WorkspacePanel";
+import type { ProfileTarget } from "./components/workspace/ProfileView";
 import { useWorkspace, type WorkspaceApi } from "./hooks/useWorkspace";
 import { ManageDialog } from "./components/ManageDialog";
 import type { ManagementAction } from "./components/ManageDialog";
@@ -55,6 +56,11 @@ import type {
 
 type Tab = "search" | "ocr" | "general" | "workspace";
 const tabs: Tab[] = ["general", "search", "workspace", "ocr"];
+/** Profil à ouvrir dans le carnet depuis un autre onglet ; sans cible, la liste des noms. */
+export type ProfileRequest = {
+  target: ProfileTarget | null;
+  nonce: number;
+} | null;
 export type Replay = {
   kind: HistoryEntry["kind"];
   question: string;
@@ -133,6 +139,7 @@ export default function App() {
     null,
   );
   const [replay, setReplay] = useState<Replay>(null);
+  const [profileRequest, setProfileRequest] = useState<ProfileRequest>(null);
   const catalogRequest = useRef(0);
   const [analysisDocuments, setAnalysisDocuments] = useState<string[]>([]);
   const controller = useRef<AbortController | null>(null);
@@ -704,7 +711,14 @@ export default function App() {
               setSearchMode("specific");
               setTab("search");
             }}
+            onSearchName={(name) => {
+              setQuestion(name);
+              setSearchMode("specific");
+              setTab("search");
+            }}
             onChronology={() => setTab("general")}
+            profileRequest={profileRequest}
+            onProfileShown={() => setProfileRequest(null)}
           />
         )}
         {tab === "general" && active && (
@@ -716,6 +730,10 @@ export default function App() {
             workspace={active.archived ? undefined : notebook}
             replay={replay?.kind === "general" ? replay : null}
             onShowNotebook={() => setTab("workspace")}
+            onProfile={(target) => {
+              setProfileRequest({ target, nonce: Date.now() });
+              setTab("workspace");
+            }}
             onSearch={(q) => {
               setQuestion(q);
               setSearchMode("specific");

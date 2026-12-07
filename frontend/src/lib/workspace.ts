@@ -1,4 +1,10 @@
-import type { EntityKind, WorkspaceOrigin, WorkspaceStatus } from "../types";
+import type {
+  EntityKind,
+  EntityRole,
+  NameDetailCategory,
+  WorkspaceOrigin,
+  WorkspaceStatus,
+} from "../types";
 
 /** Libellés français (clés de traduction) des valeurs de l’espace de travail. */
 export const statuses: WorkspaceStatus[] = [
@@ -19,6 +25,39 @@ export const originLabel: Record<WorkspaceOrigin, string> = {
   chronology: "Chronologie",
   reader: "Lecture d’une pièce",
   summary: "Vue d’ensemble",
+  profile: "Profil d’un protagoniste",
+};
+export const roles: EntityRole[] = [
+  "",
+  "victim",
+  "missing",
+  "witness",
+  "suspect",
+  "authority",
+  "other",
+];
+export const roleLabel: Record<EntityRole, string> = {
+  "": "Rôle non précisé",
+  victim: "Victime",
+  missing: "Personne disparue",
+  witness: "Témoin",
+  suspect: "Mis en cause",
+  authority: "Autorité",
+  other: "Autre rôle",
+};
+export const detailCategories: NameDetailCategory[] = [
+  "identity",
+  "role",
+  "contact",
+  "link",
+  "other",
+];
+export const detailCategoryLabel: Record<NameDetailCategory, string> = {
+  identity: "Identité",
+  role: "Fonction ou rôle",
+  contact: "Coordonnées et identifiants",
+  link: "Liens",
+  other: "Autres éléments",
 };
 export const kinds: EntityKind[] = ["person", "place", "organization", "other"];
 export const kindLabel: Record<EntityKind, string> = {

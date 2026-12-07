@@ -2368,3 +2368,65 @@ button.name-chip:hover { border-color:var(--primary); color:var(--primary); }
   .workspace-summary-item { flex:1 1 120px; }
 }
 .tab-description-gap { height:18px; }
+
+/* Profils de protagonistes et noms relevés : le carnet (surligneur) et le relevé automatique restent séparés. */
+.workspace-node[data-role="victim"] .workspace-node-shape { fill:#f6d3d0; }
+.workspace-node[data-role="missing"] .workspace-node-shape { fill:#fbe1c4; }
+.workspace-node[data-role="witness"] .workspace-node-shape { fill:#d6ecdc; }
+.workspace-node[data-role="suspect"] .workspace-node-shape { fill:#e2d6f0; }
+.workspace-node[data-role="authority"] .workspace-node-shape { fill:#d3e2f2; }
+.workspace-node[data-role="other"] .workspace-node-shape { fill:#e6e9eb; }
+.workspace-entity .button { flex:none; }
+.workspace-item-people { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:12px; color:var(--muted); }
+.workspace-item-people select { padding:3px 6px; border:1px solid var(--line); border-radius:6px; background:var(--surface); font-size:12px; max-inline-size:240px; }
+.name-chip button { display:inline-grid; place-items:center; padding:0; border:0; background:none; color:inherit; }
+.name-chip button:hover:not(:disabled) { color:var(--contradicted); }
+.workspace-merge { display:flex; flex-direction:column; gap:8px; margin:0; padding:12px; border:1px dashed var(--line-strong); border-radius:10px; }
+.workspace-merge legend { padding:0 6px; font-size:12px; font-weight:600; color:var(--ink-soft); }
+.workspace-merge select { flex:1 1 160px; min-inline-size:0; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+.detected-names { display:flex; flex-direction:column; gap:10px; padding:16px; border:1px solid var(--line); border-radius:12px; background:var(--machine-bg); }
+.detected-names-head { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.detected-names-head h3 { font-size:15px; font-weight:600; }
+.detected-names-list { list-style:none; display:flex; flex-direction:column; gap:8px; margin:0; padding:0; }
+.detected-name.is-ignored { opacity:.6; }
+.detected-name-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; }
+.detected-names-toggle { display:flex; flex-direction:row; align-items:center; gap:6px; align-self:flex-end; font-size:13px; }
+.profile { display:flex; flex-direction:column; gap:16px; min-width:0; }
+.profile-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:12px 20px; }
+.profile-head h3 { font-family:var(--font-document); font-size:26px; font-weight:600; line-height:1.2; color:var(--ink); }
+.profile-tags { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-block-start:6px; }
+.profile-role { background:var(--marker-soft); border-color:#eadb9f; color:var(--marker-ink); }
+.profile-forms { margin-block-start:6px; color:var(--muted); font-size:13px; }
+.profile-zone { display:flex; flex-direction:column; gap:12px; padding:clamp(14px, 3cqi, 20px); border:1px solid var(--line); border-radius:12px; background:var(--surface); min-width:0; }
+.profile-zone h4 { display:flex; flex-wrap:wrap; align-items:center; gap:8px; font-size:15px; font-weight:600; }
+.profile-zone h5 { font-size:13px; font-weight:600; color:var(--ink-soft); }
+.profile-zone h6 { font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+.profile-mine { border-inline-start:4px solid var(--marker); }
+.profile-automatic { border-inline-start:4px solid var(--line-strong); }
+.profile-field { display:flex; flex-direction:column; gap:4px; font-size:13px; }
+.profile-field select { align-self:flex-start; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+.profile-field textarea { padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; line-height:1.6; resize:vertical; }
+.profile-attach summary, .profile-document summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--primary); }
+.profile-attach[open] summary, .profile-document[open] summary { margin-block-end:8px; }
+.profile-block { display:flex; flex-direction:column; gap:8px; padding-block-start:12px; border-block-start:1px solid var(--line); }
+.profile-block ul { list-style:none; display:flex; flex-direction:column; gap:10px; margin:0; padding:0; }
+.profile-category { display:flex; flex-direction:column; gap:6px; }
+.profile-detail { display:flex; flex-direction:column; gap:4px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+.profile-detail-label { font-size:13.5px; color:var(--ink); }
+.profile-detail blockquote { margin:0; }
+.profile-detail mark { background:var(--marker-soft); color:inherit; padding:0 2px; border-radius:3px; box-shadow:inset 0 -2px 0 var(--marker); }
+.profile-chips { display:flex; flex-wrap:wrap; gap:6px; }
+
+/* Vue d’ensemble : protagonistes et noms relevés */
+.names-card-group { margin-block-start:14px; }
+.names-card-group h3 { margin-block-end:7px; font-size:13px; font-weight:600; color:var(--muted); }
+.names-card-group h3 small { font-weight:500; }
+.names-card-group ul { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; }
+.names-card-chip { display:inline-flex; align-items:center; gap:7px; max-width:100%; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--machine-bg); color:inherit; font:inherit; font-size:13px; cursor:pointer; }
+.names-card-chip:hover, .names-card-chip:focus-visible { border-color:var(--machine-ink); }
+.names-card-chip bdi { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.names-card-chip small { color:var(--machine-ink); font-size:11px; font-weight:600; }
+.names-card-chip.is-mine { background:var(--marker-soft); border-color:var(--marker); color:var(--marker-ink); }
+.names-card-more { align-self:center; font-size:12px; color:var(--muted); }
+.names-card .general-actions { margin-block-start:16px; }
+.names-card-legend { display:inline-block; width:10px; height:10px; margin-inline-end:5px; border:1px solid var(--marker); border-radius:3px; background:var(--marker-soft); vertical-align:-1px; }
