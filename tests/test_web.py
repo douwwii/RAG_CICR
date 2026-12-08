@@ -20,7 +20,8 @@ from segmentation_schemas import Generation, GenerationError
 from unittest.mock import patch
 from segmentation_validation import validate_source_alignment, SegmentationValidationError
 from web.app import create_app
-from web.document_analysis import QUICK_SECTIONS, AnalysisSource, all_sections, window_absence
+from web.document_analysis import (QUICK_SECTIONS, VERIFY_BATCH, VERIFY_PROMPT, AnalysisSource, all_sections,
+                                   window_absence)
 from web.service import WebService
 from test_embeddings import FakeModel, make_embedder
 
@@ -33,6 +34,25 @@ def pdf_bytes(*pages):
         pdf.showPage()
     pdf.save()
     return output.getvalue()
+
+
+def reading(generate, related=(), submitted=None):
+    """Lecture simulée par `generate` ; la relecture finale relègue seulement les numéros `related`."""
+    def answer(prompt, payload, schema):
+        if prompt != VERIFY_PROMPT:
+            return generate(prompt, payload, schema)
+        data = json.loads(payload)
+        if submitted is not None:
+            submitted.append((data, schema))
+        return Generation(content=json.dumps({'conditions': ['Condition'], 'verdicts': [
+            dict(candidate=item['candidate'], missing='', relevance='related' if item['candidate'] in related else 'direct')
+            for item in data['findings']]}))
+    return answer
+
+
+def flow(response):
+    """Événements de lecture d'un flux d'analyse, sans ceux de la relecture finale."""
+    return [event for event in map(json.loads, response.iter_lines()) if event['event'] != 'review']
 
 
 class TestModel(FakeModel):
@@ -102,7 +122,7 @@ class WebTests(unittest.TestCase):
         self.assertEqual((self.service.data_path / (job['document_id'] + '.pdf')).stat().st_size,
                          path.stat().st_size)
         answer = Generation(content=json.dumps({'findings': [{'description': 'Panne', 'quote': quote}]}))
-        with path.open('rb') as stream, patch.object(self.service.llm, 'generate', return_value=answer):
+        with path.open('rb') as stream, patch.object(self.service.llm, 'generate', side_effect=reading(lambda *args: answer)):
             analyzed = self.client.post('/api/document-analysis', data={'question': 'Quel équipement est en panne ?'},
                                         files={'file': (path.name, stream)})
         self.assertEqual(analyzed.status_code, 200, analyzed.text)
@@ -135,7 +155,7 @@ class WebTests(unittest.TestCase):
                              'quote': quote}] if quote in data['text'] else []
             return Generation(content=json.dumps({'findings': findings}))
 
-        with patch.object(self.service.llm, 'generate', side_effect=generate):
+        with patch.object(self.service.llm, 'generate', side_effect=reading(generate)):
             response = self.client.post('/api/document-analysis',
                 data={'question': 'Quels motifs de refus sont mentionnés ?'},
                 files={'file': ('rapport.txt', text.encode())})
@@ -181,7 +201,7 @@ class WebTests(unittest.TestCase):
             return Generation(content=json.dumps({'findings': findings}))
 
         with patch.object(self.service, 'retrieve_candidates', return_value=[{'text': priority}]) as retrieve:
-            with patch.object(self.service.llm, 'generate', side_effect=generate):
+            with patch.object(self.service.llm, 'generate', side_effect=reading(generate)):
                 response = self.client.post('/api/document-analysis',
                     data=dict(question='Quels désaccords sont rapportés ?', dossier_id='A', document_id=job['document_id']))
         self.assertEqual(response.status_code, 200, response.text)
@@ -231,7 +251,7 @@ class WebTests(unittest.TestCase):
                 windows.append(section)
             return Generation(content=json.dumps({'findings': findings}))
 
-        with patch.object(self.service.llm, 'generate', side_effect=generate):
+        with patch.object(self.service.llm, 'generate', side_effect=reading(generate)):
             response = self.client.post('/api/document-analysis', data={'question': 'Que rapporte le contrôle ?'},
                                         files={'file': ('rapport.txt', text.encode())})
         self.assertEqual(response.status_code, 200, response.text)
@@ -253,7 +273,7 @@ class WebTests(unittest.TestCase):
         self.assertEqual(job['status'], 'done')
         request = {'question': 'Quels équipements sont indisponibles ?', 'language': 'en'}
         answer = Generation(content=json.dumps({'findings': [{'description': 'Backup pump unavailable', 'quote': quote.replace(' est ', '\n est ')}]}))
-        with patch.object(self.service.llm, 'generate', return_value=answer) as generate:
+        with patch.object(self.service.llm, 'generate', side_effect=reading(lambda *args: answer)) as generate:
             direct = self.client.post('/api/document-analysis', data=request, files={'file': ('rapport.pdf', content)})
             registered = self.client.post('/api/document-analysis',
                 data=dict(request, dossier_id='A', document_id=job['document_id']))
@@ -262,13 +282,14 @@ class WebTests(unittest.TestCase):
             mixed = self.client.post('/api/document-analysis',
                 data=dict(request, dossier_id='A', document_id=job['document_id']),
                 files={'file': ('rapport.pdf', content)})
-        self.assertEqual(generate.call_count, 2)
-        self.assertTrue(all(call.args[0].endswith('en') for call in generate.call_args_list))
+        reads = [call.args[0] for call in generate.call_args_list if call.args[0] != VERIFY_PROMPT]
+        self.assertEqual((len(reads), generate.call_count), (2, 4))
+        self.assertTrue(all(prompt.endswith('en') for prompt in reads))
         self.assertEqual(wrong_scope.status_code, 404)
         self.assertEqual(mixed.status_code, 422)
         for response in (direct, registered):
             self.assertEqual(response.status_code, 200, response.text)
-            start, section, end = [json.loads(line) for line in response.iter_lines()]
+            start, section, end = flow(response)
             self.assertEqual(start['total'], 1)
             self.assertEqual(section['findings'][0]['page'], 2)
             self.assertEqual(section['findings'][0]['text'], quote)
@@ -285,7 +306,7 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.service.artifact('A', job['document_id'])['text'], text)
         return job['document_id'], all_sections([AnalysisSource(text)])
 
-    def landmark_analysis(self, document, read, **form):
+    def landmark_analysis(self, document, read, related=(), submitted=None, **form):
         """Analyse simulée : un constat par repère entier présent dans la section lue."""
         def generate(prompt, payload, schema):
             passage = json.loads(payload)['text']
@@ -296,7 +317,7 @@ class WebTests(unittest.TestCase):
 
         candidates = [{'text': f'mot{i} mot{i + 1}'} for i in self.PRIORITY]
         with patch.object(self.service, 'retrieve_candidates', return_value=candidates) as retrieve, \
-                patch.object(self.service.llm, 'generate', side_effect=generate):
+                patch.object(self.service.llm, 'generate', side_effect=reading(generate, related, submitted)):
             response = self.client.post('/api/document-analysis', data=dict(
                 question='Quels repères ?', dossier_id='A', document_id=document, **form))
         self.assertEqual(response.status_code, 200, response.text)
@@ -393,17 +414,79 @@ class WebTests(unittest.TestCase):
             {'description': 'Le texte ne contient aucune information sur les liens entre P53 et Raslan',
              'quote': 'Le juge ouvre la séance.', 'relevance': 'direct'},
         ]}
-        with patch.object(self.service.llm, 'generate', return_value=Generation(content=json.dumps(answer))) as generate:
+        read = reading(lambda *args: Generation(content=json.dumps(answer)))
+        with patch.object(self.service.llm, 'generate', side_effect=read) as generate:
             response = self.client.post('/api/document-analysis', data={'question': 'Que dit P53 ?'},
                                         files={'file': ('p53.txt', text.encode())})
         self.assertEqual(response.status_code, 200, response.text)
-        schema = generate.call_args.args[2]
+        prompt, _, schema = generate.call_args_list[0].args
         self.assertIn('relevance', schema['$defs']['Finding']['required'])
         self.assertEqual(schema['$defs']['Finding']['properties']['relevance']['enum'], ['direct', 'related'])
-        self.assertIn('ne signale jamais qu\'une information y\nest absente', generate.call_args.args[0])
-        start, section, _ = [json.loads(line) for line in response.iter_lines()]
+        self.assertIn('ne signale jamais qu\'une information y\nest absente', prompt)
+        start, section, _ = flow(response)
         self.assertEqual((start['mode'], start['total'], start['document_sections']), ('full', 1, 1))
         self.assertEqual([item['relevance'] for item in section['findings']], ['direct', 'direct', 'related', 'related'])
+
+    def test_final_review_demotes_direct_findings_that_miss_a_condition(self):
+        text = 'P53 dit avoir été arrêté en 2012. P12 dit avoir été arrêté en 2013. Le juge ouvre la séance.'
+        answer = Generation(content=json.dumps({'findings': [
+            {'description': 'P53 a été arrêté en 2012', 'quote': 'P53 dit avoir été arrêté en 2012.', 'relevance': 'direct'},
+            {'description': 'P12 a été arrêté en 2013', 'quote': 'P12 dit   avoir été arrêté en 2013.', 'relevance': 'direct'},
+            {'description': 'Ouverture de la séance', 'quote': 'Le juge ouvre la séance.', 'relevance': 'related'},
+        ]}))
+        submitted = []
+        with patch.object(self.service.llm, 'generate', side_effect=reading(lambda *args: answer, {2}, submitted)):
+            response = self.client.post('/api/document-analysis', data={'question': 'Que dit P53 de son arrestation ?'},
+                                        files={'file': ('p53.txt', text.encode())})
+        _, section, started, reviewed, end = [json.loads(line) for line in response.iter_lines()]
+        self.assertEqual([(item['finding_id'], item['relevance']) for item in section['findings']],
+                         [(1, 'direct'), (2, 'direct'), (3, 'related')])
+        # Seuls les constats directs sont relus, avec la citation exacte de la source.
+        (data, schema), = submitted
+        self.assertEqual(data, {'question': 'Que dit P53 de son arrestation ?', 'findings': [
+            {'candidate': 1, 'description': 'P53 a été arrêté en 2012', 'quote': 'P53 dit avoir été arrêté en 2012.'},
+            {'candidate': 2, 'description': 'P12 a été arrêté en 2013', 'quote': 'P12 dit avoir été arrêté en 2013.'}]})
+        self.assertEqual(schema['$defs']['Verdict']['properties']['candidate']['enum'], [1, 2])
+        self.assertEqual(started, {'event': 'review', 'total': 2, 'checked': 0, 'related': []})
+        self.assertEqual(reviewed, {'event': 'review', 'total': 2, 'checked': 2, 'related': [2]})
+        self.assertEqual(end, {'event': 'end'})
+
+    def test_final_review_works_by_batches_and_never_demotes_on_failure(self):
+        document, _ = self.import_landmarks()
+        submitted = []
+        events, _ = self.landmark_analysis(document, [], related={3, 13}, submitted=submitted)
+        reviews = [event for event in events if event['event'] == 'review']
+        total = len(self.LANDMARKS)
+        self.assertGreater(total, VERIFY_BATCH)
+        self.assertEqual([len(data['findings']) for data, _ in submitted], [VERIFY_BATCH, total - VERIFY_BATCH])
+        self.assertEqual([(event['checked'], event['related']) for event in reviews],
+                         [(0, []), (VERIFY_BATCH, [3]), (total, [13])])
+        self.assertEqual(events[-1], {'event': 'end'})
+
+        def read(prompt, payload, schema):
+            passage = json.loads(payload)['text']
+            return Generation(content=json.dumps({'findings': [
+                {'description': f'Repère {i}', 'quote': f'mot{i} mot{i + 1}', 'relevance': 'direct'}
+                for i in self.LANDMARKS if f' mot{i} mot{i + 1} ' in f' {passage} ']}))
+
+        # Réponse inexploitable : le lot reste direct et la relecture continue. Panne : elle s'arrête.
+        for failure, checked in ((Generation(content='{"verdicts": "aucun"}'), [0, VERIFY_BATCH, total]),
+                                 (GenerationError('timeout', 'Délai dépassé.'), [0])):
+            def generate(prompt, payload, schema):
+                if prompt != VERIFY_PROMPT:
+                    return read(prompt, payload, schema)
+                if isinstance(failure, Exception):
+                    raise failure
+                return failure
+            with self.subTest(failure=type(failure).__name__), \
+                    patch.object(self.service.llm, 'generate', side_effect=generate):
+                response = self.client.post('/api/document-analysis', data=dict(
+                    question='Quels repères ?', dossier_id='A', document_id=document))
+                events = [json.loads(line) for line in response.iter_lines()]
+                reviews = [event for event in events if event['event'] == 'review']
+                self.assertEqual([event['checked'] for event in reviews], checked)
+                self.assertFalse(any(event['related'] for event in reviews))
+                self.assertEqual(events[-1], {'event': 'end'})
 
     def test_window_absence_detects_statements_about_the_excerpt_only(self):
         for description in ('Le texte ne contient aucune information concernant P53.',

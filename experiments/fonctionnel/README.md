@@ -76,7 +76,7 @@ Chaque enregistrement contient : `id`, `bloc`, `fonctionnalite`, `type` (`contra
 | IMP | Import | Refus propre du document entier (limites), import des pièces, doublon dans le même dossier, fichier texte, alignement passages / source / pages, document recherchable seulement une fois terminé | Contrats, durées |
 | REC | Recherche sémantique | Jeu `questions.json` en analyse complète et en recherche rapide ; curseurs `top_k` et `candidate_k` ; `diversify` ; filtre `document_ids` ; étanchéité entre dossiers ; modes refusés ; cache | Hit@1, rappel@5, couverture@5, MRR@5, par catégorie |
 | RER | Reformulation et reranking | Reformulation acceptée ou refusée, catégories `direct` / `partial` / `context` / `unrelated`, absence de `direct` sur les questions sans réponse | Gain sur le cosinus seul, faux `direct` |
-| ANA | Analyse documentaire | Pièce du dossier, dépôt direct PDF et texte, flux `start` / `section` / `end`, citations localisées, couverture | Précision et rappel des constats, citations rejetées |
+| ANA | Analyse documentaire | Pièce du dossier, dépôt direct PDF et texte, flux `start` / `section` / `review` / `end`, citations localisées, couverture | Précision des constats directs, rappel des constats, citations rejetées |
 | GEN | Vue d’ensemble | Synthèse, couverture, développement par thème et document, sources ouvrables, questions générales | Grille 0/1/2, affirmations non sourcées |
 | CHR | Chronologie | Mentions des pièces annotées, modalité, signal « date déduite », filtres | Précision, rappel |
 | NOM | Noms et profils | Relevé des pièces annotées, types, écritures voisines, occurrences mot pour mot, profil d’un nom et d’un protagoniste | Précision, rappel, erreurs de type |
@@ -104,11 +104,13 @@ Repères exploratoires, fixés avant exécution. Ils ne prouvent pas une fiabili
 |---|---|
 | Recherche, analyse complète | Hit@1 ≥ 70 %, rappel@5 ≥ 90 %, couverture@5 ≥ 85 % |
 | Questions sans réponse | aucun passage jugé `direct` dans au moins 4 cas sur 5 |
-| Analyse documentaire | précision des constats ≥ 90 %, rappel ≥ 70 %, couverture des sections 100 % |
+| Analyse documentaire | précision des constats directs ≥ 90 %, rappel ≥ 70 %, couverture des sections 100 % |
 | Vue d’ensemble | moyenne ≥ 1,5 / 2, aucune erreur critique |
 | Chronologie | précision ≥ 90 %, rappel ≥ 60 % |
 | Noms | précision ≥ 90 %, rappel des personnes ≥ 80 %, erreurs de type ≤ 10 % |
 | OCR | taux d’erreur par caractère ≤ 2 % après normalisation des blancs |
+
+Analyse documentaire : la précision se juge sur les constats restés « directs » après la relecture finale, ceux que l’interface affiche d’abord. Le rappel compte un constat attendu retrouvé parmi tous les constats renvoyés ; le nombre retrouvé parmi les seuls directs est relevé à part (`attendus_parmi_les_directs`). Avant le 8 décembre 2026, tous les constats étaient affichés ensemble et la précision portait sur tous.
 
 ### Verdict par fonctionnalité
 

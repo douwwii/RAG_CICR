@@ -1872,7 +1872,13 @@ def ana_task(ctx, task):
     for e in sections:
         for f in e.get('findings') or []:
             findings[f['finding_id']] = f
+    # Relecture finale : les constats qu'elle relègue passent parmi les éléments connexes.
+    reviews = [e for e in events if e.get('event') == 'review']
+    for number in {n for e in reviews for n in e.get('related') or []}:
+        if number in findings:
+            findings[number] = dict(findings[number], relevance='related')
     findings = list(findings.values())
+    direct = [f for f in findings if f.get('relevance') != 'related']
     rejected = sum(e.get('rejected_citations') or 0 for e in sections)
     failed_sections = sum(1 for e in sections if e.get('findings') is None)
     total = (start or {}).get('total') or 0
@@ -1891,6 +1897,11 @@ def ana_task(ctx, task):
     recall = ratio(len(found), expected_n) if expected_n else None
     m = dict(constats_attendus=expected_n, constats_retrouves=len(found), rappel=recall, constats_renvoyes=len(findings),
              constats_avec_ancre=len(matched_findings), precision_indicative=ratio(len(matched_findings), len(findings)),
+             constats_directs=len(direct), constats_connexes=len(findings) - len(direct),
+             attendus_parmi_les_directs=sum(any(finding_matches(exp, f) for f in direct) for exp in task['expected_findings']),
+             relecture=dict(constats_relus=max((e.get('checked') or 0 for e in reviews), default=0),
+                            constats_a_relire=max((e.get('total') or 0 for e in reviews), default=0),
+                            relegues=sum(len(e.get('related') or []) for e in reviews)),
              citations_localisees=located, citations_rejetees=rejected, sections_total=total,
              sections_traitees=len(sections), sections_en_erreur=failed_sections, couverture_sections=coverage,
              flux=dict(start=bool(start), sections=len(sections), end=ended, http=status), duree_s=duree,
@@ -1900,12 +1911,14 @@ def ana_task(ctx, task):
         obs = f'{len(findings)} constat(s) renvoyé(s) pour une question sans réponse (abstention attendue)'
     else:
         verdict = 'non_teste'
-        obs = (f'{len(found)}/{expected_n} constats retrouvés (rappel {recall}) ; {len(findings)} renvoyés ; couverture '
+        obs = (f'{len(found)}/{expected_n} constats retrouvés (rappel {recall}), dont {m["attendus_parmi_les_directs"]} parmi '
+               f'les directs ; {len(findings)} renvoyés ({len(direct)} directs) ; couverture '
                f'{coverage} ; {rejected} citation(s) rejetée(s) ; {located}/{len(findings)} citations localisées ; {duree} s')
     return resultat(verdict, obs, dict(source_desc, question=task['question'], language=task.get('language'), mode=task['mode']),
                     dict(http=status, evenements=events), metriques=m,
-                    jugement=dict(grille='precision', consigne='Compter les constats renvoyés justes (soutenus par leur '
-                                  'citation et pertinents pour la question) : champs constats_justes et constats_total.')
+                    jugement=dict(grille='precision', consigne='Parmi les constats directs (hors éléments connexes), compter '
+                                  'ceux qui sont justes (soutenus par leur citation et pertinents pour la question) : '
+                                  'champs constats_justes et constats_total.')
                     if findings else None,
                     notes='Verdict après jugement de la précision (runs/jugements.json).' if findings and expected_n else '')
 

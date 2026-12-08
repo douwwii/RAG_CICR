@@ -114,6 +114,11 @@
     "es": "Analizando…",
     "ar": "جارٍ التحليل…"
   },
+  "Vérification des constats…": {
+    "en": "Checking findings…",
+    "es": "Verificando los hallazgos…",
+    "ar": "جارٍ التحقق من النتائج…"
+  },
   "Sections analysées": {
     "en": "Sections analyzed",
     "es": "Secciones analizadas",

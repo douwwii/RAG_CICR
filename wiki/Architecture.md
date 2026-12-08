@@ -221,6 +221,14 @@ s’il remplit toutes les conditions de la question, `related` sinon. Une marque
 absente vaut `direct`. Une description qui affirme l’absence d’information dans
 le texte lu (« le texte ne contient aucune information sur… ») est classée
 `related` par programme. Un constat remplacé garde la marque `direct` s’il l’avait.
+Après la lecture, une relecture finale soumet les constats `direct` à Qwen par lots
+de `VERIFY_BATCH` (12), avec la question, leur description et leur citation : le
+modèle énumère les conditions de la question, puis rend un verdict par constat. Ceux
+qui n’en remplissent pas toutes les conditions passent en `related`. La relecture ne
+promeut ni ne supprime rien ; un lot refusé ou un constat sans verdict reste `direct`,
+et une panne de transport l’arrête. Elle n’a pas lieu si la lecture s’est interrompue
+sur une panne. Lors d’une reprise, elle porte aussi sur les constats directs renvoyés
+par le client.
 Rien n’est supprimé : l’interface affiche les constats directs, puis les connexes
 repliés.
 
@@ -241,6 +249,7 @@ dédoublonnage et leurs identifiants sont conservés. Une empreinte différente
 |---|---|
 | `start` | Nombre de sections lues dans ce flux (`total`), métadonnées du dépôt direct (`local_source`) et disponibilité du PDF original associé (`has_original_pdf`). Champs additifs : mode appliqué (`mode`), nombre de sections de la pièce (`document_sections`), sections sautées car déjà lues (`skipped_sections`) et empreinte à renvoyer pour une reprise (`revision`). |
 | `section` | Constats et compteur de citations non localisées (`rejected_citations`). `findings: null` signale une section en erreur. Un `finding_id` répété remplace le constat associé dans ce flux. Champ additif : numéro de la section dans l’ordre du texte (`section`) ; chaque constat porte `relevance`. |
+| `review` | Relecture finale, émise après les sections s’il reste des constats `direct` : nombre de constats à relire (`total`), déjà relus (`checked`) et identifiants (`finding_id`) à passer en `related`. Un premier événement l’annonce avec `checked: 0`, puis un par lot. |
 | `end` | Fin du flux. Une erreur de transport peut laisser des sections non parcourues. |
 
 Le navigateur envoie une requête par pièce, séquentiellement, et réutilise le

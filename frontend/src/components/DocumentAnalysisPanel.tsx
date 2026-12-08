@@ -23,6 +23,8 @@ type Result = Piece & {
   readSections: number[];
   documentSections: number;
   revision?: string;
+  /** Relecture finale des constats directs : avancement, absent tant qu’elle n’a pas commencé. */
+  review?: { checked: number; total: number };
   findings: AnalysisFinding[];
   selection?: Pick<Selection, "local" | "has_original_pdf">;
   status: "waiting" | "running" | "finished" | "error";
@@ -89,6 +91,7 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
     const piece = latest.current[index];
     update(index, (entry) => ({
       ...entry, status: "running", error: undefined, interrupted: false, total: 0, analyzed: 0, failed: 0,
+      review: undefined,
     }));
     try {
       await api.analyzeDocument(piece.input, query, language, run.signal, (event) => {
@@ -122,7 +125,14 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
               rejectedCitations: entry.rejectedCitations + (event.rejected_citations ?? 0),
             };
           });
-        } else {
+        } else if (event.event === "review") {
+          const related = new Set(event.related);
+          update(index, (entry) => ({
+            ...entry, review: { checked: event.checked, total: event.total },
+            findings: entry.findings.map((item) => item.finding_id !== undefined && related.has(item.finding_id)
+              ? { ...item, relevance: "related" } : item),
+          }));
+        } else if (event.event === "end") {
           update(index, (entry) => ({ ...entry, status: "finished" }));
         }
       }, resume ? { resume } : { mode: piece.mode });
@@ -293,7 +303,9 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
                 <p role="status">
                   {result.interrupted && (result.status === "running" || result.status === "waiting") && t("Interrompu")}
                   {result.status === "waiting" && !result.interrupted && t("En attente")}
-                  {result.status === "running" && !result.interrupted && t("Analyse en cours…")}
+                  {result.status === "running" && !result.interrupted && (result.review
+                    ? <>{t("Vérification des constats…")} {result.review.checked}/{result.review.total} ·</>
+                    : t("Analyse en cours…"))}
                   {result.documentSections > 0 && <> {result.read} {t("sections lues sur")} {result.documentSections}
                     {result.failed > 0 && <> · {t("Sections en erreur")} {result.failed}</>}
                     {result.rejectedCitations > 0 && <> · {t("Citations non localisées")} {result.rejectedCitations}</>}

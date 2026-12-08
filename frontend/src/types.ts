@@ -116,6 +116,8 @@ export type AnalysisEvent =
   | { event: "start"; total: number; local_source: Pick<Source, "kind"> & { text: string | null } | null; has_original_pdf: boolean;
       mode?: AnalysisMode; document_sections?: number; skipped_sections?: number; revision?: string }
   | { event: "section"; findings: AnalysisFinding[] | null; rejected_citations?: number; section?: number }
+  /** Relecture finale : constats directs déjà relus et identifiants passés parmi les éléments connexes. */
+  | { event: "review"; total: number; checked: number; related: number[] }
   | { event: "end" };
 
 export interface Selection {
