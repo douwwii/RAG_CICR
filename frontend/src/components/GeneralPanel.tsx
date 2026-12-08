@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { useLanguage } from "../i18n";
 import type { Replay } from "../App";
 import type { WorkspaceApi } from "../hooks/useWorkspace";
-import type { DocumentLanguage, HistoryPassage, Overview, Selection, SummaryClaim, SummaryNode } from "../types";
+import type { DocumentLanguage, GeneralAnswer, HistoryPassage, Overview, Selection, SummaryClaim, SummaryNode } from "../types";
 import { ChronologyPanel } from "./ChronologyPanel";
 import { NamesCard } from "./NamesCard";
 import type { ProfileTarget } from "./workspace/ProfileView";
@@ -26,7 +26,7 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, work
   const { t, language } = useLanguage();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState<(Pick<SummaryNode, "claims" | "limits"> & { revision: string }) | null>(null);
+  const [answer, setAnswer] = useState<GeneralAnswer | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<"prepare" | "question" | null>(null);
   const live = useRef(true);
@@ -87,7 +87,8 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, work
         }
       }
       const passage = (ref: string): HistoryPassage | null => {
-        const source = current.sources[ref];
+        // Les sources citées arrivent avec la réponse, texte compris ; la synthèse n'en donne que la description.
+        const source = result.sources[ref] ?? current.sources[ref];
         return source?.text ? {
           document_id: source.document_id, name: source.name, text: source.text, page: source.page,
           start: source.start, end: source.end, content_kind: source.content_kind ?? null, has_original_pdf: source.has_original_pdf,
@@ -133,13 +134,13 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, work
     }
   }
 
-  function content(items: SummaryClaim[], limits: string, origin = "") {
+  function content(items: SummaryClaim[], limits: string, origin = "", sources = overview?.sources) {
     return <>
       {items.length > 0 && <ul className="general-claims">{items.map(claim => (
         <li key={JSON.stringify(claim)}>
           <TranslatableExcerpt dossier={dossier} documentLanguage={documentLanguage} text={claim.text} />
           <div className="general-citations">{claim.source_ids.map((ref, index) => {
-            const source = overview?.sources[ref];
+            const source = sources?.[ref];
             if (!source) return null;
             const label = [source.name, source.page && `p. ${source.page}`,
               source.content_kind === "image_description" && t("Description d’image")].filter(Boolean).join(" · ");
@@ -259,7 +260,16 @@ export function GeneralPanel({ dossier, documentLanguage, onOpen, onSearch, work
         </form>
         {answer && answer.revision === overview?.revision && <article className="general-card" aria-live="polite">
           <div className="general-card-heading"><h2>{t("Réponse sourcée")}</h2></div>
-          {content(answer.claims, answer.limits, asked)}
+          {/* Portée comptée par le serveur : elle ne dépend pas du texte du modèle. */}
+          <div className="general-meta">
+            <span>{t("Extraits consultés")} <strong>{answer.scope.passages}</strong></span>
+            <span>{t("Pièces représentées")} <strong>{answer.scope.documents} / {answer.scope.dossier_documents}</strong></span>
+            {answer.scope.rejected > 0 && <span>{t("Propositions écartées")} <strong>{answer.scope.rejected}</strong></span>}
+          </div>
+          {content(answer.claims, answer.limits, asked, answer.sources)}
+          <p className="general-note">{t(answer.scope.synthesis
+            ? "Réponse fondée sur ces extraits et sur la synthèse du dossier. Une information qu’elle ne mentionne pas peut figurer dans d’autres passages."
+            : "Réponse fondée sur ces extraits seulement. Une information qu’elle ne mentionne pas peut figurer dans d’autres passages.")}</p>
           {workspace && <p className="general-note">{t("Question et réponse notées dans le journal du carnet.")}</p>}
         </article>}
       </div>

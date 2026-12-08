@@ -1,7 +1,9 @@
 """Intégration du mode Général sur les stockages temporaires de la suite web."""
+import json
 import time
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 import test_web
 from test_summaries import Model
 from segmentation_schemas import GenerationError
@@ -39,7 +41,12 @@ class GeneralTests(unittest.TestCase):
             self.assertEqual(self.client.get('/api/dossiers/B/overview').json()['sources'], {})
             answer = self.client.post('/api/dossiers/A/general/questions', json={'question': 'Quels enjeux ?', 'language': 'fr'})
             self.assertEqual(answer.status_code, 200, answer.text)
-            self.assertTrue(set(answer.json()['claims'][0]['source_ids']) <= overview['sources'].keys())
+            # Les citations d'une réponse sont des sources de l'instantané, décrites dans la réponse.
+            cited = answer.json()['claims'][0]['source_ids']
+            self.assertTrue(set(cited) <= answer.json()['sources'].keys())
+            for ref in cited:
+                self.assertEqual(self.client.get('/api/dossiers/A/overview/sources/'+ref).json()['text'],
+                                 answer.json()['sources'][ref]['text'])
             calls = model.calls
             self.client.post('/api/dossiers/A/general/questions', json={'question': 'Quels enjeux ?', 'language': 'fr'})
             self.assertEqual(model.calls, calls)
@@ -64,6 +71,121 @@ class GeneralTests(unittest.TestCase):
                 self.assertIsNone(restarted.overview('B')['tree'])
             finally:
                 restarted.executor.shutdown(wait=True)
+
+    def prepare_dossier(self, *contents):
+        """Publie des pièces texte dans A et prépare leur synthèse avec le modèle simulé."""
+        jobs = [self.client.post('/api/dossiers/A/imports', files={
+            'file': (f'piece-{i}.txt', content, 'text/plain')}).json()['job']['job_id']
+            for i, content in enumerate(contents)]
+        for job in jobs:
+            for _ in range(300):
+                if self.service.jobs.get(job)['status'] in {'done', 'error'}:
+                    break
+                time.sleep(.01)
+            self.assertEqual(self.service.jobs.get(job)['status'], 'done')
+        self.service.executor.submit(lambda: None).result(timeout=5)
+        self.service.general.executor.submit(lambda: None).result(timeout=5)
+        with patch.object(self.service.general, 'client', return_value=Model()):
+            self.client.post('/api/dossiers/A/overview')
+            self.service.general.executor.submit(lambda: None).result(timeout=5)
+        self.assertEqual(self.client.get('/api/dossiers/A/overview').json()['status'], 'ready')
+
+    def ask(self, question='Ligne de défense ?'):
+        return self.client.post('/api/dossiers/A/general/questions', json={'question': question, 'language': 'fr'})
+
+    def test_question_reads_retrieved_passages_and_cites_them_exactly(self):
+        defense = 'Defense demande acquittement Raslan.'
+        witness = 'Temoin decrit cellule sombre.'
+        self.prepare_dossier(witness.encode(), defense.encode())
+        seen = []
+
+        class Reader(Model):
+            def generate(self, prompt, text, schema):
+                payload = json.loads(text)
+                if 'extraits' not in payload:
+                    return super().generate(prompt, text, schema)
+                seen.append((prompt, payload))
+                alias = next(e['id'] for e in payload['extraits'] if 'acquittement' in e['texte'])
+                return SimpleNamespace(content=json.dumps(dict(claims=[
+                    dict(text='La défense demande l’acquittement.', source_ids=[alias])], limits='')))
+
+        with patch.object(self.service.general, 'client', return_value=Reader()), \
+                patch.object(self.service, 'retrieve_candidates', wraps=self.service.retrieve_candidates) as search:
+            response = self.ask()
+        self.assertEqual(response.status_code, 200, response.text)
+        # Contexte : les passages trouvés par la recherche du mode Recherche, mode par défaut.
+        search.assert_called_once()
+        self.assertNotIn('mode', search.call_args.kwargs)
+        prompt, payload = seen[0]
+        self.assertEqual({e['texte'] for e in payload['extraits']}, {defense, witness})
+        self.assertTrue(payload['synthese'])
+        self.assertIn('Ne prête jamais à une partie', prompt)
+        # Citation : une plage exacte de la pièce, résolue par la route des sources de l'instantané.
+        body = response.json()
+        ref = body['claims'][0]['source_ids'][0]
+        original = self.client.get('/api/dossiers/A/overview/sources/' + ref).json()
+        self.assertEqual(original['text'], defense)
+        self.assertEqual(body['sources'][ref]['text'], defense)
+        artifact = self.service.artifact('A', original['document_id'])
+        self.assertEqual(artifact['text'][original['start']:original['end']], defense)
+        self.assertEqual(self.client.get('/api/dossiers/B/overview/sources/' + ref).status_code, 400)
+        # Portée : calculée par le programme, pas par le modèle.
+        self.assertEqual(body['scope'], dict(passages=2, documents=2, dossier_documents=2, synthesis=True, rejected=0))
+
+    def test_question_reports_busy_qwen_explicitly(self):
+        self.prepare_dossier(b'Une piece disponible.')
+        busy = Model()
+        busy.generate = Mock(side_effect=GenerationError('timeout', 'Délai de réponse Ollama dépassé.'))
+        with patch.object(self.service.general, 'client', return_value=busy) as client:
+            response = self.ask()
+        self.assertEqual(response.status_code, 503)
+        self.assertIn('Qwen est occupé', response.json()['detail'])
+        self.assertNotIn('configuration', response.json()['detail'])
+        # L'attente couvre la file d'Ollama : bien plus que les 30 s qui échouaient sous charge.
+        self.assertGreaterEqual(client.call_args.kwargs['timeout'], 60)
+        from config import OllamaConfig
+        from ollama_client import OllamaClient
+        with patch.object(self.service, 'llm', OllamaClient(OllamaConfig())):
+            self.assertEqual(self.service.general.client(timeout=120.0).config.timeout_seconds, 120.0)
+        self.service.general.question_gate.acquire()
+        try:
+            response = self.ask()
+        finally:
+            self.service.general.question_gate.release()
+        self.assertEqual(response.status_code, 503)
+        self.assertIn('Qwen traite déjà', response.json()['detail'])
+        empty = self.client.post('/api/dossiers/B/general/questions', json={'question': 'Quels enjeux ?', 'language': 'fr'})
+        self.assertEqual(empty.status_code, 409)
+        self.assertIn('Préparez la synthèse', empty.json()['detail'])
+
+    def test_question_cache_follows_index_and_reads_never_call_model(self):
+        self.prepare_dossier(b'Une declaration dans une piece.')
+        model = Model()
+        with patch.object(self.service.general, 'client', return_value=model), \
+                patch.object(self.service, 'retrieve_candidates', wraps=self.service.retrieve_candidates) as search:
+            first = self.ask()
+            calls = model.calls
+            self.assertEqual(self.ask().json(), first.json())
+            self.assertEqual((model.calls, search.call_count), (calls, 1))
+            self.client.get('/api/dossiers/A/overview')
+            for ref in first.json()['sources']:
+                self.client.get('/api/dossiers/A/overview/sources/' + ref)
+            self.assertEqual(model.calls, calls)
+            # Un index redécoupé sans changer le texte garde la synthèse mais pas la réponse.
+            document = first.json()['sources'][first.json()['claims'][0]['source_ids'][0]]['document_id']
+            path = self.service.artifact_path / (document + '.json')
+            artifact = json.loads(path.read_text(encoding='utf-8'))
+            passage = artifact['passages'][0]
+            middle = passage['start'] + len(passage['text']) // 2
+            artifact['passages'] = [dict(passage, passage_id='moitie-1', end=middle,
+                                         text=artifact['text'][passage['start']:middle]),
+                                    dict(passage, passage_id='moitie-2', start=middle,
+                                         text=artifact['text'][middle:passage['end']])]
+            path.write_text(json.dumps(artifact), encoding='utf-8')
+            again = self.ask()
+            self.assertEqual(again.status_code, 200, again.text)
+            self.assertEqual(again.json()['revision'], first.json()['revision'])
+            self.assertEqual(model.calls, calls + 1)
 
     def test_summary_failure_preserves_search_publication(self):
         response = self.client.post('/api/dossiers/A/imports', files={'file': ('piece.txt', b'Une piece disponible.', 'text/plain')})

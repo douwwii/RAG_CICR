@@ -1725,6 +1725,61 @@
     "es": "Respuesta con fuentes",
     "ar": "إجابة موثقة بالمصادر"
   },
+  "Extraits consultés": {
+    "en": "Excerpts consulted",
+    "es": "Extractos consultados",
+    "ar": "المقتطفات المطّلع عليها"
+  },
+  "Pièces représentées": {
+    "en": "Documents represented",
+    "es": "Documentos representados",
+    "ar": "المستندات الممثَّلة"
+  },
+  "Propositions écartées": {
+    "en": "Statements discarded",
+    "es": "Afirmaciones descartadas",
+    "ar": "العبارات المستبعدة"
+  },
+  "Réponse fondée sur ces extraits et sur la synthèse du dossier. Une information qu’elle ne mentionne pas peut figurer dans d’autres passages.": {
+    "en": "Answer based on these excerpts and on the case overview. Information it does not mention may appear in other passages.",
+    "es": "Respuesta basada en estos extractos y en la síntesis del expediente. Una información que no mencione puede figurar en otros pasajes.",
+    "ar": "إجابة مبنية على هذه المقتطفات وعلى ملخص الملف. قد ترد في مقاطع أخرى معلومات لم تذكرها."
+  },
+  "Réponse fondée sur ces extraits seulement. Une information qu’elle ne mentionne pas peut figurer dans d’autres passages.": {
+    "en": "Answer based on these excerpts only. Information it does not mention may appear in other passages.",
+    "es": "Respuesta basada solo en estos extractos. Una información que no mencione puede figurar en otros pasajes.",
+    "ar": "إجابة مبنية على هذه المقتطفات فقط. قد ترد في مقاطع أخرى معلومات لم تذكرها."
+  },
+  "Qwen est occupé par une autre tâche et n’a pas répondu à temps. Réessayez dans quelques instants.": {
+    "en": "Qwen is busy with another task and did not answer in time. Try again in a few moments.",
+    "es": "Qwen está ocupado con otra tarea y no respondió a tiempo. Vuelva a intentarlo en unos instantes.",
+    "ar": "Qwen مشغول بمهمة أخرى ولم يُجب في الوقت المحدد. أعد المحاولة بعد لحظات."
+  },
+  "Qwen traite déjà une autre question générale. Réessayez dans quelques instants.": {
+    "en": "Qwen is already handling another general question. Try again in a few moments.",
+    "es": "Qwen ya está procesando otra pregunta general. Vuelva a intentarlo en unos instantes.",
+    "ar": "يعالج Qwen حاليًا سؤالًا عامًا آخر. أعد المحاولة بعد لحظات."
+  },
+  "Qwen ne répond pas. Réessayez plus tard ou vérifiez la connexion au serveur distant.": {
+    "en": "Qwen is not responding. Try again later or check the connection to the remote server.",
+    "es": "Qwen no responde. Vuelva a intentarlo más tarde o compruebe la conexión con el servidor remoto.",
+    "ar": "لا يستجيب Qwen. أعد المحاولة لاحقًا أو تحقّق من الاتصال بالخادم البعيد."
+  },
+  "La réponse de Qwen est inexploitable. Réessayez ou utilisez la recherche.": {
+    "en": "Qwen's answer could not be used. Try again or use search.",
+    "es": "La respuesta de Qwen no se puede utilizar. Vuelva a intentarlo o utilice la búsqueda.",
+    "ar": "تعذّر استخدام إجابة Qwen. أعد المحاولة أو استخدم البحث."
+  },
+  "Préparez la synthèse du dossier avant de poser une question générale.": {
+    "en": "Prepare the case overview before asking a general question.",
+    "es": "Prepare la síntesis del expediente antes de hacer una pregunta general.",
+    "ar": "أعِدّ ملخص الملف قبل طرح سؤال عام."
+  },
+  "Le dossier a changé pendant la réponse. Reposez la question.": {
+    "en": "The case changed while the answer was being prepared. Ask the question again.",
+    "es": "El expediente cambió mientras se preparaba la respuesta. Vuelva a hacer la pregunta.",
+    "ar": "تغيّر الملف أثناء إعداد الإجابة. أعد طرح السؤال."
+  },
   "Affichage du mode Général": {
     "en": "Display of the General mode",
     "es": "Vista del modo General",

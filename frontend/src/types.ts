@@ -110,6 +110,10 @@ export interface SummaryClaim { text: string; source_ids: string[] }
 export interface SummaryNode { key: string; title: string; level: string; claims: SummaryClaim[]; limits: string; children: SummaryNode[]; themes?: SummaryNode[]; document_id?: string; document_ids?: string[] }
 export interface Overview { generated_at: string | null; revision: string; status: string; error: "qwen_unreachable" | null; tree: SummaryNode | null; included: number; excluded: string[];
   sources: Record<string, Omit<Selection, "page"> & {page: number | null}> }
+/** Portée d'une réponse générale, comptée par le serveur et non par le modèle. */
+export interface GeneralAnswerScope { passages: number; documents: number; dossier_documents: number; synthesis: boolean; rejected: number }
+export interface GeneralAnswer { claims: SummaryClaim[]; limits: string; revision: string;
+  sources: Overview["sources"]; scope: GeneralAnswerScope }
 
 export interface ChronologyMention {
   mention_id: string; document_id: string; name: string; quote: string;

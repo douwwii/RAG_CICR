@@ -25,6 +25,7 @@ from web.chronology import register_routes as register_chronology_routes
 from web.names import register_routes as register_names_routes
 from web.document_analysis import dossier_sources, stream_analysis, uploaded_source
 from web.management import ImportInProgressError
+from web.general import GeneralQuestionError
 from prompt_languages import DocumentLanguage
 from web.workspace import register_routes as register_workspace_routes
 from ollama_client import OllamaClient
@@ -186,6 +187,11 @@ def create_app(factory=WebService):
     @app.exception_handler(ImportInProgressError)
     async def busy_document(request, exc):
         return JSONResponse(status_code=409, content={'detail': str(exc)})
+
+    @app.exception_handler(GeneralQuestionError)
+    async def general_question_failed(request, exc):
+        # Message explicite (Qwen occupé, synthèse absente…), jamais le 400 générique ci-dessous.
+        return JSONResponse(status_code=exc.status, content={'detail': str(exc)})
 
     @app.exception_handler(ValueError)
     async def invalid_operation(request, exc):

@@ -139,8 +139,27 @@ Les nouvelles transcriptions utilisent le dossier technique réservé `__ocr_wor
 Le [moteur de synthèse](../src/summaries.py) contrôle les sorties structurées et les références,
 réduit les sections par lots bornés, puis produit les résumés documentaires, les thèmes transversaux et la synthèse du dossier. Les thèmes relient les pièces citées et alimentent les questions générales.
 [general.py](../src/web/general.py) orchestre une file séquentielle indépendante,
-les instantanés des documents publiés et les questions générales. Le mode Recherche
-et ses collections restent distincts des contenus générés.
+les instantanés des documents publiés et les questions générales. Les synthèses ne
+lisent pas l'index du mode Recherche, et aucune n'y est écrite.
+
+Une question générale est le seul lien entre les deux : elle appelle
+`retrieve_candidates` (mode par défaut, reformulation comprise, `diversify=True`,
+20 candidats), puis place d'abord le meilleur passage de chaque pièce et complète par
+score sous 24 000 caractères, présentés dans l'ordre de lecture. S'y ajoutent la
+synthèse racine, les thèmes et les résumés des pièces représentées, sous 6 000 caractères.
+Aucun reclassement Qwen : le lecteur de la réponse joue ce rôle, sans second appel.
+L'instantané associe chaque passage indexé (`passage_id`) à une source à plage exacte,
+retenue seulement si le texte de l'artefact correspond ; ces sources sont hors révision
+et ne rendent pas obsolètes les synthèses existantes. Un passage trouvé mais absent de
+l'instantané ou différent de lui n'est pas transmis au modèle.
+Le modèle ne voit que des alias courts (`E1`, `S1`) contraints par le schéma de sortie ;
+le backend les remplace par les identifiants de sources et écarte toute proposition
+qui cite un alias non fourni. La réponse renvoie ses sources citées, texte compris, et
+une portée comptée par le programme (extraits, pièces représentées, propositions écartées).
+La clé du cache de réponses couvre la révision des synthèses, l'empreinte des passages
+indexés de l'instantané, le prompt et les budgets. Une erreur de délai Qwen devient un
+503 explicite (« Qwen est occupé ») ; la reformulation et la génération partagent
+une attente de 150 s, avec au moins 60 s pour la génération.
 
 La provenance relie chaque proposition à des plages exactes du texte extrait, avec
 pages physiques si disponibles. Le backend refuse un identifiant non fourni au modèle.

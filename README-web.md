@@ -143,7 +143,8 @@ L’onglet **Vue d’ensemble** affiche une synthèse du dossier, développable 
 
 - La couverture indique les documents inclus et exclus : une synthèse peut être partielle.
 - Les résumés suivent la langue du dossier (français si non définie), les réponses celle de l’interface.
-- Une question s’appuie sur le résumé global, deux thèmes et deux documents choisis par recouvrement lexical. Pour une question précise, utiliser **Chercher les passages précis**.
+- Une question lance la même recherche que l’onglet Recherche (une vingtaine de passages, répartis entre les pièces), puis Qwen répond à partir de ces extraits et de la synthèse. Chaque proposition cite des extraits ouvrables. La réponse indique combien d’extraits et de pièces elle a consultés : une information qu’elle ne mentionne pas peut figurer ailleurs. Pour un examen exhaustif, utiliser **Chercher les passages précis**.
+- Qwen traite une demande à la fois. Une question attend au plus environ 2 min 30 qu’il se libère, puis affiche « Qwen est occupé… Réessayez » ; une question déjà posée est resservie sans appel à Qwen tant que le dossier et l’index n’ont pas changé et que le serveur n’a pas redémarré.
 - Le bloc **Protagonistes et noms du dossier** réunit, par type, les fiches du carnet (surlignées) et les [noms relevés](#noms-relevés-et-profils) avec le nombre de pièces qui les citent. Un clic ouvre le profil dans le carnet. Les noms relevés dans une seule section, le plus souvent du bruit, sont masqués tant qu’on ne demande pas à les voir. Il n’apparaît pas pour un dossier archivé.
 - Déplacements, suppressions et changements de langue rendent la synthèse obsolète : la préparer à nouveau.
 

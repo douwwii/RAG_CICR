@@ -3,7 +3,7 @@ import type {
   AnalysisInput,
   OCRState,
   Overview,
-  SummaryClaim,
+  GeneralAnswer,
   SearchResponse,
   Dossier,
   DocumentLanguage,
@@ -99,7 +99,7 @@ export const api = {
   overview: (id: string, prepare = false) => request<Overview>(scope(id) + "/overview", {method: prepare ? "POST" : "GET"}),
   chronology: (id: string, prepare = false) => request<Chronology>(scope(id) + "/chronology", { method: prepare ? "POST" : "GET" }),
   generalQuestion: (id: string, question: string, language: DocumentLanguage) =>
-    request<{claims: SummaryClaim[]; limits: string; revision: string}>(scope(id) + "/general/questions", {
+    request<GeneralAnswer>(scope(id) + "/general/questions", {
       method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({question, language}),
     }),
   ocr: (id: string, document: string) =>
