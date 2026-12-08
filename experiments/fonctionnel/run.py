@@ -11,6 +11,8 @@ Options :
   --sans-qwen        n'exécute que les tests marqués `qwen: false`
   --reprendre        saute les tests déjà enregistrés avec un verdict définitif (non provisoire)
   --agreger          ne lance aucun test : relit runs/ et runs/jugements.json, écrit results.json
+  --passe NOM        nouvelle passe sur le même corpus : écrit dans runs-NOM/ et results-NOM.json,
+                     sans toucher aux preuves de la passe d'origine
 
 Chaque test écrit `runs/<id>.json` (champs du protocole et réponse brute de l'application) ;
 `results.json` agrège enregistrements, métriques et verdicts par fonctionnalité. Les jugements
@@ -285,13 +287,18 @@ def multipart(fields=(), files=()):
 # --- Contexte du banc -------------------------------------------------------------------------
 
 class Contexte:
-    def __init__(self, bench_dir, api, sans_qwen):
+    def __init__(self, bench_dir, api, sans_qwen, passe=None):
         self.bench_dir = bench_dir
         self.config = json.loads((bench_dir / 'corpus.config.json').read_text(encoding='utf-8'))
         self.manifest = json.loads((bench_dir / 'corpus.json').read_text(encoding='utf-8'))
         self.out = ROOT / self.config['output_dir']
-        self.runs = self.out / 'runs'
+        self.runs = self.out / (f'runs-{passe}' if passe else 'runs')
+        self.resultats = self.out / (f'results-{passe}.json' if passe else 'results.json')
         self.runs.mkdir(parents=True, exist_ok=True)
+        origine = self.out / 'runs' / 'etat.json'
+        if passe and origine.exists() and not (self.runs / 'etat.json').exists():
+            # Une nouvelle passe réutilise les dossiers BENCH déjà créés par le banc.
+            (self.runs / 'etat.json').write_bytes(origine.read_bytes())
         (self.runs / 'brut').mkdir(exist_ok=True)
         (self.runs / 'captures').mkdir(exist_ok=True)
         self.date = re.search(r'(\d{4}-\d{2}-\d{2})$', self.out.name).group(1)
@@ -2421,8 +2428,11 @@ def main():
     parser.add_argument('--reprendre', action='store_true')
     parser.add_argument('--liste', action='store_true')
     parser.add_argument('--agreger', action='store_true')
+    parser.add_argument('--passe')
     parser.add_argument('--api', default='http://127.0.0.1:8000')
     args = parser.parse_args()
+    if args.passe and not re.fullmatch(r'[a-z0-9][a-z0-9-]*', args.passe):
+        parser.error('--passe : lettres minuscules, chiffres et tirets seulement.')
     bench = Path(args.bench).resolve()
     blocs = {b.strip().upper() for item in args.bloc for b in item.split(',') if b.strip()}
     ids = {i.strip() for item in args.id for i in item.split(',') if i.strip()}
@@ -2434,7 +2444,7 @@ def main():
         raise SystemExit('Référence modifiée depuis le gel (validate.py --check) : exécution refusée.')
 
     api = Api(args.api, sans_qwen=args.sans_qwen)
-    ctx = Contexte(bench, api, args.sans_qwen)
+    ctx = Contexte(bench, api, args.sans_qwen, args.passe)
     construire_registre(ctx)
     if args.liste:
         for t in REGISTRE:

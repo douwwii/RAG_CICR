@@ -302,7 +302,7 @@ def ecrire(ctx, registre):
         jugements=dict(fichier=str((ctx.runs / 'jugements.json').relative_to(ROOT)), appliques=sorted(j for j in jugements if j in entries),
                        en_attente=[t['id'] for t in todo]),
         enregistrements=[entries[t.id] for t in registre])
-    path = ctx.out / 'results.json'
+    path = ctx.resultats
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(results, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     os.replace(tmp, path)
