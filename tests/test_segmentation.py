@@ -175,6 +175,26 @@ class CopyDriftTests(unittest.TestCase):
         self.assertEqual(result.document.passages[1].text, self.SECOND + '\n')
         self.assertEqual(''.join(p.text for p in result.document.passages), self.TEXT)
 
+    def test_page_header_moved_to_a_passage_start_keeps_thematic_boundaries(self):
+        # Rapport 29 : Qwen déplace l'en-tête de page courant du milieu d'un passage vers son début.
+        header = 'International Research and Documentation Center 4 '
+        first = ' '.join(f'Question {i}: Judge Wiedner asked how checkpoint {i} in Harasta was set up.'
+                         for i in range(1, 9)) + ' '
+        before = ' '.join(f'Answer {i}: P28 said the forces at checkpoint {i} detained anyone in their way.'
+                          for i in range(1, 9)) + ' '
+        after = ' '.join(f'Detail {i}: officers searched house {i} for demonstrators that week.'
+                         for i in range(1, 9)) + '\n'
+        text = first + before + header + after
+        client = Mock()
+        client.generate.return_value = Generation(content=json.dumps({'passages': [
+            {'title': 'Barrages', 'text': first}, {'title': 'Arrestations', 'text': header + before + after}]}))
+        result = segment_document(text, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                  restore_separators=True, coherent=True)
+        self.assertEqual(result.document.status, 'validated')
+        self.assertEqual([p.title for p in result.document.passages], ['Barrages', 'Arrestations'])
+        self.assertEqual(result.document.passages[1].text, before + header + after)
+        self.assertEqual(''.join(p.text for p in result.document.passages), text)
+
     def test_rewritten_copy_still_falls_back(self):
         result = self.run_with(self.HEADER + self.FIRST, 'Testimony of P10. A summary of what the witness said.')
         self.assertEqual(result.document.status, 'fallback')

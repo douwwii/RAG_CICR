@@ -51,6 +51,40 @@ def tolerant_starts(compact, texts):
     return starts, len(compact) - matched
 
 
+def aligned_starts(compact, texts):
+    """Dernier recours : aligner toute la recopie sur la source et y reporter les frontières.
+
+    Couvre un en-tête de page que le modèle déplace en tête de passage : la tête du passage
+    n'existe alors pas à cet endroit de la source.
+    """
+    copy = ''.join(texts)
+    blocks = [b for b in SequenceMatcher(None, compact, copy, autojunk=False).get_matching_blocks() if b.size]
+    matched = sum(b.size for b in blocks)
+    if len(copy) - matched > MAX_COPY_DRIFT * len(copy):
+        raise ValueError('Recopie trop éloignée de la source.')
+    starts, offset = [], 0
+    for text in texts:
+        # Premier bloc commun qui couvre le début du passage dans la recopie, ou qui le suit.
+        block = next((b for b in blocks if b.b + b.size > offset), None)
+        if block is None:
+            raise ValueError('Texte modifié ou ordre incohérent.')
+        starts.append(block.a + max(0, offset - block.b))
+        offset += len(text)
+    if any(right <= left for left, right in zip([0, *starts[1:]], starts[1:])):
+        raise ValueError('Texte modifié ou ordre incohérent.')
+    return starts, len(compact) - matched
+
+
+def anchored_starts(compact, texts):
+    exact = exact_starts(compact, texts)
+    if exact:
+        return exact
+    try:
+        return tolerant_starts(compact, texts)
+    except ValueError:
+        return aligned_starts(compact, texts)
+
+
 def recover_boundaries(source, response):
     proposal = SegmentationProposal.model_validate_json(response)
     positions = [i for i, char in enumerate(source) if not char.isspace()]
@@ -58,7 +92,7 @@ def recover_boundaries(source, response):
     texts = [''.join(p.text.split()) for p in proposal.passages]
     if not all(texts):
         raise ValueError('Proposition vide.')
-    anchored, omitted = exact_starts(compact, texts) or tolerant_starts(compact, texts)
+    anchored, omitted = anchored_starts(compact, texts)
     starts = [positions[at] for at in anchored]
     bounds = [0, *starts[1:], len(source)]
     items = [dict(title=p.title, text=source[a:b], start=a, end=b)
