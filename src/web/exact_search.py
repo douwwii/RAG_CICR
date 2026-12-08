@@ -42,10 +42,12 @@ SEPARATOR = r'[\s]*[\s\-][\s]*'
 TOKEN = re.compile(r'\w+(?:[-./:]\w+)*')
 CONTEXT = 160
 DEPTH = 100
-RRF_K = 60
-MAX_TERMS = 12
 MAX_TOKENS = 24
-DISTINCTIVE_SHARE = 0.05
+# Classement lexical BM25 (réglages usuels) et part du sens dans la combinaison des deux scores
+# normalisés, calibrée sur le banc Koblenz (voir wiki/Sources.md).
+BM25_K1 = 1.2
+BM25_B = 0.75
+SEMANTIC_WEIGHT = 0.5
 
 
 def _mark(char):
@@ -227,6 +229,13 @@ class Space:
         self.ignored = IGNORED in self.folded
         self.passages = sorted(passages, key=lambda p: (p['start'], p['end']))
         self.starts = [p['start'] for p in self.passages]
+        self._lengths = None
+
+    def lengths(self):
+        """Nombre de mots de chaque passage (normalisation BM25), calculé une fois par version du texte."""
+        if self._lengths is None:
+            self._lengths = [len(TOKEN.findall(self.folded, p['start'], p['end'])) for p in self.passages]
+        return self._lengths
 
     def owner(self, start, end):
         index = bisect_right(self.starts, start) - 1
@@ -511,8 +520,13 @@ def exact_search(service, dossier_id, question, *, limit=20, offset=0, prefix=Fa
 
 # --- Mode « Sens + mot exact » -----------------------------------------------------------
 
-def _distinctive(universe, texts, required, within):
-    """Termes rares du périmètre, pondérés par rareté (idf) ; les termes courants ne départagent rien."""
+def _lexical(universe, texts, required, within):
+    """Score BM25 de chaque unité pour les mots de la question, sans seuil ni liste de mots vides.
+
+    Chaque mot pèse selon sa rareté dans le périmètre (idf) : un mot courant pèse peu sans disparaître.
+    Sa fréquence dans le passage sature (k1) et se rapporte à la longueur du passage (b) : un passage
+    qui réunit plusieurs mots de la question passe devant celui qui répète un seul mot rare.
+    """
     total = universe.unit_count()
     # Les termes obligatoires figurent dans toutes les unités retenues : ils ne départagent rien.
     excluded = {m.folded for m in required} | {token for m in required for token in TOKEN.findall(m.folded)}
@@ -521,18 +535,29 @@ def _distinctive(universe, texts, required, within):
         for token in TOKEN.findall(fold_query(text)):
             if len(token) > 1 and token not in excluded and token not in tokens:
                 tokens.append(token)
-    terms = []
+    lengths = {(index, owner): length for index, (_, space, _) in enumerate(universe.spaces)
+               for owner, length in enumerate(space.lengths())}
+    average = max(1.0, sum(lengths.values()) / max(1, len(lengths)))
+    terms, scores = [], {}
     for token in tokens[:MAX_TOKENS]:
         matcher = Matcher(token)
-        units = universe.units_with(matcher)
-        frequency = len(units)
-        if not frequency or frequency > max(1, int(DISTINCTIVE_SHARE * total)):
+        counts = {}
+        for index, (_, space, _) in enumerate(universe.spaces):
+            for start, end in matcher.find(space.folded, space.ignored):
+                owner = space.owner(start, end)
+                if owner is not None:
+                    counts[(index, owner)] = counts.get((index, owner), 0) + 1
+        if not counts:
             continue
+        frequency = len(counts)
         weight = math.log(1 + (total - frequency + .5) / (frequency + .5))
-        terms.append(dict(term=token, matcher=matcher, units=units if within is None else units & within,
-                          frequency=frequency, weight=weight))
+        terms.append(dict(term=token, matcher=matcher, frequency=frequency, weight=weight))
+        for unit, count in counts.items():
+            if within is None or unit in within:
+                damping = BM25_K1 * (1 - BM25_B + BM25_B * lengths[unit] / average)
+                scores[unit] = scores.get(unit, 0.0) + weight * count * (BM25_K1 + 1) / (count + damping)
     terms.sort(key=lambda t: (-t['weight'], t['term']))
-    return terms[:MAX_TERMS]
+    return terms, scores
 
 
 def _dense(service, embedder, vector, universe, units, limit):
@@ -565,13 +590,20 @@ def _dense(service, embedder, vector, universe, units, limit):
 
 def fused_candidates(service, dossier_id, question, candidate_k=30, *, document_ids=None, diversify=False,
                      rewrite=True):
-    """Candidats sémantiques et passages contenant les termes distinctifs, fusionnés par rang (RRF)."""
+    """Candidats sémantiques et lexicaux (BM25), classés par la moyenne pondérée de leurs scores normalisés.
+
+    Une fusion par rangs (RRF) fait reculer le premier passage du sens dès que d'autres passages figurent
+    dans les deux listes, ce qui arrive presque toujours puisque les mots courants de la question touchent
+    la plupart des passages. Les scores gardent l'écart réel entre passages : cosinus ramené à [0, 1] sur
+    le canal sémantique, BM25 rapporté au meilleur passage.
+    """
     if not 1 <= candidate_k <= 100:
         raise ValueError('Entre 1 et 100 candidats sont requis.')
     required_terms, rest = quoted(question)
     required = [Matcher(term) for term in required_terms]
     info = dict(query=question, required=required_terms, terms=[], semantic_count=0, exact_count=0,
-                fusion=dict(method='rrf', k=RRF_K, depth=DEPTH))
+                fusion=dict(method='weighted_scores', semantic_weight=SEMANTIC_WEIGHT, lexical='bm25',
+                            k1=BM25_K1, b=BM25_B, depth=DEPTH))
     universe = _Universe(service, dossier_id, document_ids)
     if document_ids == [] or not universe.spaces:
         return [], info
@@ -595,12 +627,8 @@ def fused_candidates(service, dossier_id, question, candidate_k=30, *, document_
     # Les noms et nombres de la question d'origine y restent (contrôle de la reformulation) ; sans
     # reformulation acceptée, la question d'origine sert seule.
     translated = query != question and service.jobs.language(dossier_id) is not None
-    terms = _distinctive(universe, [query] if translated else [rest, query], required, within)
+    terms, scores = _lexical(universe, [query] if translated else [rest, query], required, within)
     info['terms'] = [dict(term=t['term'], passages=t['frequency'], weight=round(t['weight'], 3)) for t in terms]
-    scores = {}
-    for term in terms:
-        for unit in term['units']:
-            scores[unit] = scores.get(unit, 0.0) + term['weight']
     exact_units = sorted(scores, key=lambda u: (-scores[u], u))[:DEPTH]
     with service.lock:
         vector = embedder.embed_query(query)
@@ -615,25 +643,34 @@ def fused_candidates(service, dossier_id, question, candidate_k=30, *, document_
             if missing else {}
     pool = {hit['passage_id']: hit for hit in semantic}
     pool.update(extra)
-    semantic_rank = {hit['passage_id']: rank for rank, hit in enumerate(semantic, 1)}
-    exact_rank, unit_of = {}, {}
+    semantic_ids = {hit['passage_id'] for hit in semantic}
+    lexical, unit_of = {}, {}
+    best = scores[exact_units[0]] if exact_units else 1.0
     for unit in exact_units:
         identifier = universe.unit_id(unit)
         unit_of[identifier] = unit
         if identifier in pool:
-            exact_rank[identifier] = len(exact_rank) + 1
+            lexical[identifier] = scores[unit] / best
+    # Cosinus ramené à [0, 1] sur le canal sémantique ; un passage venu du seul canal lexical peut
+    # tomber sous 0, puisque son cosinus est inférieur à celui du dernier passage sémantique.
+    cosines = [hit['score'] for hit in semantic] or [hit['score'] for hit in pool.values()]
+    low = min(cosines, default=0.0)
+    span = (max(cosines, default=1.0) - low) or 1.0
 
     def fused(identifier):
-        value = sum(1 / (RRF_K + ranks[identifier]) for ranks in (semantic_rank, exact_rank) if identifier in ranks)
-        return -value, -pool[identifier]['score']
+        cosine = pool[identifier]['score']
+        value = SEMANTIC_WEIGHT * (cosine - low) / span + (1 - SEMANTIC_WEIGHT) * lexical.get(identifier, 0.0)
+        return -value, -cosine
 
     chosen = sorted(pool, key=fused)[:candidate_k]
-    info.update(semantic_count=len(semantic), exact_count=len(exact_rank))
-    matchers = required + [t['matcher'] for t in terms]
+    info.update(semantic_count=len(semantic), exact_count=len(lexical))
+    # Surlignage : mots que l'idf de Robertson-Spärck Jones juge informatifs (moins d'un passage sur deux).
+    total = universe.unit_count()
+    matchers = required + [t['matcher'] for t in terms if 2 * t['frequency'] < total]
     results = []
     for identifier in chosen:
-        hit = dict(pool[identifier], channels=[name for name, ranks in (('semantic', semantic_rank),
-                                                                         ('exact', exact_rank)) if identifier in ranks])
+        hit = dict(pool[identifier], channels=[name for name, present in (('semantic', identifier in semantic_ids),
+                                                                           ('exact', identifier in lexical)) if present])
         unit = unit_of.get(identifier) or _locate(universe, hit)
         if unit is not None:
             _, space, record = universe.spaces[unit[0]]

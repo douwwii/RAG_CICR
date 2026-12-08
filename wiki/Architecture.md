@@ -50,7 +50,7 @@ Navigateur React → API locale FastAPI → dossier explicite dans le catalogue
     → extraits selon la limite demandée + pages + jugement de pertinence
     → mot exact : texte source replié des artefacts publiés, sans modèle → toutes les occurrences
       → totaux par pièce + page de passages (positions source)
-    → sens + mot exact : canal sémantique (100) + passages aux termes rares (idf), fusion RRF
+    → sens + mot exact : canal sémantique (100) + BM25 sur les mots de la question (100), moyenne des scores normalisés
       → filtre des termes entre guillemets → reranking Qwen ou repli sur l'ordre fusionné
 ```
 

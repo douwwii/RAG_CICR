@@ -157,14 +157,14 @@ export function ExactPager({
   );
 }
 
-/** Termes exacts utilisés par la fusion : ce que l’enquêteur peut vérifier. */
+/** Mots de la question comptés par le classement lexical (BM25), du plus rare au plus courant. */
 export function FusionNote({ summary }: { summary: FusionSummary }) {
   const { t } = useLanguage();
   if (!summary.required.length && !summary.terms.length) {
     return (
       <p className="notice">
         {t(
-          "Aucun terme rare de la question n’a été retrouvé : classement par le sens seul.",
+          "Aucun mot de la question n’a été retrouvé : classement par le sens seul.",
         )}
       </p>
     );
@@ -183,7 +183,7 @@ export function FusionNote({ summary }: { summary: FusionSummary }) {
       )}
       {summary.terms.length > 0 && (
         <span>
-          {t("Termes exacts retenus")} :{" "}
+          {t("Mots de la question retrouvés, du plus rare au plus courant")} :{" "}
           {summary.terms.map((term) => (
             <bdi key={term.term} className="fusion-term">
               {term.term} ({term.passages})

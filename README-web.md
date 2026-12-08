@@ -124,11 +124,12 @@ Le score affiché est une similarité cosinus : il ne fixe pas l’ordre final e
 `mode=semantic_exact` fusionne deux canaux, puis applique le reranking Qwen habituel et ses replis :
 
 - **Sens** : les 100 meilleurs passages BGE-M3 pour la question reformulée (diversifiés si demandé, sauf avec un terme obligatoire).
-- **Mot exact** : les passages qui contiennent les termes distinctifs de la question, pondérés par rareté dans le périmètre (idf). Un terme présent dans plus de 5 % des passages est ignoré ; au plus 12 termes. Si la langue du dossier est définie, les termes viennent de la reformulation dans cette langue (les noms et nombres de la question d’origine y sont conservés par le contrôle de reformulation) ; sinon, de la question et de sa reformulation. Sans reformulation acceptée, la question d’origine sert seule.
-- **Fusion** par rangs (RRF, k = 60) puis troncature à `candidate_k` (100 au plus) : un passage présent dans les deux canaux remonte, même au-delà des 30 premiers du sens.
+- **Mot exact** : les 100 meilleurs passages pour un score BM25 (k1 = 1,2, b = 0,75) sur les mots de la question, recherchés avec les tolérances du mot exact. Chaque mot pèse selon sa rareté dans le périmètre (idf), sans seuil ni liste de mots vides : un mot courant pèse peu sans disparaître ; la répétition d’un mot sature, si bien qu’un passage qui réunit plusieurs mots de la question passe devant celui qui n’en contient qu’un. Si la langue du dossier est définie, les mots viennent de la reformulation dans cette langue (les noms et nombres de la question d’origine y sont conservés par le contrôle de reformulation) ; sinon, de la question et de sa reformulation. Sans reformulation acceptée, la question d’origine sert seule.
+- **Fusion** par les scores puis troncature à `candidate_k` (100 au plus) : moitié cosinus ramené à [0, 1] sur le canal sémantique, moitié BM25 rapporté au meilleur passage. Un passage du seul canal exact reçoit son cosinus réel. Une fusion par rangs (RRF) a été écartée : les mots courants touchant presque tous les passages, elle faisait reculer le premier passage du sens jusqu’au 36ᵉ rang sur le banc Koblenz (voir les [sources](wiki/Sources.md)).
+- **Surlignage** : seulement les mots présents dans moins d’un passage sur deux du périmètre, et les termes obligatoires.
 - **Terme obligatoire** : un terme entre guillemets (`"…"`, `“…”`, `« … »`) doit figurer dans chaque résultat (mêmes tolérances que le mot exact). Le classement par le sens est alors restreint aux passages qui le contiennent.
 
-La réponse ajoute `exact` (reformulation utilisée, termes obligatoires, termes retenus avec leur nombre de passages et leur poids) ; chaque résultat indique `channels` et les occurrences à surligner (`matches`).
+La réponse ajoute `exact` (reformulation utilisée, termes obligatoires, mots retrouvés du plus rare au plus courant avec leur nombre de passages et leur idf, réglages de la fusion) ; chaque résultat indique `channels` et les occurrences à surligner (`matches`).
 
 ### Prompts actifs
 
