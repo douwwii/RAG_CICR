@@ -906,6 +906,23 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': 'x'}, headers={'Origin': 'https://example.org'}).status_code, 403)
         self.assertEqual(self.client.get('/api/dossiers/A/documents/..%2F..%2Fetc%2Fpasswd/file').status_code, 404)
 
+    def test_pdf_over_the_page_limit_is_refused_before_queueing(self):
+        with patch('text_extraction.MAX_DOCUMENT_PAGES', 1):
+            response = self.upload(content=pdf_bytes('Un', 'Deux'))
+        self.assertEqual(response.status_code, 415, response.text)
+        self.assertIn('entre 1 et 1 pages', response.json()['detail'])
+        self.assertEqual(self.service.jobs.documents('A'), {})
+
+    def test_truncated_segmentation_is_indexed_with_an_exact_warning(self):
+        class Truncated:
+            def generate(self, system_prompt, text, schema):
+                raise GenerationError('truncated', 'Génération interrompue avant la fin.')
+        self.service.llm = Truncated()
+        job = self.wait(self.upload().json()['job'])
+        self.assertEqual(job['status'], 'done', job)
+        self.assertIn('limite de génération', job['warning'])
+        self.assertNotIn('tunnel', job['warning'])
+
     def test_interrupted_tasks_survive_restart_and_can_retry(self):
         self.service.jobs.create('interrupted', 'doc-unused', 'A', 'digest-unused', 'test.pdf')
         from web.jobs import JobRepository

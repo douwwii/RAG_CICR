@@ -8,6 +8,9 @@ from schemas import NonBlankText
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TOP_K = 5
+# Plafonds de sécurité d'un document importé (PDF, OCR ou texte), contre l'épuisement mémoire.
+MAX_DOCUMENT_PAGES = 100_000
+MAX_DOCUMENT_CHARACTERS = 50_000_000
 
 
 class VectorStoreConfig(BaseModel):

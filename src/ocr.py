@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
 from pypdf import PdfReader
-from config import ROOT, OllamaConfig
+from config import MAX_DOCUMENT_CHARACTERS, MAX_DOCUMENT_PAGES, ROOT, OllamaConfig
 from file_storage import sha256_stream
 from ollama_client import OllamaClient
 from pdf_extraction import ExtractedPDF, PageSpan
@@ -86,7 +86,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
     prompt = (ROOT / 'prompts/ocr/v3.txt').read_text(encoding='utf-8')
     with pdf.open('rb') as stream:
         reader = PdfReader(stream)
-        if reader.is_encrypted or not 1 <= len(reader.pages) <= 1000:
+        if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_DOCUMENT_PAGES:
             raise ValueError('PDF protégé ou nombre de pages invalide.')
         page_count = len(reader.pages)
         pdf_digest = sha256_stream(stream)
@@ -166,7 +166,7 @@ def extracted(pdf):
             if description := paragraph.strip():
                 descriptions.append((number, description))
     text = ''.join(parts)
-    if len(text) > 2_000_000:
+    if len(text) > MAX_DOCUMENT_CHARACTERS:
         raise ValueError('Transcription trop longue.')
     if not text.strip() and not descriptions:
         raise ValueError('Aucune transcription ni description d’image à indexer.')

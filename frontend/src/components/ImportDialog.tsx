@@ -134,7 +134,7 @@ export function ImportDialog({
         onChange={(e) => select(e.target.files?.[0])}
       />
       <p className="import-limit">
-        {t("PDF de 1 000 pages au plus, dont le texte peut être sélectionné. Fichiers texte de 2 millions de caractères au plus.")}
+        {t("PDF de 100 000 pages au plus, dont le texte peut être sélectionné. PDF et fichiers texte de 50 millions de caractères au plus.")}
       </p>
       {onScan && (
         <p className="import-scan">

@@ -25,6 +25,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     extracted = (ExtractedText(decode_text(Path(path).read_bytes())) if is_text else
                  extract_ocr(path) if is_ocr else extract_pdf(path))
     run = None
+    windowed = not is_text and len(extracted.text) > 8000
     if is_text:
         from local_segmentation import segment_text
         progress('Découpage local du texte')
@@ -40,7 +41,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
             prompt = bundle['segmentation']
             retry_prompt = bundle['segmentation_retry']
             prompt_version = f'case-v1-{document_language}'
-        if len(extracted.text) > 8000:
+        if windowed:
             from long_segmentation import segment_long_document
             run = segment_long_document(
                 extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
@@ -52,7 +53,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
                 extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
                 restore_separators=True, coherent=coherent, retry_prompt=retry_prompt,
             )
-        if any(a.error in {'connection', 'timeout', 'http', 'protocol', 'truncated'} for a in run.attempts):
+        if any(a.error in {'connection', 'timeout', 'http', 'protocol'} for a in run.attempts):
             raise ValueError('Qwen est indisponible ou sa réponse est incomplète. Vérifiez le tunnel SSH puis réessayez.')
     progress('Préparation des extraits indexables')
     passages = []
@@ -66,7 +67,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
             passages.append(IndexedPassage(
                 passage_id=passage_id(source.document_id, start, end), parent_id=parent_id,
                 document_id=source.document_id, dossier_id=source.dossier_id,
-                title=parent.title if run.document.status == 'validated' else 'Extrait du document',
+                title=parent.title if run.document.status == 'validated' or windowed else 'Extrait du document',
                 text=extracted.text[start:end], start=start, end=end, page_start=first, page_end=last,
             ))
     image_descriptions = []
@@ -91,7 +92,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     # Source extraite et journal complet conservés avant publication dans l’index.
     pipeline = ('local_text_v1' if is_text else
                 ('context_coherent_v1' if coherent else 'strict_v1') +
-                ('+windows-v1' if len(extracted.text) > 8000 else ''))
+                ('+windows-v1' if windowed else ''))
     artifact = dict(pipeline=pipeline,
                     extraction_kind='text' if is_text else 'ocr' if is_ocr else 'digital',
                     text=extracted.text, pages=[asdict(p) for p in extracted.pages],
@@ -111,6 +112,14 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     temporary.replace(artifact_path)
     progress('Embeddings et indexation')
     index.add(passages, embedder)
-    warning = ('Découpage thématique indisponible : extraits techniques du texte original.'
-               if run and run.document.status == 'fallback' else None)
+    warning = None
+    if run and run.document.status == 'fallback':
+        if any(a.error == 'truncated' for a in run.attempts):
+            warning = ('Qwen a atteint sa limite de génération sans terminer le découpage : les parties concernées '
+                       'sont indexées en extraits techniques du texte original. Réimporter ne changerait rien.')
+        elif windowed:
+            warning = ('Découpage thématique partiel : les parties que Qwen n’a pas pu découper sont indexées '
+                       'en extraits techniques du texte original.')
+        else:
+            warning = 'Découpage thématique indisponible : extraits techniques du texte original.'
     return len(extracted.pages), len(passages), warning

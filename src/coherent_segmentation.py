@@ -2,24 +2,64 @@
 import json
 import re
 
+from difflib import SequenceMatcher
+
 from segmentation_schemas import SegmentationProposal
 from segmentation_validation import SegmentationValidationError, validate_segmentation
+
+# Têtes de passage cherchées dans la source quand la recopie n'est pas exacte.
+HEADS = (48, 24, 12)
+# Part maximale de la recopie introuvable dans la source (coquille, note déplacée, mot ajouté).
+MAX_COPY_DRIFT = 0.05
+
+
+def exact_starts(compact, texts):
+    starts, cursor, gaps = [], 0, 0
+    for text in texts:
+        at = compact.find(text, cursor)
+        if at < 0:
+            return None
+        gaps += at - cursor
+        starts.append(at)
+        cursor = at + len(text)
+    return starts, gaps + len(compact) - cursor
+
+
+def tolerant_starts(compact, texts):
+    """Réancrer chaque passage par sa tête, au plus près de la position attendue."""
+    starts, cursor, expected = [], 0, 0
+    for text in texts:
+        for size in HEADS:
+            head = text[:size]
+            hits, at = [], compact.find(head, cursor)
+            while at >= 0:
+                hits.append(at)
+                at = compact.find(head, at + 1)
+            if hits:
+                break
+        else:
+            raise ValueError('Texte modifié ou ordre incohérent.')
+        at = min(hits, key=lambda hit: abs(hit - expected))
+        starts.append(at)
+        cursor, expected = at + len(head), at + len(text)
+    # Les frontières viennent toujours de la source ; la recopie doit seulement lui rester fidèle.
+    ends = [*starts[1:], len(compact)]
+    matched = sum(block.size for text, a, b in zip(texts, starts, ends, strict=True)
+                  for block in SequenceMatcher(None, compact[a:b], text, autojunk=False).get_matching_blocks())
+    if sum(map(len, texts)) - matched > MAX_COPY_DRIFT * sum(map(len, texts)):
+        raise ValueError('Recopie trop éloignée de la source.')
+    return starts, len(compact) - matched
+
 
 def recover_boundaries(source, response):
     proposal = SegmentationProposal.model_validate_json(response)
     positions = [i for i, char in enumerate(source) if not char.isspace()]
     compact = ''.join(source[i] for i in positions)
-    starts, cursor, gaps = [], 0, []
-    for p in proposal.passages:
-        text = ''.join(p.text.split())
-        if not text:
-            raise ValueError('Proposition vide.')
-        at = compact.find(text, cursor)
-        if at < 0:
-            raise ValueError('Texte modifié ou ordre incohérent.')
-        gaps.append(at - cursor)
-        starts.append(positions[at])
-        cursor = at + len(text)
+    texts = [''.join(p.text.split()) for p in proposal.passages]
+    if not all(texts):
+        raise ValueError('Proposition vide.')
+    anchored, omitted = exact_starts(compact, texts) or tolerant_starts(compact, texts)
+    starts = [positions[at] for at in anchored]
     bounds = [0, *starts[1:], len(source)]
     items = [dict(title=p.title, text=source[a:b], start=a, end=b)
              for p, a, b in zip(proposal.passages, bounds[:-1], bounds[1:], strict=True)]
@@ -40,7 +80,7 @@ def recover_boundaries(source, response):
             result.append(pending)
     if ''.join(p['text'] for p in result) != source:
         raise ValueError('Couverture source incomplète.')
-    return result, sum(gaps) + len(compact) - cursor
+    return result, omitted
 
 
 def validate_coherent_segmentation(source, response):

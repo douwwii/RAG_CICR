@@ -1,5 +1,6 @@
 """Découpage thématique avec validation exacte et repli explicite."""
 from hashlib import sha256
+import json
 from time import monotonic
 from typing import Protocol
 
@@ -13,6 +14,24 @@ from segmentation_validation import SegmentationValidationError, validate_segmen
 
 class SegmentationClient(Protocol):
     def generate(self, system_prompt: str, text: str, schema: dict) -> Generation: ...
+
+
+# Qwen recopie le texte dans des chaînes JSON sans échapper le guillemet droit, qui ferme
+# alors la chaîne. Il reçoit des équivalents de même longueur ; les passages sont restitués
+# par position depuis la source exacte.
+JSON_SAFE = str.maketrans({'"': '\uff02', '\\': '\uff3c'})
+JSON_RESTORE = str.maketrans({'\uff02': '"', '\uff3c': '\\'})
+
+
+def _masked_proposal(content: str) -> str:
+    """Rendre comparable au texte montré une recopie qui aurait rétabli les caractères échappés."""
+    try:
+        data = json.loads(content)
+        for item in data['passages']:
+            item['text'] = item['text'].translate(JSON_SAFE)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return content  # Le validateur signale la structure invalide.
+    return json.dumps(data)
 
 
 def segment_document(
@@ -35,10 +54,11 @@ def segment_document(
     attempts = []
     passages = None
     system_prompt = prompt
+    shown = text.translate(JSON_SAFE)
     for _ in range(2 if retry_invalid else 1):
         started = monotonic()
         try:
-            generation = client.generate(system_prompt, text, schema)
+            generation = client.generate(system_prompt, shown, schema)
         except GenerationError as exc:
             attempts.append(SegmentationAttempt(
                 elapsed_seconds=monotonic() - started, generation=exc.generation,
@@ -52,7 +72,9 @@ def segment_document(
                 validator = validate_coherent_segmentation
             else:
                 validator = validate_source_alignment if restore_separators else validate_segmentation
-            passages = validator(text, generation.content)
+            passages = [Passage(title=p.title.translate(JSON_RESTORE), text=text[p.start:p.end],
+                                start=p.start, end=p.end)
+                        for p in validator(shown, _masked_proposal(generation.content))]
         except SegmentationValidationError as exc:
             attempts.append(SegmentationAttempt(
                 elapsed_seconds=elapsed, generation=generation,

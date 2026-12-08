@@ -5,6 +5,8 @@ from typing import BinaryIO
 
 from pypdf import PdfReader
 
+from config import MAX_DOCUMENT_CHARACTERS, MAX_DOCUMENT_PAGES
+
 
 @dataclass(frozen=True)
 class PageSpan:
@@ -29,7 +31,8 @@ class ExtractedPDF:
         return pages[0], pages[-1]
 
 
-def extract_pdf(path: Path | BinaryIO, *, max_pages: int = 1000, max_characters: int = 2_000_000) -> ExtractedPDF:
+def extract_pdf(path: Path | BinaryIO, *, max_pages: int = MAX_DOCUMENT_PAGES,
+                max_characters: int = MAX_DOCUMENT_CHARACTERS) -> ExtractedPDF:
     if isinstance(path, Path):
         with path.open('rb') as stream:
             return extract_pdf(stream, max_pages=max_pages, max_characters=max_characters)

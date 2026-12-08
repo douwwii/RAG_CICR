@@ -16,6 +16,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from catalog import Catalog, DossierNotFoundError
+from config import MAX_DOCUMENT_PAGES
 from excerpt_translation import translate_excerpt
 from segmentation_schemas import GenerationError
 from text_extraction import InvalidUpload
@@ -82,11 +83,11 @@ async def validate_pdf_upload(file):
 
 class OCREdit(BaseModel):
     destination: str | None = Field(default=None, min_length=1, max_length=100)
-    pages: list[str] | None = Field(default=None, max_length=1000)
-    image_descriptions: list[str] | None = Field(default=None, max_length=1000)
+    pages: list[str] | None = Field(default=None, max_length=MAX_DOCUMENT_PAGES)
+    image_descriptions: list[str] | None = Field(default=None, max_length=MAX_DOCUMENT_PAGES)
     publish: bool = False
     retry: bool = False
-    retry_page: int | None = Field(default=None, ge=1, le=1000)
+    retry_page: int | None = Field(default=None, ge=1, le=MAX_DOCUMENT_PAGES)
 
 
 class SearchRequest(BaseModel):

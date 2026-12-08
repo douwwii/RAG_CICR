@@ -2,7 +2,9 @@
 from dataclasses import dataclass
 import re
 
-MAX_TEXT_CHARACTERS = 2_000_000
+from config import MAX_DOCUMENT_CHARACTERS, MAX_DOCUMENT_PAGES
+
+MAX_TEXT_CHARACTERS = MAX_DOCUMENT_CHARACTERS
 
 
 def transcript_page_starts(text):
@@ -46,6 +48,23 @@ class InvalidUpload(ValueError):
     """Le contenu reçu ne correspond pas à un format d’import pris en charge."""
 
 
+def inspect_pdf(stream):
+    """Refuser avant la mise en file ce qui ne dépend pas de l'extraction complète."""
+    from pypdf import PdfReader
+
+    stream.seek(0)
+    try:
+        reader = PdfReader(stream)
+        encrypted = reader.is_encrypted
+        pages = 0 if encrypted else len(reader.pages)
+    except Exception as exc:  # pypdf lève aussi des erreurs génériques sur un fichier corrompu.
+        raise ValueError('PDF illisible.') from exc
+    if encrypted:
+        raise ValueError('Les PDF protégés par un mot de passe ne sont pas pris en charge.')
+    if not 1 <= pages <= MAX_DOCUMENT_PAGES:
+        raise ValueError(f'Le PDF doit contenir entre 1 et {MAX_DOCUMENT_PAGES} pages.')
+
+
 def inspect_upload(filename, stream):
     """Identifie le PDF ou décode le texte dans la limite de traitement."""
     stream.seek(0)
@@ -53,6 +72,7 @@ def inspect_upload(filename, stream):
         if filename.lower().endswith('.pdf'):
             if stream.read(5) != b'%PDF-':
                 raise ValueError('Sélectionnez un véritable fichier PDF.')
+            inspect_pdf(stream)
             return 'pdf', None
         # Quatre octets par caractère et quatre pour le BOM UTF-32.
         max_bytes = 4 * MAX_TEXT_CHARACTERS + 4

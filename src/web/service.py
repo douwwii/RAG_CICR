@@ -15,7 +15,7 @@ from qdrant_client import QdrantClient, models
 
 from catalog import Catalog
 from common import CATALOG_FILE, DATA_FILE
-from config import ROOT, OllamaConfig
+from config import MAX_DOCUMENT_CHARACTERS, ROOT, OllamaConfig
 from file_storage import sha256_stream, store_upload
 from ingestion import ingest_pdf
 from ollama_client import OllamaClient
@@ -222,7 +222,7 @@ class WebService(Management):
             self.require_dossier(destination)
         if (publish and retry) or (retry_page is not None and not retry):
             raise ValueError('Actions OCR incompatibles.')
-        if pages is not None and sum(map(len, pages)) > 2_000_000:
+        if pages is not None and sum(map(len, pages)) > MAX_DOCUMENT_CHARACTERS:
             raise ValueError('Transcription trop longue.')
         if image_descriptions is not None and any(len(text) > MAX_IMAGE_DESCRIPTION_LENGTH for text in image_descriptions):
             raise ValueError('Description d’image trop longue.')

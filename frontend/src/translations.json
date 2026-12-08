@@ -971,6 +971,18 @@
     "es": "Segmentación temática no disponible: pasajes técnicos del texto original.",
     "ar": "التقسيم الموضوعي غير متاح: مقاطع تقنية من النص الأصلي."
   },
+  "Découpage thématique partiel : les parties que Qwen n’a pas pu découper sont indexées en extraits techniques du texte original.": {
+    "fr": "Découpage thématique partiel : les parties que l’analyse automatique n’a pas pu découper sont indexées en extraits techniques du texte original.",
+    "en": "Partial thematic segmentation: the parts the automatic analysis could not segment are indexed as technical passages from the original text.",
+    "es": "Segmentación temática parcial: las partes que el análisis automático no pudo segmentar se indexan como pasajes técnicos del texto original.",
+    "ar": "تقسيم موضوعي جزئي: الأجزاء التي تعذّر على التحليل الآلي تقسيمها مفهرسة كمقاطع تقنية من النص الأصلي."
+  },
+  "Qwen a atteint sa limite de génération sans terminer le découpage : les parties concernées sont indexées en extraits techniques du texte original. Réimporter ne changerait rien.": {
+    "fr": "L’analyse automatique a atteint sa limite de génération sans terminer le découpage : les parties concernées sont indexées en extraits techniques du texte original. Réimporter ne changerait rien.",
+    "en": "The automatic analysis reached its generation limit before finishing the segmentation: the affected parts are indexed as technical passages from the original text. Importing again would not change this.",
+    "es": "El análisis automático alcanzó su límite de generación sin terminar la segmentación: las partes afectadas se indexan como pasajes técnicos del texto original. Volver a importar no cambiaría nada.",
+    "ar": "بلغ التحليل الآلي حدّ التوليد قبل إتمام التقسيم: الأجزاء المعنية مفهرسة كمقاطع تقنية من النص الأصلي. لن تغيّر إعادة الاستيراد شيئًا."
+  },
   "Le traitement a échoué. Consultez le journal du serveur.": {
     "en": "Processing failed. Check the server log.",
     "es": "El procesamiento falló. Consulte el registro del servidor.",
@@ -2768,10 +2780,10 @@
     "es": "Expediente",
     "ar": "الملف"
   },
-  "PDF de 1 000 pages au plus, dont le texte peut être sélectionné. Fichiers texte de 2 millions de caractères au plus.": {
-    "en": "PDFs of up to 1,000 pages with selectable text. Text files of up to 2 million characters.",
-    "es": "PDF de hasta 1000 páginas con texto seleccionable. Archivos de texto de hasta 2 millones de caracteres.",
-    "ar": "ملفات PDF حتى 1000 صفحة بنص قابل للتحديد. ملفات نصية حتى مليوني حرف."
+  "PDF de 100 000 pages au plus, dont le texte peut être sélectionné. PDF et fichiers texte de 50 millions de caractères au plus.": {
+    "en": "PDFs of up to 100,000 pages with selectable text. PDFs and text files of up to 50 million characters.",
+    "es": "PDF de hasta 100.000 páginas con texto seleccionable. PDF y archivos de texto de hasta 50 millones de caracteres.",
+    "ar": "ملفات PDF حتى 100000 صفحة بنص قابل للتحديد. ملفات PDF والملفات النصية حتى 50 مليون حرف."
   },
   "Un document scanné (photo, photocopie) doit d’abord être transcrit.": {
     "en": "A scanned document (photo, photocopy) must be transcribed first.",

@@ -116,3 +116,67 @@ class OllamaClientTests(unittest.TestCase):
             with self.assertRaises(GenerationError) as caught:
                 client.generate('Prompt', TEXT, {})
             self.assertEqual(caught.exception.kind, 'protocol')
+
+
+class NaiveCopy:
+    """Recopie comme Qwen : sans échapper ni guillemet droit ni barre oblique inverse."""
+    def __init__(self, *parts):
+        self.parts, self.inputs = parts, []
+
+    def generate(self, prompt, text, schema):
+        self.inputs.append(text)
+        cuts = [0, *(text.index(part) for part in self.parts[1:]), len(text)]
+        items = [f'{{"title":"Sujet","text":"{text[a:b]}"}}'.replace('\n', '\\n')
+                 for a, b in zip(cuts, cuts[1:])]
+        return Generation(content='{"passages":[' + ','.join(items) + ']}')
+
+
+class StraightQuoteTests(unittest.TestCase):
+    TEXT = 'Il a déclaré « contre Al-Assad." Raslan était en contact.\nChemin C:\\dossier "final".\n'
+
+    def test_model_never_receives_characters_it_would_not_escape(self):
+        for options in ({}, {'restore_separators': True}, {'coherent': True, 'restore_separators': True}):
+            with self.subTest(**options):
+                client = NaiveCopy('Il a', 'Chemin')
+                result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1', **options)
+                self.assertEqual(result.document.status, 'validated')
+                self.assertEqual(''.join(p.text for p in result.document.passages), self.TEXT)
+                for p in result.document.passages:
+                    self.assertEqual(p.text, self.TEXT[p.start:p.end])
+                self.assertFalse(any(char in sent for sent in client.inputs for char in '"\\'))
+
+    def test_escaped_copy_of_the_original_characters_is_still_anchored(self):
+        client = Mock()
+        client.generate.return_value = proposal(self.TEXT)
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1')
+        self.assertEqual(result.document.status, 'validated')
+        self.assertEqual(result.document.passages[0].text, self.TEXT)
+
+
+class CopyDriftTests(unittest.TestCase):
+    HEADER = 'International Research and Documentation Center\n1\n'
+    FIRST = 'Day 1 of Trial. Judge Wiedner opened the hearing and read the indictment to the court. ' * 3
+    SECOND = 'Testimony of P10. The witness described the branch, the guards and the cells in detail. ' * 3
+    TEXT = HEADER + FIRST + '\n' + SECOND + '\n'
+
+    def run_with(self, first, second):
+        client = Mock()
+        client.generate.return_value = Generation(content=json.dumps({'passages': [
+            {'title': 'Ouverture', 'text': first}, {'title': 'Témoin', 'text': second}]}))
+        return segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                restore_separators=True, coherent=True)
+
+    def test_small_copy_drift_keeps_thematic_boundaries_on_the_exact_source(self):
+        # Rapport 1 : le « 1 » isolé de l'en-tête est omis ; ailleurs une coquille corrigée.
+        first = self.HEADER.replace('\n1\n', '\n') + self.FIRST.replace('Judge', 'Jude', 1)
+        result = self.run_with(first, self.SECOND)
+        self.assertEqual(result.document.status, 'validated')
+        self.assertEqual([p.title for p in result.document.passages], ['Ouverture', 'Témoin'])
+        self.assertEqual(result.document.passages[1].text, self.SECOND + '\n')
+        self.assertEqual(''.join(p.text for p in result.document.passages), self.TEXT)
+
+    def test_rewritten_copy_still_falls_back(self):
+        result = self.run_with(self.HEADER + self.FIRST, 'Testimony of P10. A summary of what the witness said.')
+        self.assertEqual(result.document.status, 'fallback')
+        self.assertEqual([a.error for a in result.attempts], ['fidelity', 'fidelity'])
+        self.assertEqual(result.document.passages[0].text, self.TEXT)

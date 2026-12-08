@@ -10,7 +10,9 @@ from segmentation_schemas import Passage, SegmentedDocument, SegmentationRun
 CORE = 6000
 CONTEXT = 1000
 VERSION = 'windows-v1'
-TRANSPORT = {'connection', 'timeout', 'http', 'protocol', 'truncated'}
+# Une sortie tronquée n'est pas une panne : elle se reproduirait au réimport et la fenêtre passe en repli.
+TRANSPORT = {'connection', 'timeout', 'http', 'protocol'}
+FALLBACK_TITLE = 'Extrait du document'
 
 
 def boundary(text, target, stop):
@@ -66,10 +68,12 @@ def segment_long_document(text, source, client, *, prompt, prompt_version,
             options = [left+p.end for p in run.document.passages
                        if target-CONTEXT//2 <= left+p.end <= target+CONTEXT//2 and left+p.end < right]
             end = min(options, key=lambda n: abs(n-target)) if options else boundary(text, target, right)
+        # Une fenêtre en repli n'efface pas les titres des fenêtres découpées.
+        validated = run.document.status == 'validated'
         for p in run.document.passages:
             a, b = max(cursor, left+p.start), min(end, left+p.end)
             if a < b:
-                passages.append(Passage(title=p.title, text=text[a:b], start=a, end=b))
+                passages.append(Passage(title=p.title if validated else FALLBACK_TITLE, text=text[a:b], start=a, end=b))
         cursor = end
     if (''.join(p.text for p in passages) != text or passages[0].start != 0
             or passages[-1].end != len(text)
