@@ -75,7 +75,14 @@ export interface FusionSummary {
   terms: { term: string; passages: number; weight: number }[];
   semantic_count: number;
   exact_count: number;
-  fusion: { method: "rrf"; k: number; depth: number };
+  fusion: {
+    method: "weighted_scores";
+    semantic_weight: number;
+    lexical: "bm25";
+    k1: number;
+    b: number;
+    depth: number;
+  };
 }
 export type AnalysisInput =
   | { dossier: string; document: string }

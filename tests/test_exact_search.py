@@ -231,6 +231,93 @@ class ExactServiceTests(unittest.TestCase):
             self.service.retrieve_candidates('A', 'Lina', 10, rewrite=False)
 
 
+class LexicalTests(unittest.TestCase):
+    """Score BM25 et combinaison des scores, sur un artefact écrit à la main et un canal sémantique imposé."""
+
+    TEXTS = {
+        'gardien': 'Le gardien frappait les détenus chaque nuit dans le couloir.',
+        'reunit': 'Le sort de P17 après son arrestation reste inconnu.',
+        'rare': 'Les audiences ont été suspendues.',
+        'repete': 'Audiences, audiences, audiences, audiences, audiences.',
+        **{f'p17-{i}': f'P17 décrit la cellule numéro {i} de la prison.' for i in range(6)},
+        'sort': 'Le sort des autres détenus de la prison reste incertain.',
+    }
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from web import exact_search
+        self.module = exact_search
+        self.folder = tempfile.TemporaryDirectory()
+        text, passages = '', []
+        for name, body in self.TEXTS.items():
+            start = len(text)
+            text += body + '\n\n'
+            passages.append(dict(passage_id=name, parent_id=name, title=name, text=body, start=start,
+                                 end=start + len(body), page_start=1, page_end=1))
+        self.passages = {p['passage_id']: p for p in passages}
+        path = Path(self.folder.name)
+        (path / 'D.json').write_text(json.dumps(dict(text=text, passages=passages, pages=[])), encoding='utf-8')
+        self.semantic = []
+        self.service = SimpleNamespace(
+            require_dossier=lambda dossier: [SimpleNamespace(document_id='D', source_kind='text')],
+            jobs=SimpleNamespace(documents=lambda dossier: {'D': dict(status='done', filename='d.txt')},
+                                 language=lambda dossier: 'fr'),
+            artifact_path=path, artifacts=exact_search.ArtifactCache(),
+            index_config=SimpleNamespace(fields=SimpleNamespace(collection_name='absent')),
+            client=SimpleNamespace(collection_exists=lambda name: False),
+            lock=__import__('threading').Lock(), encoder=lambda: SimpleNamespace(embed_query=lambda query: None),
+            retrieve_candidates=lambda dossier, query, k, **options: self.semantic[:k])
+
+    def tearDown(self):
+        self.folder.cleanup()
+
+    def scores(self, question):
+        universe = self.module._Universe(self.service, 'A', None)
+        terms, scores = self.module._lexical(universe, [question], [], None)
+        return {t['term']: t for t in terms}, {universe.unit_id(u): s for u, s in scores.items()}
+
+    def test_bm25_weighs_every_word_by_rarity_and_saturates_repetitions(self):
+        terms, scores = self.scores('Le sort de P17 après son arrestation lors des audiences')
+        # Un mot courant pèse peu sans disparaître : P17 figure dans 7 passages sur 11.
+        self.assertGreater(terms['p17']['weight'], 0)
+        self.assertLess(terms['p17']['weight'], terms['arrestation']['weight'])
+        self.assertGreater(scores['p17-0'], 0)
+        # Plusieurs mots de la question réunis passent devant un seul mot plus rare, même répété.
+        self.assertGreater(scores['reunit'], scores['rare'])
+        self.assertGreater(scores['reunit'], scores['repete'])
+        self.assertLess(scores['repete'], 3 * scores['rare'])
+
+    def test_first_passage_by_meaning_is_not_pushed_down_by_common_words(self):
+        # Le premier passage du sens ne contient aucun mot de la question ; les suivants en partagent de courants.
+        # Une fusion par rangs le ferait reculer derrière eux (présents dans les deux listes) ; la combinaison
+        # des scores le garde en tête.
+        order = ['gardien'] + [f'p17-{i}' for i in range(6)] + ['sort']
+        self.semantic = [dict(self.passages[name], document_id='D', score=0.9 - 0.01 * rank - (0.2 if rank else 0))
+                         for rank, name in enumerate(order)]
+        low = self.semantic[-1]['score']
+
+        def dense(service, embedder, vector, universe, units, limit):
+            ids = [universe.unit_id(u) for u in units]
+            return [dict(self.passages[i], document_id='D', score=low - 0.05) for i in ids][:limit]
+        with patch.object(self.module, '_dense', side_effect=dense):
+            results, info = self.module.fused_candidates(self.service, 'A', 'Que sait-on du sort de P17 après son '
+                                                         'arrestation ?', 10, rewrite=False)
+        self.assertEqual(results[0]['passage_id'], 'gardien')
+        self.assertEqual(results[0]['channels'], ['semantic'])
+        self.assertEqual(info['fusion']['method'], 'weighted_scores')
+        # Le passage du seul canal lexical qui réunit les mots de la question entre juste derrière.
+        self.assertEqual(results[1]['passage_id'], 'reunit')
+        hit = results[1]
+        self.assertEqual(hit['channels'], ['exact'])
+        source, offset = self.passages['reunit']['text'], self.passages['reunit']['start']
+        marked = [source[s - offset:e - offset] for s, e in hit['matches']]
+        # Surlignage limité aux mots présents dans moins d'un passage sur deux : « P17 » (7 sur 11) n'est pas marqué.
+        self.assertTrue({'sort', 'arrestation'} <= set(marked))
+        self.assertNotIn('P17', marked)
+
+
 class FusionTests(unittest.TestCase):
     def setUp(self):
         test_web.WebTests.setUp(self)
@@ -257,17 +344,22 @@ class FusionTests(unittest.TestCase):
             # Sans langue de dossier : termes rares de la question d'origine et de la reformulation.
             self.assertTrue({'zx-77', 'vehicule'} <= {t['term'] for t in mixed['terms']})
             self.assertEqual(self.client.patch('/api/dossiers/A', json={'document_language': 'en'}).status_code, 200)
-            fused, info = fused_candidates(self.service, 'A', 'Que sait-on du véhicule ?', 3)
+            fused, info = fused_candidates(self.service, 'A', 'Que sait-on du véhicule ?', 10)
         self.assertEqual(info['query'], rewrite)
-        # Langue du dossier définie : seuls comptent les termes de la reformulation ; « hangar » est trop courant.
-        self.assertEqual([t['term'] for t in info['terms']], ['zx-77'])
+        # Langue du dossier définie : seuls comptent les mots de la reformulation, du plus rare au plus courant ;
+        # « hangar », courant, pèse moins sans disparaître.
+        self.assertEqual([t['term'] for t in info['terms']], ['zx-77', 'hangar'])
+        self.assertGreater(info['terms'][0]['weight'], info['terms'][1]['weight'])
+        self.assertGreater(info['terms'][1]['weight'], 0)
+        # Dernier ex aequo pour le sens, le passage au mot rare passe devant les notes de même cosinus.
         rare = [hit for hit in fused if 'ZX-77' in hit['text']]
         self.assertEqual(len(rare), 1)
+        self.assertFalse(any('sans rapport' in hit['text'] for hit in fused))
         self.assertEqual(rare[0]['channels'], ['semantic', 'exact'])
         source = self.service.artifact('A', self.document)['text']
         self.assertEqual([source[s:e] for s, e in rare[0]['matches']], ['ZX-77'])
-        self.assertEqual(len(fused), 3)
-        self.assertEqual(len({hit['passage_id'] for hit in fused}), 3)
+        self.assertEqual(len(fused), 10)
+        self.assertEqual(len({hit['passage_id'] for hit in fused}), 10)
         # Le reranking existant reçoit la liste fusionnée, et la réponse expose les deux canaux.
         def generate(system, text, schema):
             payload = json.loads(text)
@@ -281,15 +373,15 @@ class FusionTests(unittest.TestCase):
         self.assertEqual(body['reranking']['status'], 'applied')
         self.assertEqual(body['retrieval']['mode'], 'semantic_exact')
         self.assertEqual([h['passage_id'] for h in body['results']], [h['passage_id'] for h in fused[:2]])
-        self.assertEqual(body['exact']['fusion'], dict(method='rrf', k=60, depth=100))
+        self.assertEqual(body['exact']['fusion'], dict(method='weighted_scores', semantic_weight=0.5,
+                                                       lexical='bm25', k1=1.2, b=0.75, depth=100))
 
-    def test_quoted_term_is_mandatory_and_results_stay_ranked_by_meaning(self):
+    def test_quoted_term_is_mandatory(self):
         question = 'que dit-on du hangar "Lina"'
         with patch('web.exact_search.rewrite_question', return_value=question):
             hits = self.service.retrieve_candidates('A', question, 30, mode='semantic_exact')
         self.assertTrue(hits)
         self.assertTrue(all('lina' in fold_query(hit['text']) for hit in hits))
-        self.assertEqual([h['score'] for h in hits], sorted((h['score'] for h in hits), reverse=True))
         self.assertTrue(all(hit['matches'] for hit in hits))
         # Sans Qwen (recherche rapide), le terme obligatoire s'applique toujours.
         with patch.object(self.service.llm, 'generate', side_effect=AssertionError('Qwen inattendu')):

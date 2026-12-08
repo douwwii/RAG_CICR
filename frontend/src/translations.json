@@ -2620,15 +2620,15 @@
     "es": "Término obligatorio",
     "ar": "مصطلح إلزامي"
   },
-  "Termes exacts retenus": {
-    "en": "Exact terms used",
-    "es": "Términos exactos utilizados",
-    "ar": "المصطلحات الدقيقة المعتمدة"
+  "Mots de la question retrouvés, du plus rare au plus courant": {
+    "en": "Question words found, from rarest to most common",
+    "es": "Palabras de la pregunta encontradas, de la más rara a la más común",
+    "ar": "كلمات السؤال الموجودة، من الأندر إلى الأكثر شيوعًا"
   },
-  "Aucun terme rare de la question n’a été retrouvé : classement par le sens seul.": {
-    "en": "No rare term from the question was found: ranking by meaning only.",
-    "es": "No se encontró ningún término poco frecuente de la pregunta: clasificación solo por el sentido.",
-    "ar": "لم يُعثر على أي مصطلح نادر من السؤال: الترتيب حسب المعنى فقط."
+  "Aucun mot de la question n’a été retrouvé : classement par le sens seul.": {
+    "en": "No word from the question was found: ranking by meaning only.",
+    "es": "No se encontró ninguna palabra de la pregunta: clasificación solo por el sentido.",
+    "ar": "لم يُعثر على أي كلمة من السؤال: الترتيب حسب المعنى فقط."
   },
   "Ce terme n’apparaît dans aucune pièce prête. Vérifiez son orthographe, ou essayez la recherche par le sens pour ses variantes.": {
     "en": "This term does not appear in any ready document. Check its spelling, or try the meaning search for its variants.",
