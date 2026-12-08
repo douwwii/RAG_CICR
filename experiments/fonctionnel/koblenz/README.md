@@ -25,6 +25,15 @@ Application du [protocole](../README.md) à un document public : les 58 rapports
 - Notes et vérifications par lecture : `runs/jugements.json` et `runs/verifications/` (défauts, écarts de recherche, mentions et noms reclassés, erreurs OCR, constats d'analyse). Échantillon à relire par une personne : section 07 du rapport.
 - Rapport : `output/pdf/benchmark-fonctionnel-koblenz.pdf`, généré depuis `results.json`.
 
+## Passe du 8 décembre 2026 (après correctifs)
+
+- Code : branche `amelioration-rag`, commit `8afd107`. Preuves dans `output/benchmarks/koblenz-2026-12-07/runs-apres-correctifs/`, sans toucher à `runs/`.
+- À corpus égal (7 pièces), tests rejoués : `GEN-Q-G01` à `G06`, `ANA-AN01` à `AN04`, `REC-Q-M02`, `M03`, `M04`, `L01`, `E03`. Les autres blocs n'ont pas été rejoués.
+- Questions générales : moyenne 1,67/2 (0,5 le 7 décembre), aucune absence affirmée à tort. Notes dans `runs-apres-correctifs/jugements.json`, données par un modèle.
+- Analyse documentaire : rappel inchangé (28/31) ; 131 constats directs et 43 connexes sur 174, aucun constat attendu relégué. Précision des constats directs non jugée en entier.
+- Recherche : mode « Sens » inchangé ; « Sens + mot exact » mesuré hors banc sur les cinq questions en écart (un groupe de preuves gagné, aucun perdu).
+- Import : rapports 2, 15 et 29 réimportés ensuite, 10 pièces indexées. Les fenêtres en repli restantes viennent des points de reprise du 7 décembre (`IMP-reimport-suivi.json`).
+
 ## Rejeu
 
 ```bash
@@ -34,3 +43,5 @@ Application du [protocole](../README.md) à un document public : les 58 rapports
 .venv/bin/python -B experiments/fonctionnel/run.py experiments/fonctionnel/koblenz
 .venv/bin/python -B experiments/fonctionnel/report.py experiments/fonctionnel/koblenz
 ```
+
+Une nouvelle passe sur le même corpus s'écrit à part : ajouter `--passe NOM` à `run.py` (preuves dans `runs-NOM/`, agrégat dans `results-NOM.json`).
