@@ -135,7 +135,14 @@ L’interface existe en français, anglais, espagnol et arabe (lecture de droite
 
 Sous **Rechercher → Analyser des pièces une à une**, sélectionner des pièces du dossier ou déposer directement des PDF numériques et des fichiers texte, puis poser une question en précisant les éléments à relever. Les dépôts directs ne sont ni conservés ni indexés ; pour un scan, publier d’abord sa transcription OCR.
 
-Chaque pièce est lue en entier, par sections chevauchantes, et les constats arrivent au fil du traitement. Chaque citation doit être retrouvée dans le texte source avant d’être affichée, puis ouvre le lecteur à la bonne page. L’indicateur de couverture compte les sections traitées, celles en erreur et les citations non localisées. Même avec une couverture complète, Qwen peut omettre un constat ou mal interpréter un extrait.
+Deux modes de lecture sont proposés :
+
+- **Analyse complète** (par défaut) : chaque pièce est lue en entier, par sections chevauchantes. Compter 12 à 20 s par section avec Qwen, soit plusieurs minutes pour une longue pièce.
+- **Analyse rapide** : seules les 5 sections les plus proches de la question, selon la recherche du dossier, sont lues. Elle convient pour sonder une pièce, pas pour un relevé exhaustif : des éléments peuvent manquer. Un fichier hors dossier n’a pas d’index et reste lu en entier ; une pièce sans passage localisable aussi, ce que l’interface signale.
+
+Les constats arrivent au fil du traitement. Chaque citation doit être retrouvée dans le texte source avant d’être affichée, puis ouvre le lecteur à la bonne page. L’indicateur de couverture affiche le nombre de sections lues sur le total de la pièce (« 5 sections lues sur 20 »), celles en erreur et les citations non localisées. Si des sections restent non lues (mode rapide, erreur ou arrêt), **Poursuivre l’analyse complète** lit seulement les sections restantes et conserve les constats affichés.
+
+Les constats qui répondent directement à la question s’affichent d’abord. Les **éléments connexes**, exacts mais hors d’une condition de la question (autre personne, autre date, procédure, contexte), sont repliés avec leur nombre : rien n’est supprimé. Ce classement vient de Qwen et peut se tromper dans les deux sens ; consulter les éléments connexes avant de conclure à une absence. Même avec une couverture complète, Qwen peut omettre un constat ou mal interpréter un extrait.
 
 ## Vue d’ensemble
 

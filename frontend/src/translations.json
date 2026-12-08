@@ -134,6 +134,66 @@
     "es": "Análisis incompleto",
     "ar": "تحليل غير مكتمل"
   },
+  "Lecture des pièces": {
+    "en": "Reading depth",
+    "es": "Lectura de los documentos",
+    "ar": "طريقة قراءة المستندات"
+  },
+  "Analyse complète": {
+    "en": "Full analysis",
+    "es": "Análisis completo",
+    "ar": "تحليل كامل"
+  },
+  "Analyse rapide": {
+    "en": "Quick analysis",
+    "es": "Análisis rápido",
+    "ar": "تحليل سريع"
+  },
+  "Chaque pièce est lue en entier.": {
+    "en": "Each document is read in full.",
+    "es": "Cada documento se lee por completo.",
+    "ar": "يُقرأ كل مستند بالكامل."
+  },
+  "Seules les sections les plus proches de la question sont lues : des éléments peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.": {
+    "en": "Only the sections closest to the question are read: some findings may be missed. Files outside the case have no index and are still read in full.",
+    "es": "Solo se leen las secciones más cercanas a la pregunta: pueden faltar elementos. Los archivos fuera del expediente, sin índice, se siguen leyendo por completo.",
+    "ar": "تُقرأ الأقسام الأقرب إلى السؤال فقط: قد تفوت بعض العناصر. أما الملفات من خارج الملف فلا فهرس لها وتُقرأ بالكامل."
+  },
+  "sections lues sur": {
+    "en": "sections read out of",
+    "es": "secciones leídas de",
+    "ar": "أقسام مقروءة من أصل"
+  },
+  "Priorisation impossible pour cette pièce : elle est lue en entier.": {
+    "en": "No prioritization possible for this document: it is read in full.",
+    "es": "No es posible priorizar este documento: se lee por completo.",
+    "ar": "تعذّر ترتيب أقسام هذا المستند حسب الأولوية: يُقرأ بالكامل."
+  },
+  "Analyse rapide : les autres sections n’ont pas été lues. Des éléments peuvent manquer.": {
+    "en": "Quick analysis: the other sections were not read. Some findings may be missing.",
+    "es": "Análisis rápido: las demás secciones no se han leído. Pueden faltar elementos.",
+    "ar": "تحليل سريع: لم تُقرأ الأقسام الأخرى. قد تفوت بعض العناصر."
+  },
+  "Poursuivre l’analyse complète": {
+    "en": "Continue with full analysis",
+    "es": "Continuar con el análisis completo",
+    "ar": "متابعة التحليل الكامل"
+  },
+  "Éléments connexes": {
+    "en": "Related findings",
+    "es": "Elementos relacionados",
+    "ar": "عناصر ذات صلة"
+  },
+  "Exacts selon leur citation, ils ne remplissent pas toutes les conditions de la question.": {
+    "en": "Supported by their citation, but they do not meet every condition of the question.",
+    "es": "Respaldados por su cita, pero no cumplen todas las condiciones de la pregunta.",
+    "ar": "تدعمها اقتباساتها، لكنها لا تستوفي جميع شروط السؤال."
+  },
+  "Aucun constat ne répond directement à la question : voir les éléments connexes.": {
+    "en": "No finding answers the question directly: see the related findings.",
+    "es": "Ningún hallazgo responde directamente a la pregunta: vea los elementos relacionados.",
+    "ar": "لا توجد نتيجة تجيب عن السؤال مباشرة: راجع العناصر ذات الصلة."
+  },
   "Aucun constat relevé": {
     "en": "No findings",
     "es": "Sin hallazgos",
@@ -2760,10 +2820,10 @@
     "es": "La búsqueda rápida no usa el análisis automático: responde en unos segundos, ordenando los pasajes por proximidad de sentido. Úsela si el análisis es lento o no responde.",
     "ar": "لا يستعين البحث السريع بالتحليل الآلي: يجيب في ثوانٍ مرتّبًا المقاطع حسب تقارب المعنى. استخدمه إذا كان التحليل بطيئًا أو غير متاح."
   },
-  "« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). Chaque pièce choisie est lue en entier et les constats sont cités. Un fichier extérieur peut être ajouté pour cette seule analyse.": {
-    "en": "“Analyse documents one by one”: ask for a list (for example every mention of a vehicle). Each chosen document is read in full and findings are quoted. An outside file can be added for this analysis only.",
-    "es": "«Analizar las piezas una a una»: pida un listado (por ejemplo todas las menciones de un vehículo). Cada pieza elegida se lee entera y las constataciones se citan. Se puede añadir un archivo externo solo para este análisis.",
-    "ar": "«تحليل المستندات واحدًا تلو الآخر»: اطلب حصرًا (مثل كل إشارة إلى مركبة). يُقرأ كل مستند مختار كاملًا وتُقتبس النتائج. يمكن إضافة ملف خارجي لهذا التحليل فقط."
+  "« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). En analyse complète, chaque pièce choisie est lue en entier ; l’analyse rapide ne lit que les sections les plus proches de la question. Les constats sont cités, ceux qui répondent directement d’abord. Un fichier extérieur peut être ajouté pour cette seule analyse.": {
+    "en": "“Analyse documents one by one”: ask for a list (for example every mention of a vehicle). A full analysis reads each chosen document in full; a quick analysis reads only the sections closest to the question. Findings are quoted, direct answers first. An outside file can be added for this analysis only.",
+    "es": "«Analizar las piezas una a una»: pida un listado (por ejemplo todas las menciones de un vehículo). El análisis completo lee entera cada pieza elegida; el análisis rápido solo lee las secciones más cercanas a la pregunta. Las constataciones se citan, primero las que responden directamente. Se puede añadir un archivo externo solo para este análisis.",
+    "ar": "«تحليل المستندات واحدًا تلو الآخر»: اطلب حصرًا (مثل كل إشارة إلى مركبة). في التحليل الكامل يُقرأ كل مستند مختار كاملًا، أما التحليل السريع فيقرأ الأقسام الأقرب إلى السؤال فقط. تُقتبس النتائج، وتظهر أولًا تلك التي تجيب مباشرة. يمكن إضافة ملف خارجي لهذا التحليل فقط."
   },
   "La synthèse résume le dossier par thème et par pièce. Chaque affirmation renvoie à ses sources, que vous pouvez ouvrir ou épingler.": {
     "en": "The summary covers the case by theme and by document. Each statement points to its sources, which you can open or pin.",

@@ -3,20 +3,30 @@ import { api } from "../api/client";
 import { useLanguage } from "../i18n";
 import { FilePlus2 } from "lucide-react";
 import type { Replay } from "../App";
-import type { AnalysisFinding, AnalysisInput, HistoryPassage, Selection } from "../types";
+import type { AnalysisFinding, AnalysisInput, AnalysisMode, AnalysisResume, HistoryPassage, Selection } from "../types";
 import type { WorkspaceApi } from "../hooks/useWorkspace";
 import { PinButton } from "./PinButton";
 import { Button } from "./ui/button";
 
 type Piece = { name: string; input: AnalysisInput };
 type Result = Piece & {
+  /** Mode demandé ; un fichier hors dossier, sans index, est toujours lu en entier. */
+  mode: AnalysisMode;
+  /** Mode appliqué par le serveur : « full » si la priorisation était impossible. */
+  appliedMode?: AnalysisMode;
   total: number;
   analyzed: number;
   failed: number;
   rejectedCitations: number;
+  /** Sections lues sans erreur, toutes lectures confondues, et nombre de sections de la pièce. */
+  read: number;
+  readSections: number[];
+  documentSections: number;
+  revision?: string;
   findings: AnalysisFinding[];
   selection?: Pick<Selection, "local" | "has_original_pdf">;
   status: "waiting" | "running" | "finished" | "error";
+  interrupted?: boolean;
   error?: string;
 };
 
@@ -29,12 +39,14 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
 }) {
   const { t, language } = useLanguage();
   const [question, setQuestion] = useState("");
+  const [mode, setMode] = useState<AnalysisMode>("full");
   const [submitted, setSubmitted] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [results, setResults] = useState<Result[]>([]);
   const [running, setRunning] = useState(false);
   const [stopped, setStopped] = useState(false);
   const controller = useRef<AbortController | null>(null);
+  const latest = useRef<Result[]>([]);
   const [pinError, setPinError] = useState("");
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
@@ -67,6 +79,82 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
       onUnpin={() => void togglePin(result, item, pinned)} />;
   }
 
+  function update(index: number, patch: (entry: Result) => Result) {
+    latest.current = latest.current.map((entry, current) => current === index ? patch(entry) : entry);
+    setResults(latest.current);
+  }
+
+  /** Lit une pièce, ou seulement ses sections restantes avec `resume`, et fusionne les constats reçus. */
+  async function analyzePiece(index: number, query: string, run: AbortController, resume?: AnalysisResume) {
+    const piece = latest.current[index];
+    update(index, (entry) => ({
+      ...entry, status: "running", error: undefined, interrupted: false, total: 0, analyzed: 0, failed: 0,
+    }));
+    try {
+      await api.analyzeDocument(piece.input, query, language, run.signal, (event) => {
+        if (run.signal.aborted) return;
+        if (event.event === "start") {
+          const local = event.local_source && "file" in piece.input ? {
+            source: { kind: event.local_source.kind, name: piece.name, text: event.local_source.text ?? undefined },
+            pdf: event.local_source.kind === "pdf" ? piece.input.file : undefined,
+          } : undefined;
+          update(index, (entry) => ({
+            ...entry, total: event.total, selection: { local, has_original_pdf: event.has_original_pdf },
+            appliedMode: event.mode ?? "full", revision: event.revision,
+            documentSections: event.document_sections ?? event.total + entry.read,
+          }));
+        } else if (event.event === "section") {
+          const findings = event.findings;
+          const section = event.section;
+          update(index, (entry) => {
+            if (!findings) return { ...entry, failed: entry.failed + 1 };
+            const updates = new Map<number, AnalysisFinding>();
+            const legacy: AnalysisFinding[] = [];
+            const received = findings.map((item) => ({ ...item, section: item.section ?? section }));
+            for (const item of [...entry.findings, ...received]) {
+              if (item.finding_id === undefined) legacy.push(item);
+              else updates.set(item.finding_id, item);
+            }
+            return {
+              ...entry, analyzed: entry.analyzed + 1, findings: [...legacy, ...updates.values()],
+              read: entry.read + 1,
+              readSections: section === undefined ? entry.readSections : [...entry.readSections, section],
+              rejectedCitations: entry.rejectedCitations + (event.rejected_citations ?? 0),
+            };
+          });
+        } else {
+          update(index, (entry) => ({ ...entry, status: "finished" }));
+        }
+      }, resume ? { resume } : { mode: piece.mode });
+    } catch (error) {
+      if (!run.signal.aborted) {
+        update(index, (entry) => ({ ...entry, status: "error", error: (error as Error).message }));
+      }
+    }
+  }
+
+  /** Après un arrêt, les pièces en cours ou en attente restent marquées comme interrompues. */
+  function finish(run: AbortController) {
+    controller.current = null;
+    setRunning(false);
+    if (!run.signal.aborted) return;
+    latest.current = latest.current.map((entry) =>
+      entry.status === "running" || entry.status === "waiting" ? { ...entry, interrupted: true } : entry);
+    setResults(latest.current);
+  }
+
+  function record(query: string, done: Result[]) {
+    const passages: HistoryPassage[] = done.flatMap((result) => "document" in result.input
+      ? result.findings.map((item) => ({
+        document_id: (result.input as { document: string }).document, name: result.name, text: item.text,
+        description: item.description, page: item.page, page_end: item.page_end,
+        start: item.start, end: item.end, content_kind: item.content_kind, has_original_pdf: result.selection?.has_original_pdf,
+      })) : []);
+    const count = done.reduce((sum, result) => sum + result.findings.length, 0);
+    if (done.some((result) => result.analyzed > 0))
+      void workspace?.record("analysis", query, { document_names: done.map((piece) => piece.name), passages }, count);
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     const query = question.trim();
@@ -77,69 +165,68 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
     setRunning(true);
     setStopped(false);
     setSubmitted(query);
-    setResults(inputs.map((piece) => ({
-      ...piece, total: 0, analyzed: 0, failed: 0, rejectedCitations: 0, findings: [], status: "waiting",
-    })));
-    let latest: Result[] = inputs.map((piece) => ({
-      ...piece, total: 0, analyzed: 0, failed: 0, rejectedCitations: 0, findings: [], status: "waiting",
+    latest.current = inputs.map((piece): Result => ({
+      ...piece, mode: "file" in piece.input ? "full" : mode, total: 0, analyzed: 0, failed: 0, rejectedCitations: 0,
+      read: 0, readSections: [], documentSections: 0, findings: [], status: "waiting",
     }));
-    function update(index: number, patch: (entry: Result) => Result) {
-      latest = latest.map((entry, current) => current === index ? patch(entry) : entry);
-      setResults(latest);
-    }
+    setResults(latest.current);
     try {
-      for (const [index, piece] of inputs.entries()) {
+      for (const index of inputs.keys()) {
         if (run.signal.aborted) break;
-        update(index, (entry) => ({ ...entry, status: "running" }));
-        try {
-          await api.analyzeDocument(piece.input, query, language, run.signal, (event) => {
-            if (run.signal.aborted) return;
-            if (event.event === "start") {
-              const local = event.local_source && "file" in piece.input ? {
-                source: { kind: event.local_source.kind, name: piece.name, text: event.local_source.text ?? undefined },
-                pdf: event.local_source.kind === "pdf" ? piece.input.file : undefined,
-              } : undefined;
-              update(index, (entry) => ({
-                ...entry, total: event.total, selection: { local, has_original_pdf: event.has_original_pdf },
-              }));
-            } else if (event.event === "section") {
-              const findings = event.findings;
-              update(index, (entry) => {
-                if (!findings) return { ...entry, failed: entry.failed + 1 };
-                const updates = new Map<number, AnalysisFinding>();
-                const legacy: AnalysisFinding[] = [];
-                for (const item of [...entry.findings, ...findings]) {
-                  if (item.finding_id === undefined) legacy.push(item);
-                  else updates.set(item.finding_id, item);
-                }
-                return {
-                  ...entry, analyzed: entry.analyzed + 1, findings: [...legacy, ...updates.values()],
-                  rejectedCitations: entry.rejectedCitations + (event.rejected_citations ?? 0),
-                };
-              });
-            } else {
-              update(index, (entry) => ({ ...entry, status: "finished" }));
-            }
-          });
-        } catch (error) {
-          if (!run.signal.aborted) {
-            update(index, (entry) => ({ ...entry, status: "error", error: (error as Error).message }));
-          }
-        }
+        await analyzePiece(index, query, run);
       }
     } finally {
-      controller.current = null;
-      setRunning(false);
-      const passages: HistoryPassage[] = latest.flatMap((result) => "document" in result.input
-        ? result.findings.map((item) => ({
-          document_id: (result.input as { document: string }).document, name: result.name, text: item.text,
-          description: item.description, page: item.page, page_end: item.page_end,
-          start: item.start, end: item.end, content_kind: item.content_kind, has_original_pdf: result.selection?.has_original_pdf,
-        })) : []);
-      const count = latest.reduce((sum, result) => sum + result.findings.length, 0);
-      if (latest.some((result) => result.analyzed > 0))
-        void workspace?.record("analysis", query, { document_names: inputs.map((piece) => piece.name), passages }, count);
+      finish(run);
+      record(query, latest.current);
     }
+  }
+
+  /** Poursuit vers l’analyse complète : seules les sections non lues sont confiées à Qwen. */
+  async function continueAnalysis(index: number) {
+    const entry = latest.current[index];
+    if (controller.current || !entry?.revision) return;
+    const run = new AbortController();
+    controller.current = run;
+    setRunning(true);
+    setStopped(false);
+    const resume: AnalysisResume = {
+      revision: entry.revision, sections: entry.readSections,
+      findings: entry.findings.filter((item) => item.finding_id !== undefined && item.section !== undefined)
+        .map(({ finding_id, section, start, end, description, relevance }) => ({ finding_id, section, start, end, description, relevance })),
+    };
+    update(index, (current) => ({ ...current, mode: "full" }));
+    try {
+      await analyzePiece(index, submitted, run, resume);
+    } finally {
+      finish(run);
+      record(submitted, [latest.current[index]]);
+    }
+  }
+
+  function findingCard(result: Result, index: number, item: AnalysisFinding, position: number) {
+    return (
+      <article key={item.finding_id ?? `legacy-${position}`} className="desk-result">
+        <p dir="auto" className="finding-description"><span className="provenance">{t("Constat automatique")}</span> {item.description}</p>
+        <blockquote dir="auto">{item.text}</blockquote>
+        <div className="result-actions">
+        <Button variant="outline" onClick={() => onOpen({
+          ...result.selection,
+          dossier_id: "dossier" in result.input ? result.input.dossier : undefined,
+          document_id: "document" in result.input ? result.input.document : `analysis-${index}`,
+          name: result.name,
+          page: item.page ?? 1,
+          text: item.text,
+          start: item.start,
+          end: item.end,
+          content_kind: item.content_kind ?? undefined,
+        })}>{t("Voir dans le document")}{item.page && ` · p. ${item.page}`}
+          {item.page_end && item.page_end !== item.page && `–${item.page_end}`}
+          {item.content_kind && ` · ${t("Description d’image")}`}
+        </Button>
+        {pinControl(result, item)}
+        </div>
+      </article>
+    );
   }
 
   return (
@@ -168,6 +255,16 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
             {t("Retirer")}
           </Button></li>
         ))}</ul>}
+        <fieldset className="analysis-mode" disabled={running}>
+          <legend>{t("Lecture des pièces")}</legend>
+          <label><input type="radio" name="analysis-mode" value="full" checked={mode === "full"}
+            onChange={() => setMode("full")} /> {t("Analyse complète")}</label>
+          <label><input type="radio" name="analysis-mode" value="quick" checked={mode === "quick"}
+            onChange={() => setMode("quick")} /> {t("Analyse rapide")}</label>
+          <small>{mode === "quick"
+            ? t("Seules les sections les plus proches de la question sont lues : des éléments peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.")
+            : t("Chaque pièce est lue en entier.")}</small>
+        </fieldset>
         <div className="ocr-actions">
           <Button type="submit" disabled={running || !question.trim() || !(pieces.length || files.length)}>
             {t("Analyser les pièces")}
@@ -184,50 +281,58 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
           <p className="notice">{t("Les constats sont rédigés par l’analyse automatique. Vérifiez chacun dans sa source : une omission reste possible.")}</p>
           {stopped && <p role="status">{t("Analyse arrêtée")}</p>}
           {pinError && <p role="alert" className="error-message">{t(pinError)}</p>}
-          {results.map((result, index) => (
-            <section key={index} className="document-analysis-piece">
-              <h3 dir="auto">{result.name}</h3>
-              <p role="status">
-                {stopped && (result.status === "running" || result.status === "waiting") && t("Interrompu")}
-                {result.status === "waiting" && !stopped && t("En attente")}
-                {result.status === "running" && !stopped && t("Analyse en cours…")}
-                {result.total > 0 && <> {t("Sections analysées")} {result.analyzed}/{result.total}
-                  {result.failed > 0 && <> · {t("Sections en erreur")} {result.failed}</>}
-                  {result.rejectedCitations > 0 && <> · {t("Citations non localisées")} {result.rejectedCitations}</>}
-                </>}
-              </p>
-              {result.error && <p role="alert">{result.error}</p>}
-              {result.status === "finished" && (result.analyzed < result.total || result.rejectedCitations > 0) && (
-                <p>{t("Analyse incomplète")}</p>
-              )}
-              {result.status === "finished" && result.analyzed === result.total && !result.rejectedCitations && !result.findings.length && (
-                <p>{t("Aucun constat relevé")}</p>
-              )}
-              {result.findings.map((item, position) => (
-                <article key={item.finding_id ?? `legacy-${position}`} className="desk-result">
-                  <p dir="auto" className="finding-description"><span className="provenance">{t("Constat automatique")}</span> {item.description}</p>
-                  <blockquote dir="auto">{item.text}</blockquote>
+          {results.map((result, index) => {
+            const direct = result.findings.filter((item) => item.relevance !== "related");
+            const related = result.findings.filter((item) => item.relevance === "related");
+            const finished = result.status === "finished";
+            const unread = result.documentSections > 0 && result.read < result.documentSections;
+            const quickPartial = result.appliedMode === "quick" && unread;
+            return (
+              <section key={index} className="document-analysis-piece">
+                <h3 dir="auto">{result.name}</h3>
+                <p role="status">
+                  {result.interrupted && (result.status === "running" || result.status === "waiting") && t("Interrompu")}
+                  {result.status === "waiting" && !result.interrupted && t("En attente")}
+                  {result.status === "running" && !result.interrupted && t("Analyse en cours…")}
+                  {result.documentSections > 0 && <> {result.read} {t("sections lues sur")} {result.documentSections}
+                    {result.failed > 0 && <> · {t("Sections en erreur")} {result.failed}</>}
+                    {result.rejectedCitations > 0 && <> · {t("Citations non localisées")} {result.rejectedCitations}</>}
+                  </>}
+                </p>
+                {result.mode === "quick" && result.appliedMode === "full" && (
+                  <p>{t("Priorisation impossible pour cette pièce : elle est lue en entier.")}</p>
+                )}
+                {result.error && <p role="alert">{result.error}</p>}
+                {finished && quickPartial && (
+                  <p className="notice notice-warning">{t("Analyse rapide : les autres sections n’ont pas été lues. Des éléments peuvent manquer.")}</p>
+                )}
+                {finished && !quickPartial && (unread || result.rejectedCitations > 0) && (
+                  <p>{t("Analyse incomplète")}</p>
+                )}
+                {!running && unread && result.revision && result.status !== "waiting" && (
                   <div className="result-actions">
-                  <Button variant="outline" onClick={() => onOpen({
-                    ...result.selection,
-                    dossier_id: "dossier" in result.input ? result.input.dossier : undefined,
-                    document_id: "document" in result.input ? result.input.document : `analysis-${index}`,
-                    name: result.name,
-                    page: item.page ?? 1,
-                    text: item.text,
-                    start: item.start,
-                    end: item.end,
-                    content_kind: item.content_kind ?? undefined,
-                  })}>{t("Voir dans le document")}{item.page && ` · p. ${item.page}`}
-                    {item.page_end && item.page_end !== item.page && `–${item.page_end}`}
-                    {item.content_kind && ` · ${t("Description d’image")}`}
-                  </Button>
-                  {pinControl(result, item)}
+                    <Button variant="outline" onClick={() => void continueAnalysis(index)}>
+                      {t("Poursuivre l’analyse complète")}
+                    </Button>
                   </div>
-                </article>
-              ))}
-            </section>
-          ))}
+                )}
+                {finished && !unread && !result.rejectedCitations && !result.findings.length && (
+                  <p>{t("Aucun constat relevé")}</p>
+                )}
+                {finished && !direct.length && related.length > 0 && (
+                  <p>{t("Aucun constat ne répond directement à la question : voir les éléments connexes.")}</p>
+                )}
+                {direct.map((item, position) => findingCard(result, index, item, position))}
+                {related.length > 0 && (
+                  <details className="analysis-related">
+                    <summary>{t("Éléments connexes")} ({related.length})</summary>
+                    <p>{t("Exacts selon leur citation, ils ne remplissent pas toutes les conditions de la question.")}</p>
+                    {related.map((item, position) => findingCard(result, index, item, direct.length + position))}
+                  </details>
+                )}
+              </section>
+            );
+          })}
         </section>
       )}
     </>

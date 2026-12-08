@@ -196,7 +196,11 @@ par pièce à partir des artefacts publiés, d’une source texte du catalogue o
 dépôt indépendant. Les descriptions OCR approuvées sont analysées séparément et
 gardent leur page. Aucun appel Qwen ne reçoit un mélange de pièces. Les fenêtres
 chevauchantes couvrent tout le texte. Les candidats BGE-M3 peuvent avancer certaines
-fenêtres dans l’ordre de traitement des pièces indexées. Toute citation doit
+fenêtres dans l’ordre de traitement des pièces indexées. Le mode rapide ne lit que
+les `QUICK_SECTIONS` (5) fenêtres recouvrant les candidats les mieux classés. Sans
+candidat localisable (pièce non indexée, recherche en échec), il n’a pas de base :
+le serveur lit toute la pièce et l’annonce par `mode: full`. Un dépôt direct, sans
+index, est refusé en mode rapide. Toute citation doit
 être localisable sans ambiguïté dans sa fenêtre avant restitution. Le rapprochement
 privilégie la correspondance exacte, puis tolère les blancs et certaines variantes
 typographiques. Les offsets et l’extrait proviennent toujours du texte source.
@@ -204,17 +208,32 @@ Une relecture ciblée par section tente de localiser les citations rejetées ou
 d’étoffer celles en bord de fenêtre avec le texte voisin. Elle ne demande que les
 constats concernés. Un échec conserve les citations déjà localisées. Lorsque deux
 fenêtres produisent un même constat ancré dans un passage commun, le flux peut
-remplacer le constat précédent par une version mieux étayée.
+remplacer le constat précédent par une version mieux étayée. Chaque constat porte
+une marque de pertinence (`relevance`) produite par le même appel Qwen : `direct`
+s’il remplit toutes les conditions de la question, `related` sinon. Une marque
+absente vaut `direct`. Une description qui affirme l’absence d’information dans
+le texte lu (« le texte ne contient aucune information sur… ») est classée
+`related` par programme. Un constat remplacé garde la marque `direct` s’il l’avait.
+Rien n’est supprimé : l’interface affiche les constats directs, puis les connexes
+repliés.
 
 `POST /api/document-analysis` reçoit en multipart une `question`, une langue
 `language` (`fr` par défaut, ou `en`, `es`, `ar`) et une seule pièce, désignée
-par `dossier_id` avec `document_id` ou par un champ `file`. Le flux
+par `dossier_id` avec `document_id` ou par un champ `file`. Champs facultatifs :
+`mode` (`full` par défaut, ou `quick`, refusé pour un dépôt direct) et `resume`,
+un JSON `{revision, sections, findings}` qui poursuit une lecture antérieure en
+mode complet. Le serveur ne garde aucun état : le client renvoie l’empreinte de
+la pièce reçue dans `start`, les numéros des sections déjà lues et les constats
+affichés (`finding_id`, `section`, `start`, `end`, `description`, `relevance`).
+Seules les sections restantes sont lues ; les constats renvoyés servent au
+dédoublonnage et leurs identifiants sont conservés. Une empreinte différente
+(pièce modifiée) ou une section inconnue donne une réponse 422. Le flux
 `application/x-ndjson` émet les événements suivants.
 
 | Événement | Contrat |
 |---|---|
-| `start` | Nombre total de sections (`total`), métadonnées du dépôt direct (`local_source`) et disponibilité du PDF original associé (`has_original_pdf`). |
-| `section` | Constats et compteur de citations non localisées (`rejected_citations`). `findings: null` signale une section en erreur. Un `finding_id` répété remplace le constat associé dans ce flux. |
+| `start` | Nombre de sections lues dans ce flux (`total`), métadonnées du dépôt direct (`local_source`) et disponibilité du PDF original associé (`has_original_pdf`). Champs additifs : mode appliqué (`mode`), nombre de sections de la pièce (`document_sections`), sections sautées car déjà lues (`skipped_sections`) et empreinte à renvoyer pour une reprise (`revision`). |
+| `section` | Constats et compteur de citations non localisées (`rejected_citations`). `findings: null` signale une section en erreur. Un `finding_id` répété remplace le constat associé dans ce flux. Champ additif : numéro de la section dans l’ordre du texte (`section`) ; chaque constat porte `relevance`. |
 | `end` | Fin du flux. Une erreur de transport peut laisser des sections non parcourues. |
 
 Le navigateur envoie une requête par pièce, séquentiellement, et réutilise le
