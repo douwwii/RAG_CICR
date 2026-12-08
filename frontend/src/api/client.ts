@@ -1,6 +1,8 @@
 import type {
   AnalysisEvent,
   AnalysisInput,
+  AnalysisMode,
+  AnalysisResume,
   OCRState,
   Overview,
   SummaryClaim,
@@ -58,10 +60,13 @@ const sendJson = (method: string, data: unknown): RequestInit => ({
 const workspaceScope = (id: string) => scope(id) + "/workspace";
 export const api = {
   async analyzeDocument(input: AnalysisInput, question: string, language: DocumentLanguage,
-                        signal: AbortSignal, onEvent: (event: AnalysisEvent) => void) {
+                        signal: AbortSignal, onEvent: (event: AnalysisEvent) => void,
+                        options: { mode?: AnalysisMode; resume?: AnalysisResume } = {}) {
     const body = new FormData();
     body.set("question", question);
     body.set("language", language);
+    if (options.mode) body.set("mode", options.mode);
+    if (options.resume) body.set("resume", JSON.stringify(options.resume));
     if ("file" in input) {
       body.set("file", input.file);
     } else {

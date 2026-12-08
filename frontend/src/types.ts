@@ -59,11 +59,25 @@ export interface AnalysisFinding {
   page: number | null;
   page_end: number | null;
   content_kind: "image_description" | null;
+  /** « direct » : répond à toutes les conditions de la question ; « related » : élément connexe. */
+  relevance?: "direct" | "related";
+  /** Section qui a produit le constat (ajoutée par le client, renvoyée lors d’une reprise). */
+  section?: number;
+}
+
+/** « full » lit toute la pièce ; « quick » seulement les sections les mieux classées. */
+export type AnalysisMode = "full" | "quick";
+/** Reprise vers l’analyse complète : sections déjà lues et constats déjà affichés. */
+export interface AnalysisResume {
+  revision: string;
+  sections: number[];
+  findings: Pick<AnalysisFinding, "finding_id" | "section" | "start" | "end" | "description" | "relevance">[];
 }
 
 export type AnalysisEvent =
-  | { event: "start"; total: number; local_source: Pick<Source, "kind"> & { text: string | null } | null; has_original_pdf: boolean }
-  | { event: "section"; findings: AnalysisFinding[] | null; rejected_citations?: number }
+  | { event: "start"; total: number; local_source: Pick<Source, "kind"> & { text: string | null } | null; has_original_pdf: boolean;
+      mode?: AnalysisMode; document_sections?: number; skipped_sections?: number; revision?: string }
+  | { event: "section"; findings: AnalysisFinding[] | null; rejected_citations?: number; section?: number }
   | { event: "end" };
 
 export interface Selection {

@@ -20,6 +20,7 @@ from segmentation_schemas import Generation, GenerationError
 from unittest.mock import patch
 from segmentation_validation import validate_source_alignment, SegmentationValidationError
 from web.app import create_app
+from web.document_analysis import QUICK_SECTIONS, AnalysisSource, all_sections, window_absence
 from web.service import WebService
 from test_embeddings import FakeModel, make_embedder
 
@@ -162,7 +163,7 @@ class WebTests(unittest.TestCase):
                                                 files={'file': ('mots.txt', b'mot mot mot')})
                 self.assertEqual(response.status_code, 200)
                 events = [json.loads(line) for line in response.iter_lines()]
-                self.assertEqual(events[1], {'event': 'section', 'findings': [], 'rejected_citations': 1})
+                self.assertEqual(events[1], {'event': 'section', 'findings': [], 'rejected_citations': 1, 'section': 0})
 
     def test_analysis_semantic_priority_preserves_coverage_and_deduplicates_overlap(self):
         quote = 'Le témoin conteste la version du rapport.'
@@ -272,6 +273,156 @@ class WebTests(unittest.TestCase):
             self.assertEqual(section['findings'][0]['page'], 2)
             self.assertEqual(section['findings'][0]['text'], quote)
             self.assertEqual(end['event'], 'end')
+
+    # Pièce longue aux mots tous distincts : chaque repère « motN motN+1 » est localisable.
+    LANDMARKS = range(0, 3500, 250)
+    PRIORITY = (3000, 600, 2200, 1400, 100, 2600, 1800)
+
+    def import_landmarks(self):
+        text = ' '.join(f'mot{i}' for i in range(3500))
+        job = self.wait(self.client.post('/api/dossiers/A/imports', files={'file': ('long.txt', text.encode())}).json()['job'])
+        self.assertEqual(job['status'], 'done')
+        self.assertEqual(self.service.artifact('A', job['document_id'])['text'], text)
+        return job['document_id'], all_sections([AnalysisSource(text)])
+
+    def landmark_analysis(self, document, read, **form):
+        """Analyse simulée : un constat par repère entier présent dans la section lue."""
+        def generate(prompt, payload, schema):
+            passage = json.loads(payload)['text']
+            read.append(passage)
+            findings = [{'description': f'Repère {i}', 'quote': f'mot{i} mot{i + 1}', 'relevance': 'direct'}
+                        for i in self.LANDMARKS if f' mot{i} mot{i + 1} ' in f' {passage} ']
+            return Generation(content=json.dumps({'findings': findings}))
+
+        candidates = [{'text': f'mot{i} mot{i + 1}'} for i in self.PRIORITY]
+        with patch.object(self.service, 'retrieve_candidates', return_value=candidates) as retrieve, \
+                patch.object(self.service.llm, 'generate', side_effect=generate):
+            response = self.client.post('/api/document-analysis', data=dict(
+                question='Quels repères ?', dossier_id='A', document_id=document, **form))
+        self.assertEqual(response.status_code, 200, response.text)
+        return [json.loads(line) for line in response.iter_lines()], retrieve
+
+    def test_analysis_default_mode_reads_every_section_and_announces_the_count(self):
+        document, sections = self.import_landmarks()
+        read = []
+        events, retrieve = self.landmark_analysis(document, read)
+        retrieve.assert_called_once()
+        start = events[0]
+        self.assertEqual((start['mode'], start['total'], start['document_sections'], start['skipped_sections']),
+                         ('full', len(sections), len(sections), 0))
+        self.assertGreater(len(sections), QUICK_SECTIONS)
+        self.assertEqual(len(read), len(sections))
+        self.assertIn('mot3000 mot3001', read[0])
+        numbers = [event['section'] for event in events if event['event'] == 'section']
+        self.assertEqual(sorted(numbers), list(range(len(sections))))
+        self.assertEqual(events[-1], {'event': 'end'})
+
+    def test_quick_analysis_reads_only_the_best_ranked_sections_then_resumes_without_rereading(self):
+        document, sections = self.import_landmarks()
+        quick_read, full_read = [], []
+        quick, _ = self.landmark_analysis(document, quick_read, mode='quick')
+        start = quick[0]
+        self.assertEqual((start['mode'], start['total'], start['document_sections'], start['skipped_sections']),
+                         ('quick', QUICK_SECTIONS, len(sections), 0))
+        self.assertEqual(len(quick_read), QUICK_SECTIONS)
+        self.assertIn('mot3000 mot3001', quick_read[0])
+        # Chaque section lue recouvre un passage proposé par la recherche.
+        for passage in quick_read:
+            self.assertTrue(any(f'mot{i} mot{i + 1}' in passage for i in self.PRIORITY), passage[:40])
+        quick_sections = [event['section'] for event in quick if event['event'] == 'section']
+        self.assertEqual(len(set(quick_sections)), QUICK_SECTIONS)
+
+        shown = {}
+        for event in quick:
+            for item in (event.get('findings') or []) if event['event'] == 'section' else ():
+                shown[item['finding_id']] = dict(item, section=event['section'])
+        resume = dict(revision=start['revision'], sections=quick_sections, findings=list(shown.values()))
+        stale = dict(resume, revision='0' * 16)
+        for form, status in (({'resume': json.dumps(stale)}, 422),
+                             ({'resume': json.dumps(resume), 'mode': 'quick'}, 422),
+                             ({'resume': '{"sections": "toutes"}'}, 422),
+                             ({'resume': json.dumps(dict(resume, sections=[len(sections)]))}, 422)):
+            with self.subTest(form=list(form)):
+                rejected = self.client.post('/api/document-analysis', data=dict(
+                    question='Quels repères ?', dossier_id='A', document_id=document, **form))
+                self.assertEqual(rejected.status_code, status)
+
+        full, _ = self.landmark_analysis(document, full_read, resume=json.dumps(resume))
+        start = full[0]
+        self.assertEqual((start['mode'], start['total'], start['document_sections'], start['skipped_sections']),
+                         ('full', len(sections) - QUICK_SECTIONS, len(sections), QUICK_SECTIONS))
+        self.assertEqual(len(full_read), len(sections) - QUICK_SECTIONS)
+        self.assertFalse(set(full_read) & set(quick_read))
+        full_sections = [event['section'] for event in full if event['event'] == 'section']
+        self.assertEqual(sorted(quick_sections + full_sections), list(range(len(sections))))
+        # Les constats affichés restent valables : un repère déjà vu garde son identifiant,
+        # un repère nouveau reçoit un identifiant libre.
+        for event in full:
+            for item in (event.get('findings') or []) if event['event'] == 'section' else ():
+                previous = next((old for old in shown.values() if old['description'] == item['description']), None)
+                if previous is None:
+                    self.assertGreater(item['finding_id'], max(shown))
+                else:
+                    self.assertEqual(item['finding_id'], previous['finding_id'])
+                shown[item['finding_id']] = item
+        self.assertEqual(sorted(item['description'] for item in shown.values()),
+                         sorted(f'Repère {i}' for i in self.LANDMARKS))
+        # Le scénario couvre bien un repère situé dans le chevauchement d'une section rapide.
+        overlaps = [i for i in self.LANDMARKS
+                    if sum(f' mot{i} mot{i + 1} ' in f' {p} ' for p in quick_read + full_read) > 1
+                    and any(f' mot{i} mot{i + 1} ' in f' {p} ' for p in quick_read)
+                    and any(f' mot{i} mot{i + 1} ' in f' {p} ' for p in full_read)]
+        self.assertTrue(overlaps)
+
+    def test_quick_mode_requires_an_indexed_piece(self):
+        with patch.object(self.service.llm, 'generate') as generate:
+            response = self.client.post('/api/document-analysis', data={'question': 'Quel motif ?', 'mode': 'quick'},
+                                        files={'file': ('mots.txt', b'Le motif est inconnu.')})
+            invalid = self.client.post('/api/document-analysis', data={'question': 'Quel motif ?', 'mode': 'vite'},
+                                       files={'file': ('mots.txt', b'Le motif est inconnu.')})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(invalid.status_code, 422)
+        generate.assert_not_called()
+
+    def test_analysis_marks_relevance_and_demotes_window_absence(self):
+        text = 'P53 dit avoir été arrêté en 2012. Il nie avoir parlé de Raslan. Le juge ouvre la séance.'
+        answer = {'findings': [
+            {'description': 'P53 a été arrêté en 2012', 'quote': 'P53 dit avoir été arrêté en 2012.'},
+            {'description': 'P53 nie avoir parlé de Raslan', 'quote': 'Il nie avoir parlé de Raslan.', 'relevance': 'direct'},
+            {'description': 'Ouverture de la séance', 'quote': 'Le juge ouvre la séance.', 'relevance': 'related'},
+            {'description': 'Le texte ne contient aucune information sur les liens entre P53 et Raslan',
+             'quote': 'Le juge ouvre la séance.', 'relevance': 'direct'},
+        ]}
+        with patch.object(self.service.llm, 'generate', return_value=Generation(content=json.dumps(answer))) as generate:
+            response = self.client.post('/api/document-analysis', data={'question': 'Que dit P53 ?'},
+                                        files={'file': ('p53.txt', text.encode())})
+        self.assertEqual(response.status_code, 200, response.text)
+        schema = generate.call_args.args[2]
+        self.assertIn('relevance', schema['$defs']['Finding']['required'])
+        self.assertEqual(schema['$defs']['Finding']['properties']['relevance']['enum'], ['direct', 'related'])
+        self.assertIn('ne signale jamais qu\'une information y\nest absente', generate.call_args.args[0])
+        start, section, _ = [json.loads(line) for line in response.iter_lines()]
+        self.assertEqual((start['mode'], start['total'], start['document_sections']), ('full', 1, 1))
+        self.assertEqual([item['relevance'] for item in section['findings']], ['direct', 'direct', 'related', 'related'])
+
+    def test_window_absence_detects_statements_about_the_excerpt_only(self):
+        for description in ('Le texte ne contient aucune information concernant P53.',
+                            'L’extrait ne mentionne pas Raslan.',
+                            'Aucune information sur P53 dans ce passage.',
+                            "Il n'y a aucune mention de l'arrestation.",
+                            'The text does not mention P53.',
+                            'No information about the arrest.',
+                            'El texto no contiene información sobre P53.',
+                            'النص لا يحتوي على أي معلومات عن P53'):
+            with self.subTest(description=description):
+                self.assertTrue(window_absence(description))
+        for description in ('P53 nie avoir parlé de Raslan.',
+                            'Le témoin ne mentionne pas Raslan dans sa déposition.',
+                            'Aucun témoin ne confirme la présence de Raslan.',
+                            'Le procès-verbal ne mentionne pas les soldats.',
+                            'P53 declares that the text of the warrant does not mention him.'):
+            with self.subTest(description=description):
+                self.assertFalse(window_absence(description))
 
     def test_excerpt_translation_uses_interface_language_and_full_text(self):
         self.service.jobs.set_language('A', 'en')

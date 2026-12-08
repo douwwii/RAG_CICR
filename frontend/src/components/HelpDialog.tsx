@@ -24,7 +24,7 @@ export function HelpDialog() {
       paragraphs: [
         t("« Retrouver un passage » : posez une question précise. L’analyse automatique lit les passages les plus proches et indique s’ils répondent à la question. Vous pouvez limiter la recherche à certaines pièces."),
         t("La recherche rapide ne fait pas appel à l’analyse automatique : elle répond en quelques secondes, en classant les passages par proximité de sens. Utilisez-la si l’analyse est lente ou injoignable."),
-        t("« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). Chaque pièce choisie est lue en entier et les constats sont cités. Un fichier extérieur peut être ajouté pour cette seule analyse."),
+        t("« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). En analyse complète, chaque pièce choisie est lue en entier ; l’analyse rapide ne lit que les sections les plus proches de la question. Les constats sont cités, ceux qui répondent directement d’abord. Un fichier extérieur peut être ajouté pour cette seule analyse."),
       ],
     },
     {

@@ -23,7 +23,7 @@ from text_extraction import InvalidUpload
 from web.service import WebService
 from web.chronology import register_routes as register_chronology_routes
 from web.names import register_routes as register_names_routes
-from web.document_analysis import dossier_sources, stream_analysis, uploaded_source
+from web.document_analysis import Resume, check_resume, dossier_sources, stream_analysis, uploaded_source
 from web.management import ImportInProgressError
 from prompt_languages import DocumentLanguage
 from web.workspace import register_routes as register_workspace_routes
@@ -267,6 +267,8 @@ def create_app(factory=WebService):
         dossier_id: str | None = Form(None),
         document_id: str | None = Form(None),
         file: UploadFile | None = File(None),
+        mode: Literal['full', 'quick'] = Form('full'),
+        resume: str | None = Form(None, max_length=1_000_000),
     ):
         service = request.app.state.service
         local_source = None
@@ -275,6 +277,15 @@ def create_app(factory=WebService):
                 file is not None and (dossier_id is not None or document_id is not None)
             ):
                 raise HTTPException(422, 'Indiquez une question et une seule source.')
+            # Sans index, aucune section ne peut être choisie : un dépôt direct est lu en entier.
+            if mode == 'quick' and file is not None:
+                raise HTTPException(422, 'Le mode rapide exige une pièce indexée du dossier.')
+            if mode == 'quick' and resume is not None:
+                raise HTTPException(422, 'Une reprise se fait en mode complet.')
+            try:
+                resumed = Resume.model_validate_json(resume) if resume is not None else None
+            except ValueError as exc:
+                raise HTTPException(422, 'Reprise invalide.') from exc
             if file is not None:
                 try:
                     source, kind = await run_in_threadpool(uploaded_source, file.filename or '', file.file)
@@ -294,9 +305,14 @@ def create_app(factory=WebService):
                 await file.close()
         if not sources:
             raise HTTPException(422, 'La pièce ne contient aucun texte exploitable.')
+        if resumed is not None:
+            try:
+                check_resume(sources, resumed)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
 
         stream = stream_analysis(service, dossier_id if indexed else None, document_id, sources,
-                                 question, language, local_source, original)
+                                 question, language, local_source, original, mode, resumed)
         return StreamingResponse(stream, media_type='application/x-ndjson',
                                  headers={'X-Accel-Buffering': 'no'})
 
