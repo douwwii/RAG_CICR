@@ -158,6 +158,24 @@ class GeneralTests(unittest.TestCase):
         self.assertEqual(empty.status_code, 409)
         self.assertIn('Préparez la synthèse', empty.json()['detail'])
 
+    def test_question_reports_unreachable_qwen_at_once(self):
+        self.prepare_dossier(b'Une piece disponible.')
+        from config import OllamaConfig
+        from ollama_client import OllamaClient
+        from web.general import qwen_reachable
+        # Port fermé : la sonde échoue aussitôt ; un modèle simulé n'est jamais sondé.
+        started = time.monotonic()
+        self.assertFalse(qwen_reachable(OllamaClient(OllamaConfig(base_url='http://127.0.0.1:9'))))
+        self.assertLess(time.monotonic() - started, 10)
+        self.assertTrue(qwen_reachable(Model()))
+        # Injoignable : message exact tout de suite, sans recherche ni attente du délai de génération.
+        with patch('web.general.qwen_reachable', return_value=False), \
+                patch.object(self.service, 'retrieve_candidates') as search:
+            response = self.ask()
+        self.assertEqual(response.status_code, 503)
+        self.assertIn('Qwen ne répond pas', response.json()['detail'])
+        search.assert_not_called()
+
     def test_question_cache_follows_index_and_reads_never_call_model(self):
         self.prepare_dossier(b'Une declaration dans une piece.')
         model = Model()

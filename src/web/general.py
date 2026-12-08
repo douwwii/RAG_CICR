@@ -6,6 +6,7 @@ import logging
 from datetime import datetime, timezone
 from threading import RLock, Event, BoundedSemaphore
 import time
+from urllib.request import urlopen
 
 from ollama_client import OllamaClient
 from segmentation_schemas import GenerationError
@@ -19,6 +20,8 @@ SYNTHESIS_BUDGET = 6000
 # Attente totale d'une question (reformulation comprise) quand Qwen traite déjà une autre demande.
 QUESTION_DEADLINE_SECONDS = 150.0
 MIN_GENERATION_SECONDS = 60.0
+# Sonde avant une question : un serveur injoignable se voit tout de suite, sans attendre ce délai.
+PROBE_SECONDS = 3
 
 QWEN_BUSY = 'Qwen est occupé par une autre tâche et n’a pas répondu à temps. Réessayez dans quelques instants.'
 QUESTION_BUSY = 'Qwen traite déjà une autre question générale. Réessayez dans quelques instants.'
@@ -34,6 +37,17 @@ class GeneralQuestionError(ValueError):
     def __init__(self, message, status):
         super().__init__(message)
         self.status = status
+
+
+def qwen_reachable(client):
+    """Ollama répond-il ? La liste des modèles reste servie pendant une génération : occupé n'est pas injoignable."""
+    if not isinstance(client, OllamaClient):
+        return True
+    try:
+        with urlopen(client.config.base_url.rstrip('/') + '/api/tags', timeout=PROBE_SECONDS) as response:
+            return response.status == 200
+    except Exception:
+        return False
 
 
 class GeneralService:
@@ -255,6 +269,8 @@ class GeneralService:
             cached = self.answers.get(key)
         if cached:
             return deepcopy(cached)
+        if not qwen_reachable(self.service.llm):
+            raise GeneralQuestionError(QWEN_UNREACHABLE, 503)
         if not self.question_gate.acquire(blocking=False):
             raise GeneralQuestionError(QUESTION_BUSY, 503)
         try:
