@@ -92,6 +92,23 @@ class CaseLanguageTests(unittest.TestCase):
             with self.subTest(source=source):
                 validate_rewrite(source, query, document_language=language)
 
+    def test_translated_sentence_opening_is_not_a_changed_name(self):
+        # Banc Coblence : ces traductions correctes étaient refusées pour leur seul premier mot.
+        for source, query in [
+            ('Sur quelle période l\'accusation reproche-t-elle à Raslan les crimes commis dans la branche ?',
+             'During what time period does the prosecution allege that Raslan committed the crimes in the branch?'),
+            ('Selon P24, qui commandait la Division 40, et l\'a-t-elle rencontré ?',
+             'According to P24, who commanded Division 40, and did P24 meet this commander?'),
+            ('Raslan a-t-il nié ? Selon qui ?', 'Did Raslan deny it? According to whom?'),
+        ]:
+            with self.subTest(source=source):
+                validate_rewrite(source, query, document_language='en')
+        for query in ['During what time period does the prosecution allege that Younes committed the crimes?',
+                      'During what time period does the prosecution allege that Raslan and Younes committed the crimes?']:
+            with self.subTest(query=query), self.assertRaises(ValueError):
+                validate_rewrite('Sur quelle période l\'accusation reproche-t-elle à Raslan les crimes ?', query,
+                                 document_language='en')
+
     def test_failed_or_overlong_translation_uses_original_question(self):
         source = 'Où Lina a-t-elle été vue ?'
         client, encoder = Mock(), Mock()

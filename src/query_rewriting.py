@@ -72,7 +72,11 @@ def _validate_translation(question, query):
     capitals = lambda text: set(re.findall(r'\b[A-ZÀ-ÖØ-Þ][\w]*(?:-[\w]+)*', text)) - _COMMON_CAPITALS - {
         word for word in re.findall(r'\b[A-ZÀ-ÖØ-Þ][\w]*', text) if word.lower() in _MONTH_NUMBER
     }
-    if capitals(question) != capitals(query):
+    # Le premier mot d'une phrase prend une majuscule dans chaque langue (« Sur » devient « During ») :
+    # ce n'est pas un nom modifié. Limite assumée : un nom placé en tête et omis par la traduction passe.
+    initial = lambda text: set(re.findall(r'(?:^|[.!?]\s+)[^\w]*([A-ZÀ-ÖØ-Þ][\w]*(?:-[\w]+)*)', text))
+    asked, translated = capitals(question), capitals(query)
+    if (asked - translated) - initial(question) or (translated - asked) - initial(query):
         raise ValueError('Nom ou identifiant potentiellement modifié.')
     if not query.endswith(('?', '؟')):
         raise ValueError('La traduction doit rester une question explicite.')
