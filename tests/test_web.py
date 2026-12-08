@@ -421,7 +421,8 @@ class WebTests(unittest.TestCase):
                 self.service.retrieve_candidates('A', 'Qui ?', document_ids=['inconnu'])
 
     def test_search_rejects_removed_modes(self):
-        for mode in ('exact', 'hybrid', 'other'):
+        # « exact » et « semantic_exact » sont les nouveaux modes (voir test_exact_search).
+        for mode in ('hybrid', 'other', 'fuzzy'):
             response = self.client.post('/api/dossiers/A/search', json=dict(question='Lina', mode=mode))
             self.assertEqual(response.status_code, 422)
             with self.assertRaises(ValueError):

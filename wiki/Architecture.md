@@ -17,6 +17,7 @@ Révisée le 7 décembre 2026 à partir du code versionné. Le profil de référ
 | Extraction et ingestion documentaire | [pdf_extraction.py](../src/pdf_extraction.py), [text_extraction.py](../src/text_extraction.py), [ingestion.py](../src/ingestion.py), [passage_index.py](../src/passage_index.py) |
 | Chronologie des mentions datées | [chronology.py](../src/web/chronology.py), [ChronologyPanel.tsx](../frontend/src/components/ChronologyPanel.tsx) |
 | Segmentation et documents longs | [segmentation.py](../src/segmentation.py), [coherent_segmentation.py](../src/coherent_segmentation.py), [long_segmentation.py](../src/long_segmentation.py) |
+| Mot exact, sens + mot exact, cache des artefacts publiés | [exact_search.py](../src/web/exact_search.py), [tests](../tests/test_exact_search.py), [ExactSearch.tsx](../frontend/src/components/ExactSearch.tsx), [guide](../README-web.md#mot-exact) |
 | Reformulation, reranking et transport LLM | [query_rewriting.py](../src/query_rewriting.py), [reranking.py](../src/reranking.py), [ollama_client.py](../src/ollama_client.py) |
 | Relevé des noms, occurrences exactes et profils | [names.py](../src/web/names.py), [tests](../tests/test_names.py), [DetectedNames.tsx](../frontend/src/components/workspace/DetectedNames.tsx), [ProfileView.tsx](../frontend/src/components/workspace/ProfileView.tsx), [NamesCard.tsx](../frontend/src/components/NamesCard.tsx), [guide](../README-web.md#noms-relevés-et-profils) |
 | Synthèses et questions générales | [general.py](../src/web/general.py), [summaries.py](../src/summaries.py), [GeneralPanel.tsx](../frontend/src/components/GeneralPanel.tsx) |
@@ -47,6 +48,10 @@ Navigateur React → API locale FastAPI → dossier explicite dans le catalogue
     → diversité documentaire optionnelle avant la limite finale de candidats
     → contrôle des sources → reranking Qwen ou repli sur le classement choisi
     → extraits selon la limite demandée + pages + jugement de pertinence
+    → mot exact : texte source replié des artefacts publiés, sans modèle → toutes les occurrences
+      → totaux par pièce + page de passages (positions source)
+    → sens + mot exact : canal sémantique (100) + passages aux termes rares (idf), fusion RRF
+      → filtre des termes entre guillemets → reranking Qwen ou repli sur l'ordre fusionné
 ```
 
 Les dépôts multipart utilisent les fichiers temporaires du serveur HTTP lorsque
@@ -54,7 +59,7 @@ leur taille dépasse le tampon en mémoire. Les PDF sont copiés ou lus depuis u
 flux de fichier. L’empreinte des fichiers persistés est calculée par blocs.
 Les limites d’extraction restent distinctes de la taille du fichier reçu.
 
-La recherche est exclusivement [sémantique](../README-web.md#recherche-sémantique), filtrée par dossier et documents avant la limite de candidats. Les anciens modes hybride et exact sont refusés par l’API.
+La recherche est [sémantique](../README-web.md#recherche-sémantique) par défaut, filtrée par dossier et documents avant la limite de candidats. Deux autres modes, `exact` et `semantic_exact`, sont décrits dans le [guide](../README-web.md#mot-exact) ; tout autre mode, dont l’ancien `hybrid`, est refusé par l’API.
 
 Les nombres de candidats et les versions de prompts sont détaillés dans le [guide d'exploitation](../README-web.md). Le navigateur ne contacte pas le service LLM.
 
@@ -96,6 +101,8 @@ Les répertoires de données locaux, modèles, caches et sorties ne sont pas un 
 - **Compatibilité** : une même dimension ne suffit pas. Profil, préparation des textes et version des métadonnées sont vérifiés ; une collection incompatible n'est pas convertie automatiquement.
 - **Publication** : seuls les documents aux tâches terminées et artefacts présents participent à la recherche PDF. Les extraits sont revérifiés contre la source avant restitution et consultation du cache du reranker.
 - **Mutations** : archivage réversible ; déplacement et suppression coordonnent catalogue, tâches, artefacts et index actif. Les générations antérieures ne sont pas synchronisées automatiquement.
+- **Mot exact** : [exact_search.py](../src/web/exact_search.py) cherche dans le texte des artefacts publiés (et les valeurs indexées des champs structurés), sans modèle ni index supplémentaire. Le texte est replié caractère pour caractère, à longueur constante : chaque position renvoyée est une position de la source et chaque extrait un sous-texte exact. Les totaux couvrent tout le périmètre, la pagination ne porte que sur les passages restitués. Pas de recherche approchée. En mode sens + mot exact, un terme entre guillemets filtre les candidats avant le reranking, et le mode par défaut reste inchangé. `retrieve_candidates` accepte les trois modes avec la même signature.
+- **Artefacts en mémoire** : `service.artifact()` lit chaque artefact une fois par version du fichier (inode, taille, date de modification), dans un cache borné à 256 Mo de fichiers ; l’objet renvoyé est partagé et ne doit pas être modifié.
 - **Restitution** : les jugements Qwen peuvent être erronés. Ni le score cosinus ni l'absence de preuve dans les candidats examinés ne démontrent la vérité ou l'absence d'information dans tout le dossier.
 
 Les imports n’imposent pas de durée maximale locale : le transport Qwen de l’ingestion utilise un client sans timeout, distinct des clients de recherche. Le transport OCR et le rendu de page attendent également sans délai local. Voir les [limites de durée](../README-web.md#durée-des-imports).

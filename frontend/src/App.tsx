@@ -36,6 +36,15 @@ import {
   TranslatableExcerpt,
 } from "./components/ExcerptTranslations";
 import { SearchAssessment } from "./components/SearchAssessment";
+import {
+  ExactPager,
+  ExactTotals,
+  FusionNote,
+  SearchKindPicker,
+  isExactSummary,
+  isSearchKind,
+  relativeMatches,
+} from "./components/ExactSearch";
 import { PinButton } from "./components/PinButton";
 import { ServiceStatus } from "./components/ServiceStatus";
 import { useToast } from "./components/Toast";
@@ -49,6 +58,7 @@ import type {
   HistoryEntry,
   HistoryPassage,
   Hit,
+  SearchKind,
   SearchResponse,
   Selection,
   WorkspaceItem,
@@ -122,6 +132,13 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [diversify, setDiversify] = useState(false);
   const [quick, setQuick] = useState(false);
+  const [searchKind, setSearchKind] = usePersistentState<SearchKind>(
+    "sillage-search-kind",
+    "semantic",
+    isSearchKind,
+  );
+  const [prefix, setPrefix] = useState(false);
+  const exactKind = searchKind === "exact";
   const [candidateCount, setCandidateCount] = useState(30);
   const [resultCount, setResultCount] = useState(5);
   const [searchDocuments, setSearchDocuments] = useState<string[]>([]);
@@ -338,6 +355,7 @@ export default function App() {
     const request = new AbortController();
     controller.current = request;
     const quickRun = quick;
+    const kind = searchKind;
     setSearching(true);
     setAnalysis(null);
     setRecorded(false);
@@ -353,6 +371,7 @@ export default function App() {
         resultCount,
         diversify,
         !quickRun,
+        { mode: kind, prefix: kind === "exact" && prefix },
       );
       if (request.signal.aborted) return;
       setAnalysis(result);
@@ -368,12 +387,45 @@ export default function App() {
             coverage: result.assessment?.coverage ?? null,
             document_names: names,
             passages: result.results.map(hitPassage),
+            ...(kind !== "semantic" ? { search_mode: kind } : {}),
+            ...(isExactSummary(result.exact)
+              ? { occurrences: result.exact.total }
+              : {}),
           },
           result.results.length,
         )
         .then((entry) => {
           if (!request.signal.aborted) setRecorded(!!entry);
         });
+    } catch (e) {
+      if (!request.signal.aborted) setError((e as Error).message);
+    } finally {
+      if (!request.signal.aborted) setSearching(false);
+    }
+  }
+  /** Autre page de passages du mode exact : même terme, mêmes pièces, totaux inchangés. */
+  async function exactPage(offset: number) {
+    const summary = analysis?.exact;
+    if (!analysis || !isExactSummary(summary) || !active) return;
+    controller.current?.abort();
+    const request = new AbortController();
+    controller.current = request;
+    setSearching(true);
+    setError("");
+    try {
+      const result = await api.search(
+        dossier,
+        submitted,
+        request.signal,
+        analysis.retrieval.document_ids,
+        candidateCount,
+        summary.limit,
+        false,
+        true,
+        { mode: "exact", offset, prefix: summary.prefix },
+      );
+      if (request.signal.aborted) return;
+      setAnalysis(result);
     } catch (e) {
       if (!request.signal.aborted) setError((e as Error).message);
     } finally {
@@ -398,7 +450,7 @@ export default function App() {
       dossier_id: hit.dossier_id,
       document_id: hit.document_id,
       name: hit.name,
-      page: hit.page_start ?? 1,
+      page: hit.page ?? hit.page_start ?? 1,
       has_original_pdf: hit.has_original_pdf,
       text: hit.text,
       content_kind: hit.content_kind,
@@ -435,6 +487,7 @@ export default function App() {
   function replayEntry(entry: HistoryEntry) {
     if (entry.kind === "search") {
       setQuestion(entry.question);
+      setSearchKind(entry.details.search_mode ?? "semantic");
       setAnalysis(null);
       setSubmitted("");
       setSearchMode("specific");
@@ -842,7 +895,7 @@ export default function App() {
             </div>
           ) : (
             <>
-              {analysisDown && !quick && (
+              {analysisDown && !quick && !exactKind && (
                 <div className="notice notice-warning" role="status">
                   <AlertTriangle size={18} aria-hidden="true" />
                   <p>
@@ -864,7 +917,14 @@ export default function App() {
                 onSubmit={(e) => void search(e)}
                 className="desk-search-form"
               >
-                <label htmlFor="question">{t("Votre question")}</label>
+                <SearchKindPicker
+                  value={searchKind}
+                  onChange={setSearchKind}
+                  disabled={searching}
+                />
+                <label htmlFor="question">
+                  {exactKind ? t("Mot ou expression") : t("Votre question")}
+                </label>
                 <textarea
                   ref={questionField}
                   id="question"
@@ -879,10 +939,35 @@ export default function App() {
                       e.currentTarget.form?.requestSubmit();
                     }
                   }}
-                  placeholder={t(
-                    "Par exemple : Qui a vu la personne pour la dernière fois, et où ?",
-                  )}
+                  placeholder={
+                    exactKind
+                      ? t("Par exemple : Anwar Raslan")
+                      : searchKind === "semantic_exact"
+                        ? t("Par exemple : que dit-il sur la torture « Raslan » ?")
+                        : t(
+                            "Par exemple : Qui a vu la personne pour la dernière fois, et où ?",
+                          )
+                  }
                 />
+                {exactKind && (
+                  <label className="quick-toggle">
+                    <input
+                      type="checkbox"
+                      checked={prefix}
+                      disabled={searching}
+                      onChange={(e) => setPrefix(e.target.checked)}
+                    />
+                    <span>
+                      <strong>{t("Début de mot")}</strong>
+                      <small>
+                        {t(
+                          "Trouve aussi les mots qui commencent par ce terme : tortur trouve torture et tortured.",
+                        )}
+                      </small>
+                    </span>
+                  </label>
+                )}
+                {!exactKind && (
                 <label className="quick-toggle">
                   <input
                     type="checkbox"
@@ -902,18 +987,21 @@ export default function App() {
                     </small>
                   </span>
                 </label>
+                )}
                 {documentPicker(searching)}
                 <details className="search-options">
                   <summary>
                     <SlidersHorizontal size={14} aria-hidden="true" />
                     {t("Réglages avancés")}{" "}
                     <span className="summary-hint">
-                      {candidateCount} {t("examinés")}, {resultCount}{" "}
-                      {t("affichés")}
+                      {exactKind
+                        ? `${resultCount} ${t("par page")}`
+                        : `${candidateCount} ${t("examinés")}, ${resultCount} ${t("affichés")}`}
                     </span>
                   </summary>
                   <div className="search-advanced">
                     <div className="search-sliders">
+                      {!exactKind && (
                       <div>
                         <label htmlFor="candidate-count">
                           {t("Passages examinés")}{" "}
@@ -939,9 +1027,12 @@ export default function App() {
                           )}
                         </small>
                       </div>
+                      )}
                       <div>
                         <label htmlFor="result-count">
-                          {t("Passages affichés")}{" "}
+                          {exactKind
+                            ? t("Passages par page")
+                            : t("Passages affichés")}{" "}
                           <output htmlFor="result-count">{resultCount}</output>
                         </label>
                         <input
@@ -961,6 +1052,7 @@ export default function App() {
                         </small>
                       </div>
                     </div>
+                    {!exactKind && (
                     <label className="search-diversity">
                       <input
                         id="diversify-documents"
@@ -971,6 +1063,7 @@ export default function App() {
                       />
                       {t("Varier les pièces dans les résultats")}
                     </label>
+                    )}
                   </div>
                 </details>
                 <div className="search-submit">
@@ -1007,7 +1100,7 @@ export default function App() {
                     </small>
                   )}
                 </div>
-                {searching && !quick && elapsed >= 40 && (
+                {searching && !quick && !exactKind && elapsed >= 40 && (
                   <p className="notice" role="status">
                     {t(
                       "L’analyse automatique lit chaque passage examiné ; cela peut prendre plusieurs minutes. Vous pouvez annuler et relancer en recherche rapide.",
@@ -1079,12 +1172,19 @@ export default function App() {
                       <small>{t("Notée dans le journal du carnet")}</small>
                     )}
                   </header>
-                  {analysis.reranking.status === "skipped" && (
+                  {analysis.reranking.status === "skipped" &&
+                    analysis.retrieval.mode !== "exact" && (
                     <p className="notice">
                       {t(
                         "Recherche rapide : les passages sont classés par proximité de sens, sans avis de l’analyse automatique. Lisez-les avec attention.",
                       )}
                     </p>
+                  )}
+                  {isExactSummary(analysis.exact) && (
+                    <ExactTotals summary={analysis.exact} />
+                  )}
+                  {analysis.exact && !isExactSummary(analysis.exact) && (
+                    <FusionNote summary={analysis.exact} />
                   )}
                   <SearchAssessment analysis={analysis} onOpen={open} />
                   {analysis.results.map((hit, index) => (
@@ -1139,6 +1239,7 @@ export default function App() {
                             dossier={dossier}
                             documentLanguage={active?.document_language}
                             text={hit.text}
+                            highlights={relativeMatches(hit)}
                           />
                           <div className="result-actions">
                             <Button variant="outline" onClick={() => open(hit)}>
@@ -1170,23 +1271,37 @@ export default function App() {
                                   )}
                                 />
                               )}
+                              {hit.score != null && (
                               <p className="muted">
                                 {t("Proximité de sens (indicateur technique)")}{" "}
                                 : {hit.score.toFixed(2)}
                               </p>
+                              )}
                             </details>
                           )}
                         </article>
                       )}
                     </ExcerptTranslations>
                   ))}
+                  {isExactSummary(analysis.exact) && (
+                    <ExactPager
+                      summary={analysis.exact}
+                      shown={analysis.results.length}
+                      disabled={searching}
+                      onPage={(offset) => void exactPage(offset)}
+                    />
+                  )}
                   {!analysis.results.length && (
                     <div className="empty-state">
                       <h3>{t("Aucun passage retrouvé")}</h3>
                       <p>
-                        {t(
-                          "Essayez une autre formulation, des mots plus simples, ou vérifiez que les pièces sont prêtes pour la recherche.",
-                        )}
+                        {analysis.retrieval.mode === "exact"
+                          ? t(
+                              "Ce terme n’apparaît dans aucune pièce prête. Vérifiez son orthographe, ou essayez la recherche par le sens pour ses variantes.",
+                            )
+                          : t(
+                              "Essayez une autre formulation, des mots plus simples, ou vérifiez que les pièces sont prêtes pour la recherche.",
+                            )}
                       </p>
                     </div>
                   )}

@@ -2410,6 +2410,116 @@
     "es": "Variar las piezas en los resultados",
     "ar": "تنويع المستندات في النتائج"
   },
+  "Type de recherche": {
+    "en": "Search type",
+    "es": "Tipo de búsqueda",
+    "ar": "نوع البحث"
+  },
+  "Sens": {
+    "en": "Meaning",
+    "es": "Sentido",
+    "ar": "المعنى"
+  },
+  "Mot exact": {
+    "en": "Exact word",
+    "es": "Palabra exacta",
+    "ar": "الكلمة بالضبط"
+  },
+  "Sens + mot exact": {
+    "en": "Meaning + exact word",
+    "es": "Sentido + palabra exacta",
+    "ar": "المعنى + الكلمة بالضبط"
+  },
+  "Trouve les passages qui traitent du sujet, même écrits avec d’autres mots.": {
+    "en": "Finds passages about the subject, even when they use other words.",
+    "es": "Encuentra los pasajes que tratan del tema, aunque usen otras palabras.",
+    "ar": "يجد المقاطع التي تتناول الموضوع، حتى لو كُتبت بكلمات أخرى."
+  },
+  "Toutes les occurrences d’un mot, d’un nom ou d’un numéro, sans analyse automatique. Casse, accents et retours à la ligne sont ignorés.": {
+    "en": "Every occurrence of a word, name or number, without automatic analysis. Case, accents and line breaks are ignored.",
+    "es": "Todas las apariciones de una palabra, un nombre o un número, sin análisis automático. Se ignoran mayúsculas, acentos y saltos de línea.",
+    "ar": "كل مواضع ورود كلمة أو اسم أو رقم، دون تحليل آلي. لا يُعتدّ بحالة الأحرف ولا بالتشكيل ولا بفواصل الأسطر."
+  },
+  "Le sens, plus les passages qui contiennent les noms, numéros et sigles rares de la question. Un terme entre guillemets devient obligatoire.": {
+    "en": "Meaning, plus the passages that contain the rare names, numbers and acronyms of the question. A term in quotation marks becomes mandatory.",
+    "es": "El sentido, más los pasajes que contienen los nombres, números y siglas poco frecuentes de la pregunta. Un término entre comillas se vuelve obligatorio.",
+    "ar": "المعنى، مع المقاطع التي تحتوي على الأسماء والأرقام والاختصارات النادرة في السؤال. المصطلح الموضوع بين علامتي تنصيص يصبح إلزاميًا."
+  },
+  "Mot ou expression": {
+    "en": "Word or phrase",
+    "es": "Palabra o expresión",
+    "ar": "كلمة أو عبارة"
+  },
+  "Par exemple : Anwar Raslan": {
+    "en": "For example: Anwar Raslan",
+    "es": "Por ejemplo: Anwar Raslan",
+    "ar": "مثال: أنور رسلان"
+  },
+  "Par exemple : que dit-il sur la torture « Raslan » ?": {
+    "en": "For example: what does he say about torture \"Raslan\"?",
+    "es": "Por ejemplo: ¿qué dice sobre la tortura «Raslan»?",
+    "ar": "مثال: ماذا يقول عن التعذيب «رسلان»؟"
+  },
+  "Début de mot": {
+    "en": "Start of word",
+    "es": "Comienzo de palabra",
+    "ar": "بداية الكلمة"
+  },
+  "Trouve aussi les mots qui commencent par ce terme : tortur trouve torture et tortured.": {
+    "en": "Also finds words that begin with this term: tortur finds torture and tortured.",
+    "es": "También encuentra las palabras que empiezan por este término: tortur encuentra torture y tortured.",
+    "ar": "يجد أيضًا الكلمات التي تبدأ بهذا المصطلح: tortur يجد torture وtortured."
+  },
+  "par page": {
+    "en": "per page",
+    "es": "por página",
+    "ar": "في كل صفحة"
+  },
+  "Passages par page": {
+    "en": "Passages per page",
+    "es": "Pasajes por página",
+    "ar": "المقاطع في كل صفحة"
+  },
+  "Occurrences": {
+    "en": "Occurrences",
+    "es": "Apariciones",
+    "ar": "مواضع الورود"
+  },
+  "Pages de passages": {
+    "en": "Passage pages",
+    "es": "Páginas de pasajes",
+    "ar": "صفحات المقاطع"
+  },
+  "Précédents": {
+    "en": "Previous",
+    "es": "Anteriores",
+    "ar": "السابقة"
+  },
+  "Suivants": {
+    "en": "Next",
+    "es": "Siguientes",
+    "ar": "التالية"
+  },
+  "Terme obligatoire": {
+    "en": "Mandatory term",
+    "es": "Término obligatorio",
+    "ar": "مصطلح إلزامي"
+  },
+  "Termes exacts retenus": {
+    "en": "Exact terms used",
+    "es": "Términos exactos utilizados",
+    "ar": "المصطلحات الدقيقة المعتمدة"
+  },
+  "Aucun terme rare de la question n’a été retrouvé : classement par le sens seul.": {
+    "en": "No rare term from the question was found: ranking by meaning only.",
+    "es": "No se encontró ningún término poco frecuente de la pregunta: clasificación solo por el sentido.",
+    "ar": "لم يُعثر على أي مصطلح نادر من السؤال: الترتيب حسب المعنى فقط."
+  },
+  "Ce terme n’apparaît dans aucune pièce prête. Vérifiez son orthographe, ou essayez la recherche par le sens pour ses variantes.": {
+    "en": "This term does not appear in any ready document. Check its spelling, or try the meaning search for its variants.",
+    "es": "Este término no aparece en ninguna pieza lista. Compruebe su ortografía o pruebe la búsqueda por sentido para sus variantes.",
+    "ar": "لا يرد هذا المصطلح في أي مستند جاهز. تحقق من إملائه، أو جرّب البحث بالمعنى للعثور على صيغه الأخرى."
+  },
   "Ctrl + Entrée pour lancer": {
     "en": "Ctrl + Enter to search",
     "es": "Ctrl + Intro para buscar",
