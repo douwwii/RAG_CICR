@@ -49,6 +49,8 @@ class WebService(Management):
         self.jobs = JobRepository(self.data_path / 'jobs.sqlite')
         self.lock = RLock()
         self.reranking_cache = OrderedDict()
+        from web.exact_search import ArtifactCache
+        self.artifacts = ArtifactCache()
         self.rerank_candidates = int(os.environ.get('SPOC_RERANK_CANDIDATES', '30'))
         if not 1 <= self.rerank_candidates <= 100:
             raise ValueError('SPOC_RERANK_CANDIDATES doit être compris entre 1 et 100.')
@@ -320,7 +322,9 @@ class WebService(Management):
         job = self.jobs.documents(dossier_id).get(document_id)
         if not job or job['status'] != 'done':
             raise ValueError('Document pas encore indexé.')
-        return json.loads((self.artifact_path / (document_id + '.json')).read_text(encoding='utf-8'))
+        # Lu une fois par version du fichier : chaque candidat d'une recherche relisait tout l'artefact.
+        # L'objet est partagé entre les requêtes, en lecture seule.
+        return self.artifacts.load(self.artifact_path / (document_id + '.json'))
 
     def _pdf_candidate(self, p, score, dossier_id, documents, ready):
         if p.dossier_id != dossier_id or p.document_id not in documents or p.document_id not in ready:
@@ -355,8 +359,15 @@ class WebService(Management):
     def retrieve_candidates(self, dossier_id, question, candidate_k=30, *, mode='semantic', document_ids=None, diversify=False,
                             rewrite=True):
         available = self.require_dossier(dossier_id)
+        if mode == 'exact':
+            from web.exact_search import exact_search
+            return exact_search(self, dossier_id, question, limit=candidate_k, document_ids=document_ids)['results']
+        if mode == 'semantic_exact':
+            from web.exact_search import fused_candidates
+            return fused_candidates(self, dossier_id, question, candidate_k, document_ids=document_ids,
+                                    diversify=diversify, rewrite=rewrite)[0]
         if mode != 'semantic':
-            raise ValueError('Seule la recherche sémantique est disponible.')
+            raise ValueError('Mode de recherche inconnu : semantic, exact ou semantic_exact.')
         if not 1 <= candidate_k <= 100:
             raise ValueError('Entre 1 et 100 candidats sont requis.')
         if document_ids is not None and not set(document_ids) <= {doc.document_id for doc in available}:
@@ -420,23 +431,37 @@ class WebService(Management):
             return sorted(selected, key=lambda r: r['score'], reverse=True)
 
     def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None, diversify=False,
-                        analysis=True):
+                        analysis=True, offset=0, prefix=False):
         if not 1 <= top_k <= 100:
             raise ValueError('Entre 1 et 100 résultats sont requis.')
+        if mode == 'exact':
+            # Mot exact : toutes les occurrences, sans Qwen ni encodeur ; top_k est la taille de page.
+            from web.exact_search import exact_search
+            return exact_search(self, dossier_id, question, limit=top_k, offset=offset, prefix=prefix,
+                                document_ids=document_ids)
+        exact = None
+        if mode == 'semantic_exact':
+            from web.exact_search import fused_candidates
+            candidates, exact = fused_candidates(self, dossier_id, question,
+                                                 self.rerank_candidates if candidate_k is None else candidate_k,
+                                                 document_ids=document_ids, diversify=diversify, rewrite=analysis)
         options = {} if mode == 'semantic' and document_ids is None else dict(mode=mode, document_ids=document_ids)
         if diversify:
             options['diversify'] = True
         if not analysis:
             # Recherche rapide : ni reformulation ni jugement Qwen, classement cosinus seul.
+            if exact is None:
+                candidates = self.retrieve_candidates(dossier_id, question,
+                                                      self.rerank_candidates if candidate_k is None else candidate_k,
+                                                      rewrite=False, **options)
+            response = dict(results=candidates[:top_k], assessment=None,
+                            reranking=dict(status='skipped', candidate_count=len(candidates), calls=0,
+                                           duration_seconds=0.0, warning=None, cached=False),
+                            retrieval=dict(mode=mode, document_ids=document_ids, diversify=diversify))
+            return response if exact is None else dict(response, exact=exact)
+        if exact is None:
             candidates = self.retrieve_candidates(dossier_id, question,
-                                                  self.rerank_candidates if candidate_k is None else candidate_k,
-                                                  rewrite=False, **options)
-            return dict(results=candidates[:top_k], assessment=None,
-                        reranking=dict(status='skipped', candidate_count=len(candidates), calls=0,
-                                       duration_seconds=0.0, warning=None, cached=False),
-                        retrieval=dict(mode=mode, document_ids=document_ids, diversify=diversify))
-        candidates = self.retrieve_candidates(dossier_id, question,
-                                              self.rerank_candidates if candidate_k is None else candidate_k, **options)
+                                                  self.rerank_candidates if candidate_k is None else candidate_k, **options)
         model = self.llm.config.model_name if isinstance(self.llm, OllamaClient) else type(self.llm).__name__
         document_language = self.jobs.language(dossier_id)
         cache_key = reranking_key(question, candidates, top_k, model, document_language=document_language)
@@ -450,6 +475,8 @@ class WebService(Management):
                                             relevance_reason=p['relevance_reason']) for p in response['results']]
                 response['reranking'].update(cached=True, calls=0, duration_seconds=0.0)
                 response['retrieval'] = dict(mode=mode, document_ids=document_ids, diversify=diversify)
+                if exact is not None:
+                    response['exact'] = exact
                 return response
         client = self.llm
         if isinstance(client, OllamaClient):
@@ -463,6 +490,8 @@ class WebService(Management):
                 self.reranking_cache[cache_key] = deepcopy(response)
                 if len(self.reranking_cache) > 32:
                     self.reranking_cache.popitem(last=False)
+        if exact is not None:
+            response['exact'] = exact
         return response
 
     def search(self, dossier_id, question, top_k):

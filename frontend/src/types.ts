@@ -35,7 +35,8 @@ export interface Hit {
   dossier_id: string;
   title: string;
   text: string;
-  score: number;
+  /** Similarité cosinus ; null pour un passage trouvé par le seul mot exact. */
+  score: number | null;
   relevance?: "direct" | "partial" | "context" | "unrelated";
   relevance_reason?: string;
   evidence_quote?: string;
@@ -45,6 +46,36 @@ export interface Hit {
   kind: string;
   has_original_pdf?: boolean;
   content_kind?: "image_description";
+  /** Modes exacts : positions du passage et des occurrences dans le texte source (fin exclue). */
+  start?: number;
+  end?: number;
+  matches?: [number, number][];
+  /** Mot exact : page de la première occurrence. */
+  page?: number | null;
+  channels?: ("semantic" | "exact")[];
+}
+export type SearchKind = "semantic" | "exact" | "semantic_exact";
+/** Bilan du mode « Mot exact » : totaux complets, quelle que soit la page affichée. */
+export interface ExactSummary {
+  term: string;
+  normalized: string;
+  prefix: boolean;
+  total: number;
+  passage_total: number;
+  offset: number;
+  limit: number;
+  next_offset: number | null;
+  documents: { document_id: string; name: string; count: number; passages: number }[];
+  duration_seconds: number;
+}
+/** Bilan du mode « Sens + mot exact ». */
+export interface FusionSummary {
+  query: string;
+  required: string[];
+  terms: { term: string; passages: number; weight: number }[];
+  semantic_count: number;
+  exact_count: number;
+  fusion: { method: "rrf"; k: number; depth: number };
 }
 export type AnalysisInput =
   | { dossier: string; document: string }
@@ -99,8 +130,9 @@ export interface Source {
 }
 
 export interface SearchResponse {
-  retrieval: {diversify: boolean; mode: "semantic"; document_ids: string[] | null};
+  retrieval: {diversify: boolean; mode: SearchKind; document_ids: string[] | null};
   results: Hit[];
+  exact?: ExactSummary | FusionSummary;
   assessment: {
     coverage: "direct" | "partial" | "context" | "none" | "contradictory";
     summary: { text: string; passage_ids: string[] }[];
@@ -360,6 +392,8 @@ export interface HistoryPassage {
 }
 export interface HistoryDetails {
   quick?: boolean;
+  search_mode?: SearchKind;
+  occurrences?: number;
   coverage?: NonNullable<SearchResponse["assessment"]>["coverage"] | null;
   document_names?: string[];
   passages?: HistoryPassage[];

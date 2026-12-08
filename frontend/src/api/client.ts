@@ -7,6 +7,7 @@ import type {
   Overview,
   GeneralAnswer,
   SearchResponse,
+  SearchKind,
   Dossier,
   DocumentLanguage,
   Job,
@@ -172,12 +173,19 @@ export const api = {
   documents: (id: string) =>
     request<SourceDocument[]>(scope(id) + "/documents"),
   search: (id: string, question: string, signal: AbortSignal, document_ids: string[] | null,
-    candidate_k: number, top_k: number, diversify: boolean, analysis = true) =>
+    candidate_k: number, top_k: number, diversify: boolean, analysis = true,
+    exact: { mode?: SearchKind; offset?: number; prefix?: boolean } = {}) =>
     request<SearchResponse>(scope(id) + "/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       // « analysis » n’est envoyé que pour la recherche rapide : un serveur plus ancien reste compatible.
-      body: JSON.stringify({ question, top_k, candidate_k, document_ids, diversify, ...(analysis ? {} : { analysis: false }) }),
+      // De même, mode, offset et prefix ne sont envoyés que hors de la recherche par le sens.
+      body: JSON.stringify({
+        question, top_k, candidate_k, document_ids, diversify, ...(analysis ? {} : { analysis: false }),
+        ...(exact.mode && exact.mode !== "semantic" ? { mode: exact.mode } : {}),
+        ...(exact.offset ? { offset: exact.offset } : {}),
+        ...(exact.prefix ? { prefix: true } : {}),
+      }),
       signal,
     }),
   translateExcerpt: (id: string, text: string, language: Language, signal: AbortSignal) =>

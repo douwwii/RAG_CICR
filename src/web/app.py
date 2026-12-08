@@ -10,7 +10,7 @@ from typing import Literal
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from pypdf.errors import PyPdfError
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -97,8 +97,11 @@ class SearchRequest(BaseModel):
     candidate_k: int | None = Field(default=None, ge=1, le=100, strict=True)
     diversify: bool = Field(default=False, strict=True)
     analysis: bool = Field(default=True, strict=True)
-    mode: Literal['semantic'] = 'semantic'
+    mode: Literal['semantic', 'exact', 'semantic_exact'] = 'semantic'
     document_ids: list[str] | None = Field(default=None, max_length=200)
+    # Mot exact seulement : pagination des passages (top_k par page) et recherche en début de mot.
+    offset: int = Field(default=0, ge=0, le=10_000_000, strict=True)
+    prefix: bool = Field(default=False, strict=True)
 
     @field_validator('question')
     @classmethod
@@ -106,6 +109,12 @@ class SearchRequest(BaseModel):
         if not value.strip():
             raise ValueError('La question est vide.')
         return value
+
+    @model_validator(mode='after')
+    def exact_options(self):
+        if self.mode != 'exact' and (self.offset or self.prefix):
+            raise ValueError('offset et prefix ne valent que pour le mode exact.')
+        return self
 
 
 class GeneralQuestion(BaseModel):
@@ -331,7 +340,9 @@ def create_app(factory=WebService):
         return request.app.state.service.search_analysis(dossier_id, body.question, body.top_k,
                                                          candidate_k=body.candidate_k,
                                                          mode=body.mode, document_ids=body.document_ids,
-                                                         diversify=body.diversify, analysis=body.analysis)
+                                                         diversify=body.diversify, analysis=body.analysis,
+                                                         **(dict(offset=body.offset, prefix=body.prefix)
+                                                            if body.mode == 'exact' else {}))
 
     @app.post('/api/excerpt-translation')
     def excerpt_translation(body: ExcerptTranslationRequest, request: Request):

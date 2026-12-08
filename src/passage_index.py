@@ -62,21 +62,26 @@ class PassageIndex:
             if result.status != models.UpdateStatus.COMPLETED:
                 raise ValueError('Indexation Qdrant inachevée.')
 
-    def search(self, vector, embedder, dossier_id, document_ids, limit):
-        if not document_ids or not self.client.collection_exists(self.collection):
+    def search(self, vector, embedder, dossier_id, document_ids, limit, *, passage_ids=None):
+        if not document_ids or passage_ids == [] or not self.client.collection_exists(self.collection):
             return []
         self.ensure(embedder)
+        conditions = [
+            models.FieldCondition(key='dossier_id', match=models.MatchValue(value=dossier_id)),
+            models.FieldCondition(key='document_id', match=models.MatchAny(any=document_ids)),
+        ]
+        if passage_ids is not None:
+            # Classement par le sens restreint à des passages désignés (termes obligatoires).
+            conditions.append(models.HasIdCondition(has_id=list(passage_ids)))
         hits = self.client.query_points(
             self.collection, query=vector.tolist(), limit=limit, with_payload=True,
-            query_filter=models.Filter(must=[
-                models.FieldCondition(key='dossier_id', match=models.MatchValue(value=dossier_id)),
-                models.FieldCondition(key='document_id', match=models.MatchAny(any=document_ids)),
-            ]),
+            query_filter=models.Filter(must=conditions),
         ).points
         results = []
         for hit in hits:
             p = IndexedPassage.model_validate(hit.payload)
-            if p.dossier_id != dossier_id or p.document_id not in document_ids or str(hit.id) != p.passage_id:
+            if p.dossier_id != dossier_id or p.document_id not in document_ids or str(hit.id) != p.passage_id \
+                    or (passage_ids is not None and p.passage_id not in passage_ids):
                 raise ValueError('Résultat hors dossier ou identifiant incohérent.')
             results.append((p, hit.score))
         return results

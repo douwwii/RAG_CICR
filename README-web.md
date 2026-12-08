@@ -95,7 +95,7 @@ Aucun délai local n’est imposé à un import : la segmentation Qwen et l’OC
 
 ## Recherche sémantique
 
-La question est reformulée par Qwen, encodée par BGE-M3, puis comparée aux passages du dossier sélectionné (et des documents cochés). Qwen reclasse ensuite les candidats en jugeant la **question originale**. L’API n’accepte que `mode=semantic`.
+La question est reformulée par Qwen, encodée par BGE-M3, puis comparée aux passages du dossier sélectionné (et des documents cochés). Qwen reclasse ensuite les candidats en jugeant la **question originale**. C’est le mode par défaut (`mode=semantic`, ou mode absent) ; deux autres modes, [Mot exact](#mot-exact) et [Sens + mot exact](#sens--mot-exact), se choisissent au-dessus de la question.
 
 - **Curseurs** : 1 à 100 passages examinés (`candidate_k`, 30 par défaut) et 1 à 100 résultats affichés (`top_k`, 5 par défaut). Des valeurs élevées ralentissent la recherche.
 - **Diversifier les documents** (`diversify`, désactivé par défaut) : réserve la moitié du budget de candidats aux meilleurs passages globaux et le reste au meilleur passage de chaque autre document.
@@ -106,6 +106,29 @@ La question est reformulée par Qwen, encodée par BGE-M3, puis comparée aux pa
 - **Cache** : les 32 dernières analyses réussies sont gardées en mémoire ; redémarrer le backend le vide.
 
 Le score affiché est une similarité cosinus : il ne fixe pas l’ordre final et n’est pas une probabilité de vérité. Les catégories et justifications sont des jugements du modèle, à vérifier dans la source.
+
+### Mot exact
+
+`mode=exact` renvoie **toutes** les occurrences d’un mot, d’un nom, d’un numéro ou d’une expression dans les pièces publiées du dossier (ou les pièces cochées), sans Qwen ni encodeur. Des guillemets autour de toute la saisie sont retirés.
+
+- **Tolérances** : casse ; accents, y compris décomposés ; ligatures (`ß`/`ss`, `œ`, `ﬁ`) ; guillemets, apostrophes et tirets typographiques ; blancs multiples et retours à la ligne entre deux mots ; un tiret vaut un blanc entre deux parties (`Al-Gharib`, `Al Gharib`, `Al-⏎Gharib`) ; diacritiques, hamza sur alif et tatweel arabes, formes de présentation arabes (ligature lam-alif comprise) ; proclitiques arabes accolés (`و ف ب ل ك`, deux au plus). Aucune recherche approchée : une autre orthographe (`Raslen`) relève du mode sémantique. Un mot coupé en fin de ligne par un trait d’union (`tor-⏎ture`) n’est pas reconnu.
+- **Mot entier** par défaut ; `prefix: true` (case « Début de mot ») cherche les mots qui commencent par le terme (`tortur` trouve `torture` et `tortured`).
+- **Réponse** : `exact.total` (occurrences), `exact.documents` (occurrences et passages par pièce), `exact.passage_total`, puis une page de passages (`top_k` par page, 1 à 100, et `offset`, `exact.next_offset` pour la suite). Les totaux portent toujours sur tout le périmètre. Chaque résultat garde le format habituel (carnet, lecteur et traduction inchangés) avec `start`, `end`, `matches` (positions dans le texte source, fin exclue) et `page` (page de la première occurrence) ; `score` vaut `null`. Une occurrence à cheval sur deux passages, ou hors passage, est montrée dans un extrait exact de la source qui l’entoure.
+- **Champs structurés** des anciens dossiers : couverts, à partir des valeurs indexées.
+- **Durée** : sur un texte de 4,35 millions de caractères (1 337 pages), environ 0,5 s au premier appel (lecture et repli du texte), puis 10 à 160 ms par recherche selon la fréquence du terme. Voir les [sources](wiki/Sources.md#décisions-issues-des-mesures-passées).
+
+`offset` et `prefix` sont refusés (HTTP 422) avec les autres modes.
+
+### Sens + mot exact
+
+`mode=semantic_exact` fusionne deux canaux, puis applique le reranking Qwen habituel et ses replis :
+
+- **Sens** : les 100 meilleurs passages BGE-M3 pour la question reformulée (diversifiés si demandé, sauf avec un terme obligatoire).
+- **Mot exact** : les passages qui contiennent les termes distinctifs de la question, pondérés par rareté dans le périmètre (idf). Un terme présent dans plus de 5 % des passages est ignoré ; au plus 12 termes. Si la langue du dossier est définie, les termes viennent de la reformulation dans cette langue (les noms et nombres de la question d’origine y sont conservés par le contrôle de reformulation) ; sinon, de la question et de sa reformulation. Sans reformulation acceptée, la question d’origine sert seule.
+- **Fusion** par rangs (RRF, k = 60) puis troncature à `candidate_k` (100 au plus) : un passage présent dans les deux canaux remonte, même au-delà des 30 premiers du sens.
+- **Terme obligatoire** : un terme entre guillemets (`"…"`, `“…”`, `« … »`) doit figurer dans chaque résultat (mêmes tolérances que le mot exact). Le classement par le sens est alors restreint aux passages qui le contiennent.
+
+La réponse ajoute `exact` (reformulation utilisée, termes obligatoires, termes retenus avec leur nombre de passages et leur poids) ; chaque résultat indique `channels` et les occurrences à surligner (`matches`).
 
 ### Prompts actifs
 

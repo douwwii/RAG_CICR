@@ -127,15 +127,32 @@ function ExcerptTranslationState({
   return children(showTranslation ? translation : undefined, controls);
 }
 
+/** Texte original, les plages données (relatives au texte, fin exclue) étant surlignées. */
+function marked(text: string, highlights: [number, number][]) {
+  const parts: ReactNode[] = [];
+  let cursor = 0;
+  for (const [from, to] of highlights) {
+    if (from < cursor || to > text.length || to <= from) continue;
+    parts.push(text.slice(cursor, from));
+    parts.push(<mark key={from}>{text.slice(from, to)}</mark>);
+    cursor = to;
+  }
+  parts.push(text.slice(cursor));
+  return parts;
+}
+
 export function ExcerptText({
   original,
   translation,
   className,
+  highlights,
   as: Text = "p",
 }: {
   original: string;
   translation?: string;
   className?: string;
+  /** Occurrences à surligner dans l’original ; une traduction n’est jamais surlignée. */
+  highlights?: [number, number][];
   as?: "p" | "pre" | "h2";
 }) {
   const { language, t } = useLanguage();
@@ -151,7 +168,8 @@ export function ExcerptText({
         dir="auto"
         lang={translation ? language : undefined}
       >
-        {translation ?? original}
+        {translation ??
+          (highlights?.length ? marked(original, highlights) : original)}
       </Text>
     </>
   );
@@ -160,11 +178,12 @@ export function ExcerptText({
 export function TranslatableExcerpt({
   className,
   text,
+  highlights,
   ...props
 }: Pick<
   TranslationProps,
   "dossier" | "documentLanguage" | "translateLabel" | "text"
-> & { className?: string }) {
+> & { className?: string; highlights?: [number, number][] }) {
   return (
     <ExcerptTranslations {...props} text={text}>
       {(translation, controls) => (
@@ -173,6 +192,7 @@ export function TranslatableExcerpt({
             original={text}
             translation={translation}
             className={className}
+            highlights={highlights}
           />
           {controls}
         </>
