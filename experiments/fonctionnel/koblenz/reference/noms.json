@@ -1,0 +1,1961 @@
+{
+  "documents": [
+    {
+      "file": "koblenz-rapport-01.pdf",
+      "names": [
+        {
+          "type": "organization",
+          "name": "Internationales Forschungs- und Dokumentationszentrum Kriegsverbrecherprozesse",
+          "written_forms": [
+            "Internationales Forschungs- und Dokumentationszentrum Kriegsverbrecherprozesse"
+          ],
+          "first_page": 1,
+          "quote": "INTERNATIONALES FORSCHUNGS- UND DOKUMENTATIONSZENTRUM KRIEGSVERBRECHERPROZESSE 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial",
+          "optional": true,
+          "note_fr": "En-tête répété de l'auteur du rapport."
+        },
+        {
+          "type": "person",
+          "name": "Anwar Raslan",
+          "written_forms": [
+            "Anwar Raslan",
+            "Raslan",
+            "Anwar-Raslan"
+          ],
+          "first_page": 1,
+          "quote": "INTERNATIONALES FORSCHUNGS- UND DOKUMENTATIONSZENTRUM KRIEGSVERBRECHERPROZESSE 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 1"
+        },
+        {
+          "type": "person",
+          "name": "Eyad Al-Gharib",
+          "written_forms": [
+            "Eyad Al-Gharib",
+            "Eyad Al Gharib",
+            "Eyad al-Gharib",
+            "Al Gharib",
+            "Al-Gharib"
+          ],
+          "first_page": 1,
+          "quote": "UND DOKUMENTATIONSZENTRUM KRIEGSVERBRECHERPROZESSE 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 1 Hearing dates of April"
+        },
+        {
+          "type": "organization",
+          "name": "Higher Regional Court",
+          "written_forms": [
+            "Higher Regional Court"
+          ],
+          "first_page": 1,
+          "quote": "DOKUMENTATIONSZENTRUM KRIEGSVERBRECHERPROZESSE 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 1 Hearing dates of April 23, 24, 27, 28 & 29,"
+        },
+        {
+          "type": "place",
+          "name": "Koblenz",
+          "written_forms": [
+            "Koblenz"
+          ],
+          "first_page": 1,
+          "quote": "1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 1 Hearing dates of April 23, 24, 27, 28 & 29, 2020"
+        },
+        {
+          "type": "place",
+          "name": "Germany",
+          "written_forms": [
+            "Germany"
+          ],
+          "first_page": 1,
+          "quote": "1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 1 Hearing dates of April 23, 24, 27, 28 & 29, 2020 Highlights"
+        },
+        {
+          "type": "organization",
+          "name": "Branch 251",
+          "written_forms": [
+            "Branch 251",
+            "Al-Khatib"
+          ],
+          "first_page": 1,
+          "quote": "of the indictment were read out in court, including charges of torturing 4,000 persons at Al-Khatib (Branch 251), which led to 58 deaths • The proceedings were adjourned early because Anwar",
+          "accepted_types": [
+            "place"
+          ],
+          "note_fr": "Al-Khatib désigne la Branche 251."
+        },
+        {
+          "type": "person",
+          "name": "Caesar",
+          "written_forms": [
+            "Caesar"
+          ],
+          "first_page": 1,
+          "quote": "of investigating him • Other evidence obtained in the investigation included the Caesar photos, 3 documents signed by Anwar Raslan as head of Branch 251, and media files/texts",
+          "optional": true,
+          "note_fr": "Pseudonyme de l'auteur des photos ; accepté, non exigé."
+        },
+        {
+          "type": "person",
+          "name": "Hafez Al-Assad",
+          "written_forms": [
+            "Hafez Al-Assad"
+          ],
+          "first_page": 1,
+          "quote": "and branches • The expert spoke about a history of torture and mistreatment under Hafez Al-Assad and Bashar Al-Assad • Many attorneys questioned the expertise of the witness and"
+        },
+        {
+          "type": "person",
+          "name": "Bashar Al-Assad",
+          "written_forms": [
+            "Bashar Al-Assad"
+          ],
+          "first_page": 1,
+          "quote": "• The expert spoke about a history of torture and mistreatment under Hafez Al-Assad and Bashar Al-Assad • Many attorneys questioned the expertise of the witness and challenged her on certain"
+        },
+        {
+          "type": "person",
+          "name": "Anne Kerber",
+          "written_forms": [
+            "Anne Kerber",
+            "Kerber"
+          ],
+          "first_page": 2,
+          "quote": "DOKUMENTATIONSZENTRUM KRIEGSVERBRECHERPROZESSE 2 Judges and Parties: The Chief Judge Dr. Anne Kerber introduced herself and the remaining panel members: Judges Wiedner, Jeserich, Lenz,"
+        },
+        {
+          "type": "person",
+          "name": "Wiedner",
+          "written_forms": [
+            "Wiedner"
+          ],
+          "first_page": 2,
+          "quote": "Chief Judge Dr. Anne Kerber introduced herself and the remaining panel members: Judges Wiedner, Jeserich, Lenz, Kapischke, Zeitler-Hetger and Schlagmann as supplementary judge. Then"
+        },
+        {
+          "type": "person",
+          "name": "Jeserich",
+          "written_forms": [
+            "Jeserich"
+          ],
+          "first_page": 2,
+          "quote": "Judge Dr. Anne Kerber introduced herself and the remaining panel members: Judges Wiedner, Jeserich, Lenz, Kapischke, Zeitler-Hetger and Schlagmann as supplementary judge. Then she asked"
+        },
+        {
+          "type": "person",
+          "name": "Lenz",
+          "written_forms": [
+            "Lenz"
+          ],
+          "first_page": 2,
+          "quote": "Anne Kerber introduced herself and the remaining panel members: Judges Wiedner, Jeserich, Lenz, Kapischke, Zeitler-Hetger and Schlagmann as supplementary judge. Then she asked the"
+        },
+        {
+          "type": "person",
+          "name": "Kapischke",
+          "written_forms": [
+            "Kapischke"
+          ],
+          "first_page": 2,
+          "quote": "introduced herself and the remaining panel members: Judges Wiedner, Jeserich, Lenz, Kapischke, Zeitler-Hetger and Schlagmann as supplementary judge. Then she asked the Accused Anwar"
+        },
+        {
+          "type": "person",
+          "name": "Zeitler-Hetger",
+          "written_forms": [
+            "Zeitler-Hetger"
+          ],
+          "first_page": 2,
+          "quote": "herself and the remaining panel members: Judges Wiedner, Jeserich, Lenz, Kapischke, Zeitler-Hetger and Schlagmann as supplementary judge. Then she asked the Accused Anwar Raslan to"
+        },
+        {
+          "type": "person",
+          "name": "Schlagmann",
+          "written_forms": [
+            "Schlagmann"
+          ],
+          "first_page": 2,
+          "quote": "remaining panel members: Judges Wiedner, Jeserich, Lenz, Kapischke, Zeitler-Hetger and Schlagmann as supplementary judge. Then she asked the Accused Anwar Raslan to pronounce his name."
+        },
+        {
+          "type": "place",
+          "name": "Homs",
+          "written_forms": [
+            "Homs"
+          ],
+          "first_page": 2,
+          "quote": "his name. Judge Kerber introduced the Accused: Anwar Raslan, born February 3, 1963 in Homs, currently detained in Koblenz, and his defence lawyers Michael Böcker from Berlin and"
+        },
+        {
+          "type": "person",
+          "name": "Michael Böcker",
+          "written_forms": [
+            "Michael Böcker"
+          ],
+          "first_page": 2,
+          "quote": "born February 3, 1963 in Homs, currently detained in Koblenz, and his defence lawyers Michael Böcker from Berlin and Arne Bodenstein from Karlsruhe. Eyad al-Gharib, born May 25, 1976 in"
+        },
+        {
+          "type": "person",
+          "name": "Arne Bodenstein",
+          "written_forms": [
+            "Arne Bodenstein"
+          ],
+          "first_page": 2,
+          "quote": "currently detained in Koblenz, and his defence lawyers Michael Böcker from Berlin and Arne Bodenstein from Karlsruhe. Eyad al-Gharib, born May 25, 1976 in Damascus, currently detained in"
+        },
+        {
+          "type": "place",
+          "name": "Berlin",
+          "written_forms": [
+            "Berlin"
+          ],
+          "first_page": 2,
+          "quote": "1963 in Homs, currently detained in Koblenz, and his defence lawyers Michael Böcker from Berlin and Arne Bodenstein from Karlsruhe. Eyad al-Gharib, born May 25, 1976 in Damascus,"
+        },
+        {
+          "type": "place",
+          "name": "Karlsruhe",
+          "written_forms": [
+            "Karlsruhe"
+          ],
+          "first_page": 2,
+          "quote": "in Koblenz, and his defence lawyers Michael Böcker from Berlin and Arne Bodenstein from Karlsruhe. Eyad al-Gharib, born May 25, 1976 in Damascus, currently detained in Wittlich, and his"
+        },
+        {
+          "type": "place",
+          "name": "Damascus",
+          "written_forms": [
+            "Damascus"
+          ],
+          "first_page": 2,
+          "quote": "from Berlin and Arne Bodenstein from Karlsruhe. Eyad al-Gharib, born May 25, 1976 in Damascus, currently detained in Wittlich, and his defence lawyers Hannes Linke from Karlsruhe and"
+        },
+        {
+          "type": "place",
+          "name": "Wittlich",
+          "written_forms": [
+            "Wittlich"
+          ],
+          "first_page": 2,
+          "quote": "from Karlsruhe. Eyad al-Gharib, born May 25, 1976 in Damascus, currently detained in Wittlich, and his defence lawyers Hannes Linke from Karlsruhe and Matthias Schuster from Berlin."
+        },
+        {
+          "type": "person",
+          "name": "Hannes Linke",
+          "written_forms": [
+            "Hannes Linke"
+          ],
+          "first_page": 2,
+          "quote": "born May 25, 1976 in Damascus, currently detained in Wittlich, and his defence lawyers Hannes Linke from Karlsruhe and Matthias Schuster from Berlin. The Federal Prosecutor General is"
+        },
+        {
+          "type": "person",
+          "name": "Matthias Schuster",
+          "written_forms": [
+            "Matthias Schuster"
+          ],
+          "first_page": 2,
+          "quote": "currently detained in Wittlich, and his defence lawyers Hannes Linke from Karlsruhe and Matthias Schuster from Berlin. The Federal Prosecutor General is represented by senior prosecutor Thomas"
+        },
+        {
+          "type": "organization",
+          "name": "Federal Prosecutor General",
+          "written_forms": [
+            "Federal Prosecutor General"
+          ],
+          "first_page": 2,
+          "quote": "his defence lawyers Hannes Linke from Karlsruhe and Matthias Schuster from Berlin. The Federal Prosecutor General is represented by senior prosecutor Thomas Klinge and prosecutor Löbner. Joint plaintiffs"
+        },
+        {
+          "type": "person",
+          "name": "Thomas Klinge",
+          "written_forms": [
+            "Thomas Klinge"
+          ],
+          "first_page": 2,
+          "quote": "Schuster from Berlin. The Federal Prosecutor General is represented by senior prosecutor Thomas Klinge and prosecutor Löbner. Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair,"
+        },
+        {
+          "type": "person",
+          "name": "Löbner",
+          "written_forms": [
+            "Löbner"
+          ],
+          "first_page": 2,
+          "quote": "Prosecutor General is represented by senior prosecutor Thomas Klinge and prosecutor Löbner. Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana"
+        },
+        {
+          "type": "person",
+          "name": "Hashish",
+          "written_forms": [
+            "Hashish"
+          ],
+          "first_page": 2,
+          "quote": "by senior prosecutor Thomas Klinge and prosecutor Löbner. Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick"
+        },
+        {
+          "type": "person",
+          "name": "Muqdad",
+          "written_forms": [
+            "Muqdad"
+          ],
+          "first_page": 2,
+          "quote": "prosecutor Thomas Klinge and prosecutor Löbner. Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick Kroker and"
+        },
+        {
+          "type": "person",
+          "name": "El-Tinawi",
+          "written_forms": [
+            "El-Tinawi"
+          ],
+          "first_page": 2,
+          "quote": "Thomas Klinge and prosecutor Löbner. Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick Kroker and Scharmer from"
+        },
+        {
+          "type": "person",
+          "name": "Ghrair",
+          "written_forms": [
+            "Ghrair"
+          ],
+          "first_page": 2,
+          "quote": "Klinge and prosecutor Löbner. Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick Kroker and Scharmer from Berlin."
+        },
+        {
+          "type": "person",
+          "name": "Al-Kalous",
+          "written_forms": [
+            "Al-Kalous"
+          ],
+          "first_page": 2,
+          "quote": "and prosecutor Löbner. Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick Kroker and Scharmer from Berlin. Messrs"
+        },
+        {
+          "type": "person",
+          "name": "Kana",
+          "written_forms": [
+            "Kana"
+          ],
+          "first_page": 2,
+          "quote": "Joint plaintiffs are Messrs Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick Kroker and Scharmer from Berlin. Messrs Fayad and"
+        },
+        {
+          "type": "person",
+          "name": "Patrick Kroker",
+          "written_forms": [
+            "Patrick Kroker"
+          ],
+          "first_page": 2,
+          "quote": "Hashish, Muqdad, El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick Kroker and Scharmer from Berlin. Messrs Fayad and Al-Shaar, are represented by their lawyer"
+        },
+        {
+          "type": "person",
+          "name": "Scharmer",
+          "written_forms": [
+            "Scharmer"
+          ],
+          "first_page": 2,
+          "quote": "El-Tinawi, Ghrair, Al-Kalous, and Mrs Kana with their lawyers, Dr. Patrick Kroker and Scharmer from Berlin. Messrs Fayad and Al-Shaar, are represented by their lawyer Khubaib Ali"
+        },
+        {
+          "type": "person",
+          "name": "Fayad",
+          "written_forms": [
+            "Fayad"
+          ],
+          "first_page": 2,
+          "quote": "and Mrs Kana with their lawyers, Dr. Patrick Kroker and Scharmer from Berlin. Messrs Fayad and Al-Shaar, are represented by their lawyer Khubaib Ali Mohammed. Mr. Kala is not",
+          "note_fr": "Partie civile « Mr Fayad » (p. 2) ; peut être Firas Al-Fayyad (p. 6), non affirmé par la pièce."
+        },
+        {
+          "type": "person",
+          "name": "Al-Shaar",
+          "written_forms": [
+            "Al-Shaar"
+          ],
+          "first_page": 2,
+          "quote": "Kana with their lawyers, Dr. Patrick Kroker and Scharmer from Berlin. Messrs Fayad and Al-Shaar, are represented by their lawyer Khubaib Ali Mohammed. Mr. Kala is not present, but"
+        },
+        {
+          "type": "person",
+          "name": "Khubaib Ali Mohammed",
+          "written_forms": [
+            "Khubaib Ali Mohammed"
+          ],
+          "first_page": 2,
+          "quote": "and Scharmer from Berlin. Messrs Fayad and Al-Shaar, are represented by their lawyer Khubaib Ali Mohammed. Mr. Kala is not present, but represented by his lawyer Andreas Schulz. Messrs Jubaiji"
+        },
+        {
+          "type": "person",
+          "name": "Kala",
+          "written_forms": [
+            "Kala"
+          ],
+          "first_page": 2,
+          "quote": "Messrs Fayad and Al-Shaar, are represented by their lawyer Khubaib Ali Mohammed. Mr. Kala is not present, but represented by his lawyer Andreas Schulz. Messrs Jubaiji and Hazem"
+        },
+        {
+          "type": "person",
+          "name": "Andreas Schulz",
+          "written_forms": [
+            "Andreas Schulz"
+          ],
+          "first_page": 2,
+          "quote": "their lawyer Khubaib Ali Mohammed. Mr. Kala is not present, but represented by his lawyer Andreas Schulz. Messrs Jubaiji and Hazem are not present, but represented by their lawyer Manuel Reiger"
+        },
+        {
+          "type": "person",
+          "name": "Jubaiji",
+          "written_forms": [
+            "Jubaiji"
+          ],
+          "first_page": 2,
+          "quote": "Mohammed. Mr. Kala is not present, but represented by his lawyer Andreas Schulz. Messrs Jubaiji and Hazem are not present, but represented by their lawyer Manuel Reiger from Stuttgart"
+        },
+        {
+          "type": "person",
+          "name": "Hazem",
+          "written_forms": [
+            "Hazem"
+          ],
+          "first_page": 2,
+          "quote": "Mr. Kala is not present, but represented by his lawyer Andreas Schulz. Messrs Jubaiji and Hazem are not present, but represented by their lawyer Manuel Reiger from Stuttgart and Dr."
+        },
+        {
+          "type": "person",
+          "name": "Manuel Reiger",
+          "written_forms": [
+            "Manuel Reiger"
+          ],
+          "first_page": 2,
+          "quote": "Andreas Schulz. Messrs Jubaiji and Hazem are not present, but represented by their lawyer Manuel Reiger from Stuttgart and Dr. Anna Oehmichen from Mainz. Arabic-German translators were sworn."
+        },
+        {
+          "type": "place",
+          "name": "Stuttgart",
+          "written_forms": [
+            "Stuttgart"
+          ],
+          "first_page": 2,
+          "quote": "Jubaiji and Hazem are not present, but represented by their lawyer Manuel Reiger from Stuttgart and Dr. Anna Oehmichen from Mainz. Arabic-German translators were sworn. Prosecution"
+        },
+        {
+          "type": "person",
+          "name": "Anna Oehmichen",
+          "written_forms": [
+            "Anna Oehmichen"
+          ],
+          "first_page": 2,
+          "quote": "are not present, but represented by their lawyer Manuel Reiger from Stuttgart and Dr. Anna Oehmichen from Mainz. Arabic-German translators were sworn. Prosecution Introductory Statement The"
+        },
+        {
+          "type": "place",
+          "name": "Mainz",
+          "written_forms": [
+            "Mainz"
+          ],
+          "first_page": 2,
+          "quote": "but represented by their lawyer Manuel Reiger from Stuttgart and Dr. Anna Oehmichen from Mainz. Arabic-German translators were sworn. Prosecution Introductory Statement The prosecution"
+        },
+        {
+          "type": "person",
+          "name": "Abo Al-Ghadab",
+          "written_forms": [
+            "Abo Al-Ghadab"
+          ],
+          "first_page": 2,
+          "quote": "and hitting the genitalia so that urination would be painful. One torturer was named as Abo Al-Ghadab أبو الغضب Accused Eyad Al Gharib denied the charges against him. The Chief Judge noted"
+        },
+        {
+          "type": "place",
+          "name": "Moabit",
+          "written_forms": [
+            "Moabit"
+          ],
+          "first_page": 2,
+          "quote": "Raslan did not have enough time to speak with his lawyer, because he was transferred from Moabit prison in Berlin to Koblenz. Court was adjourned to permit the Accused to speak to his",
+          "accepted_types": [
+            "organization"
+          ],
+          "note_fr": "Prison de Moabit à Berlin."
+        },
+        {
+          "type": "person",
+          "name": "Manuel Deußing",
+          "written_forms": [
+            "Manuel Deußing",
+            "Deußing"
+          ],
+          "first_page": 3,
+          "quote": "with the calling of a witness to testify after taking an oath. Testimony of Inspector Deußing Witness Manuel Deußing, a 36-year-old inspector in the criminal police of state Baden-"
+        },
+        {
+          "type": "place",
+          "name": "Baden-Württemberg",
+          "written_forms": [
+            "Baden-Württemberg"
+          ],
+          "first_page": 3,
+          "quote": "Deußing Witness Manuel Deußing, a 36-year-old inspector in the criminal police of state Baden- Württemberg, testified as to his investigation concerning Anwar Raslan which began in November 2017."
+        },
+        {
+          "type": "place",
+          "name": "Marienfeld-Berlin",
+          "written_forms": [
+            "Marienfeld-Berlin"
+          ],
+          "first_page": 3,
+          "quote": "in Branch 251 and “problems with the opposition”. Accused Anwar Raslan used to live in Marienfeld-Berlin. A visa to travel to Switzerland was mentioned, but the context was not clear. Inspector"
+        },
+        {
+          "type": "place",
+          "name": "Switzerland",
+          "written_forms": [
+            "Switzerland"
+          ],
+          "first_page": 3,
+          "quote": "opposition”. Accused Anwar Raslan used to live in Marienfeld-Berlin. A visa to travel to Switzerland was mentioned, but the context was not clear. Inspector Deußing inquired with the German"
+        },
+        {
+          "type": "organization",
+          "name": "German Ministry of Interior",
+          "written_forms": [
+            "German Ministry of Interior"
+          ],
+          "first_page": 3,
+          "quote": "was mentioned, but the context was not clear. Inspector Deußing inquired with the German Ministry of Interior concerning the Accused and the latter confirmed that Anwar Raslan had been an officer in"
+        },
+        {
+          "type": "organization",
+          "name": "Branch 285",
+          "written_forms": [
+            "Branch 285"
+          ],
+          "first_page": 3,
+          "quote": "confirmed that Anwar Raslan had been an officer in the Syrian government. He worked in Branch 285 as well as Branch 251. Inspector Deußing also asked about Anwar Raslan to the Commission"
+        },
+        {
+          "type": "organization",
+          "name": "Commission for Justice and Accountability",
+          "written_forms": [
+            "Commission for Justice and Accountability",
+            "CIJA"
+          ],
+          "first_page": 3,
+          "quote": "Branch 285 as well as Branch 251. Inspector Deußing also asked about Anwar Raslan to the Commission for Justice and Accountability (CIJA), while the inspector ran a parallel investigation about the structure and the"
+        },
+        {
+          "type": "organization",
+          "name": "Federal Foreign Office",
+          "written_forms": [
+            "Federal Foreign Office",
+            "German Ministry of Foreign Affairs",
+            "Ministry of Foreign Affairs"
+          ],
+          "first_page": 4,
+          "quote": "of detainees, including torture and deaths, in Syrian prisons between 2011 and 2013]. The German Ministry of Foreign Affairs confirmed 28,000 names of individuals depicted in the photographs. German authorities"
+        },
+        {
+          "type": "person",
+          "name": "Laura Thurmann",
+          "written_forms": [
+            "Laura Thurmann",
+            "Thurmann"
+          ],
+          "first_page": 4,
+          "quote": "will be excluded from participation and will be fined up to 1000 euros. Testimony of Ms. Laura Thurmann The 1st witness was Laura Thurmann, 30 years-old, an employee of the Federal Criminal"
+        },
+        {
+          "type": "organization",
+          "name": "Federal Criminal Police office",
+          "written_forms": [
+            "Federal Criminal Police office"
+          ],
+          "first_page": 4,
+          "quote": "Ms. Laura Thurmann The 1st witness was Laura Thurmann, 30 years-old, an employee of the Federal Criminal Police office. She was nominated by the prosecution to be questioned and is an “expert in conflict"
+        },
+        {
+          "type": "place",
+          "name": "Manchester",
+          "written_forms": [
+            "Manchester"
+          ],
+          "first_page": 4,
+          "quote": "by the prosecution to be questioned and is an “expert in conflict research” from Manchester, England."
+        },
+        {
+          "type": "place",
+          "name": "England",
+          "written_forms": [
+            "England"
+          ],
+          "first_page": 4,
+          "quote": "the prosecution to be questioned and is an “expert in conflict research” from Manchester, England."
+        },
+        {
+          "type": "organization",
+          "name": "Baath party",
+          "written_forms": [
+            "Baath party",
+            "Baath"
+          ],
+          "first_page": 5,
+          "quote": "Ms. Thurmann testified about the history and the situation in Syria, including how Baath party was founded and how Bashar al-Assad rose to power. She said that torture and massacres"
+        },
+        {
+          "type": "place",
+          "name": "Israel",
+          "written_forms": [
+            "Israel"
+          ],
+          "first_page": 5,
+          "quote": "the Alawite religion and “tension” with Sunnis. The Baath party used the conflict with Israel for its own agenda and suppressed any opposition. The March 2011 Uprising Ms. Thurmann"
+        },
+        {
+          "type": "place",
+          "name": "Daraa",
+          "written_forms": [
+            "Daraa"
+          ],
+          "first_page": 5,
+          "quote": "release of the detainees, for example), but did nothing. In 2011, demonstrations began in Daraa. Children were detained and tortured, which led to a demonstration in the market in"
+        },
+        {
+          "type": "place",
+          "name": "Duma",
+          "written_forms": [
+            "Duma"
+          ],
+          "first_page": 5,
+          "quote": "resulted in death and detention, resulting in more (peaceful) demonstrations in Damascus, Duma, etc. In mid-March, there were civilian victims. She said that the death toll rose from"
+        },
+        {
+          "type": "place",
+          "name": "Syria",
+          "written_forms": [
+            "Syria"
+          ],
+          "first_page": 5,
+          "quote": "gave a historical overview of Bashar al-Assad’s rule and the current situation, including Syria’s religious background. She provided an overview of the use of torture in various"
+        },
+        {
+          "type": "person",
+          "name": "Hasan Turkmani",
+          "written_forms": [
+            "Hasan Turkmani"
+          ],
+          "first_page": 5,
+          "quote": "Sunnis. Asked to name some Sunnis that were in command positions, Ms. Thurmann identified Hasan Turkmani ,حسن تركماني Ali Mamlouk ,علي مملوك Sha’ban Ateyya شعبان عطية ,Makhlouf مخلوف [this point"
+        },
+        {
+          "type": "person",
+          "name": "Ali Mamlouk",
+          "written_forms": [
+            "Ali Mamlouk",
+            "Mamlouk"
+          ],
+          "first_page": 5,
+          "quote": "that were in command positions, Ms. Thurmann identified Hasan Turkmani ,حسن تركماني Ali Mamlouk ,علي مملوك Sha’ban Ateyya شعبان عطية ,Makhlouf مخلوف [this point was revisited later]. In"
+        },
+        {
+          "type": "person",
+          "name": "Sha’ban Ateyya",
+          "written_forms": [
+            "Sha’ban Ateyya"
+          ],
+          "first_page": 5,
+          "quote": "positions, Ms. Thurmann identified Hasan Turkmani ,حسن تركماني Ali Mamlouk ,علي مملوك Sha’ban Ateyya شعبان عطية ,Makhlouf مخلوف [this point was revisited later]. In February 2012, some"
+        },
+        {
+          "type": "person",
+          "name": "Hafez Makhlouf",
+          "written_forms": [
+            "Hafez Makhlouf",
+            "Makhlouf"
+          ],
+          "first_page": 5,
+          "quote": "identified Hasan Turkmani ,حسن تركماني Ali Mamlouk ,علي مملوك Sha’ban Ateyya شعبان عطية ,Makhlouf مخلوف [this point was revisited later]. In February 2012, some international journalists",
+          "note_fr": "« Makhlouf » seul p. 5 ; la défense le rattache à Hafez Makhlouf p. 7."
+        },
+        {
+          "type": "organization",
+          "name": "Army",
+          "written_forms": [
+            "Army"
+          ],
+          "first_page": 5,
+          "quote": "be found in universities, but that Alawites predominated in religious institutes, the Army, and the Baath party. Asked by the defence how 11% of the population could manage to rule",
+          "optional": true
+        },
+        {
+          "type": "person",
+          "name": "Firas Al-Fayyad",
+          "written_forms": [
+            "Firas Al-Fayyad"
+          ],
+          "first_page": 6,
+          "quote": "violence definitely increased in present times. The judge gave leave to a Plaintiff Firas Al-Fayyad فراس الفياض to ask the expert questions. He asked in Arabic whether Sunnis who sought to"
+        },
+        {
+          "type": "organization",
+          "name": "Palestine",
+          "written_forms": [
+            "Palestine"
+          ],
+          "first_page": 6,
+          "quote": "apparatuses were specialized in torture, Ms. Thurmann testified that branch 235 “Palestine” had a very bad reputation in torture. Asked about Asef Shawkat آصف شوكت and his family",
+          "optional": true,
+          "accepted_types": [
+            "place"
+          ],
+          "note_fr": "Surnom de la Branche 235."
+        },
+        {
+          "type": "person",
+          "name": "Asef Shawkat",
+          "written_forms": [
+            "Asef Shawkat"
+          ],
+          "first_page": 6,
+          "quote": "testified that branch 235 “Palestine” had a very bad reputation in torture. Asked about Asef Shawkat آصف شوكت and his family relationship to Bashar al-Assad, Ms. Thurmann said that they were"
+        },
+        {
+          "type": "organization",
+          "name": "FSA",
+          "written_forms": [
+            "FSA"
+          ],
+          "first_page": 6,
+          "quote": "relationships. She did not know what position he had. Asked about the homogeneity of the FSA and if it had Islamist orientations when it was founded, Ms. Thurmann did not know. Asked"
+        },
+        {
+          "type": "organization",
+          "name": "Military Intelligence",
+          "written_forms": [
+            "Military Intelligence"
+          ],
+          "first_page": 6,
+          "quote": "and others distributed throughout the country. They are classified, for example, as Military Intelligence Branches 227, 291, 235, etc. and General Intelligence Branch 255 (more of an",
+          "optional": true
+        },
+        {
+          "type": "organization",
+          "name": "General Intelligence Branch 255",
+          "written_forms": [
+            "General Intelligence Branch 255"
+          ],
+          "first_page": 6,
+          "quote": "are classified, for example, as Military Intelligence Branches 227, 291, 235, etc. and General Intelligence Branch 255 (more of an administrative branch), Branch 251 (she described the property, location),",
+          "optional": true
+        },
+        {
+          "type": "organization",
+          "name": "Central Crisis Management Cell",
+          "written_forms": [
+            "Central Crisis Management Cell",
+            "CCMC"
+          ],
+          "first_page": 6,
+          "quote": "that it had cooperated with other apparatuses to repress the opposition. Asked about the Central Crisis Management Cell (CCMC) and its purpose, Ms. Thurmann testified that it was a group that was founded by"
+        },
+        {
+          "type": "organization",
+          "name": "4th Division",
+          "written_forms": [
+            "4th Division"
+          ],
+          "first_page": 6,
+          "quote": "the demonstrations that rose in the country. The most important sections were the 4th Division and the Presidential Guards. She did not know whether there were military trials and if",
+          "optional": true
+        },
+        {
+          "type": "organization",
+          "name": "Presidential Guards",
+          "written_forms": [
+            "Presidential Guards"
+          ],
+          "first_page": 6,
+          "quote": "that rose in the country. The most important sections were the 4th Division and the Presidential Guards. She did not know whether there were military trials and if the intelligence relates to",
+          "optional": true
+        },
+        {
+          "type": "person",
+          "name": "Christine Bohlmann",
+          "written_forms": [
+            "Christine Bohlmann"
+          ],
+          "first_page": 7,
+          "quote": "about 6 spectators and 4 media present. The proceedings began at 9:30 a.m. Testimony of Christine Bohlmann The 1st witness was Christine Bohlmann, 35-years-old, who works at the Federal Office for"
+        },
+        {
+          "type": "organization",
+          "name": "Federal Office for Migration and Refugees",
+          "written_forms": [
+            "Federal Office for Migration and Refugees",
+            "BAMF"
+          ],
+          "first_page": 7,
+          "quote": "Christine Bohlmann The 1st witness was Christine Bohlmann, 35-years-old, who works at the Federal Office for Migration and Refugees (BAMF). She is a part of what is called the “decision centre”, where applications of"
+        },
+        {
+          "type": "person",
+          "name": "Abbas",
+          "written_forms": [
+            "Abbas"
+          ],
+          "first_page": 7,
+          "quote": "the judge to speak slowly. A copy of his Syrian passport was shown. His father’s name is Abbas عباس. His mother’s name is Ayyah آية. The stated profession was written as “Lawyer” حقوقي"
+        },
+        {
+          "type": "person",
+          "name": "Ayyah",
+          "written_forms": [
+            "Ayyah"
+          ],
+          "first_page": 7,
+          "quote": "of his Syrian passport was shown. His father’s name is Abbas عباس. His mother’s name is Ayyah آية. The stated profession was written as “Lawyer” حقوقي in Arabic. A copy of the"
+        },
+        {
+          "type": "place",
+          "name": "Amman",
+          "written_forms": [
+            "Amman"
+          ],
+          "first_page": 8,
+          "quote": "to Switzerland was shown for February 13, 2014 to February 24, 2014. A photo of a visa to Amman, Jordan was also shown. Accused Anwar Raslan arrived in Germany on July 26, 2014 and"
+        },
+        {
+          "type": "place",
+          "name": "Jordan",
+          "written_forms": [
+            "Jordan"
+          ],
+          "first_page": 8,
+          "quote": "was shown for February 13, 2014 to February 24, 2014. A photo of a visa to Amman, Jordan was also shown. Accused Anwar Raslan arrived in Germany on July 26, 2014 and applied for"
+        },
+        {
+          "type": "person",
+          "name": "Rita Drechsler",
+          "written_forms": [
+            "Rita Drechsler",
+            "Drechsler"
+          ],
+          "first_page": 8,
+          "quote": "granted political asylum on July 22, 2015 pursuant to basic law 16a. Testimony of Witness Rita Drechsler The 2nd witness was Rita Drechsler, 43-years-old, who works at the Federal Foreign Office"
+        },
+        {
+          "type": "organization",
+          "name": "Criminal Police Office in Berlin",
+          "written_forms": [
+            "Criminal Police Office in Berlin"
+          ],
+          "first_page": 8,
+          "quote": "at the Federal Foreign Office / Ministry of Foreign Affairs. She previously worked at the Criminal Police Office in Berlin. She stated that Anwar Raslan is a military officer (contrary to what is written in his"
+        },
+        {
+          "type": "place",
+          "name": "Geneva",
+          "written_forms": [
+            "Geneva"
+          ],
+          "first_page": 8,
+          "quote": "Anwar Raslan worked with the opposition between 2013 –2015 and participated in the Geneva conference. Ms. Drechsler testified that Anwar Raslan applied for asylum through the UN"
+        },
+        {
+          "type": "organization",
+          "name": "UN",
+          "written_forms": [
+            "UN"
+          ],
+          "first_page": 8,
+          "quote": "conference. Ms. Drechsler testified that Anwar Raslan applied for asylum through the UN asylum program in Jordan (according to Residence Act 23 section 2 and 3). His daughter,",
+          "optional": true
+        },
+        {
+          "type": "place",
+          "name": "Turkey",
+          "written_forms": [
+            "Turkey"
+          ],
+          "first_page": 8,
+          "quote": "in Jordan (according to Residence Act 23 section 2 and 3). His daughter, who lived in Turkey, had a baby, so he used a fabricated passport to visit her. He tried to travel to Germany"
+        },
+        {
+          "type": "person",
+          "name": "Tamara Huss",
+          "written_forms": [
+            "Tamara Huss"
+          ],
+          "first_page": 8,
+          "quote": "could have sought a travel document pursuant to the Residence Act.] Testimony of Witness Tamara Huss The 3rd witness was Tamara Huss, 53-years-old, who works at the Foreigners' Registration"
+        },
+        {
+          "type": "organization",
+          "name": "Foreigners' Registration Office",
+          "written_forms": [
+            "Foreigners' Registration Office"
+          ],
+          "first_page": 8,
+          "quote": "of Witness Tamara Huss The 3rd witness was Tamara Huss, 53-years-old, who works at the Foreigners' Registration Office. A copy of Anwar Raslan’s passport was shown with a visa to Germany June 11, 201[3] to"
+        }
+      ],
+      "codes_not_names": [
+        {
+          "text": "A Police Inspector / The Chief Judge / supplementary judge",
+          "raison_fr": "Fonctions sans nom."
+        },
+        {
+          "text": "Residence Act 23 section 2 and 3 ; basic law 16a",
+          "raison_fr": "Textes de loi."
+        },
+        {
+          "text": "Branch 235, 227, 291 (numéros seuls)",
+          "raison_fr": "Identifiants numériques sans nom propre ; acceptés s'ils sont extraits comme organisations, non exigés."
+        }
+      ]
+    },
+    {
+      "file": "koblenz-rapport-02.pdf",
+      "names": [
+        {
+          "type": "organization",
+          "name": "International Research and Documentation Centre for War Crimes Trials",
+          "written_forms": [
+            "International Research and Documentation Centre for War Crimes Trials"
+          ],
+          "first_page": 1,
+          "quote": "INTERNATIONAL RESEARCH AND DOCUMENTATION CENTRE FOR WAR CRIMES TRIALS 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial",
+          "optional": true,
+          "note_fr": "En-tête répété de l'auteur du rapport."
+        },
+        {
+          "type": "person",
+          "name": "Anwar Raslan",
+          "written_forms": [
+            "Anwar Raslan",
+            "Raslan"
+          ],
+          "first_page": 1,
+          "quote": "INTERNATIONAL RESEARCH AND DOCUMENTATION CENTRE FOR WAR CRIMES TRIALS 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 2"
+        },
+        {
+          "type": "person",
+          "name": "Eyad Al-Gharib",
+          "written_forms": [
+            "Eyad Al-Gharib",
+            "Al-Gharib",
+            "Al- Gharib"
+          ],
+          "first_page": 1,
+          "quote": "from the German government, including a translator, testified about their interviews with Eyad Al-Gharib during his asylum procedure. • Anwar Raslan’s defence counsel read his statement to the"
+        },
+        {
+          "type": "organization",
+          "name": "Higher Regional Court",
+          "written_forms": [
+            "Higher Regional Court"
+          ],
+          "first_page": 1,
+          "quote": "AND DOCUMENTATION CENTRE FOR WAR CRIMES TRIALS 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 2 Hearing dates of May 18 & 19, 2020"
+        },
+        {
+          "type": "place",
+          "name": "Koblenz",
+          "written_forms": [
+            "Koblenz"
+          ],
+          "first_page": 1,
+          "quote": "FOR WAR CRIMES TRIALS 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 2 Hearing dates of May 18 & 19, 2020 Highlights Trial"
+        },
+        {
+          "type": "place",
+          "name": "Germany",
+          "written_forms": [
+            "Germany"
+          ],
+          "first_page": 1,
+          "quote": "CRIMES TRIALS 1 TRIAL OF ANWAR RASLAN and EYAD AL GHARIB Higher Regional Court – Koblenz, Germany Trial Monitoring Report 2 Hearing dates of May 18 & 19, 2020 Highlights Trial Day 5 •"
+        },
+        {
+          "type": "place",
+          "name": "Syria",
+          "written_forms": [
+            "Syria"
+          ],
+          "first_page": 1,
+          "quote": "testified about her interactions with Anwar Raslan in Germany, and her knowledge about Syria’s religious groups and intelligence services. • Proceedings were adjourned until May 27,"
+        },
+        {
+          "type": "organization",
+          "name": "Federal Office for Migration and Refugees",
+          "written_forms": [
+            "Federal Office for Migration and Refugees",
+            "BAMF"
+          ],
+          "first_page": 1,
+          "quote": "1st witness was Marco Pütz, a 27-year-old case worker (“Sachbearbeiter” in German) at the Federal Office for Migration and Refugees (BAMF) who interviewed Accused Al-Gharib. A memorandum between the witness, Eyad"
+        },
+        {
+          "type": "person",
+          "name": "Marco Pütz",
+          "written_forms": [
+            "Marco Pütz",
+            "Pütz"
+          ],
+          "first_page": 1,
+          "quote": "and 14 individuals from the media present. The proceedings began at 9:30 am. Testimony of Marco Pütz The 1st witness was Marco Pütz, a 27-year-old case worker (“Sachbearbeiter” in German) at"
+        },
+        {
+          "type": "place",
+          "name": "Turkey",
+          "written_forms": [
+            "Turkey"
+          ],
+          "first_page": 1,
+          "quote": "was shown. According to the witness, Accused Al-Gharib stated that he had travelled from Turkey to Greece in 2016, stayed in Greece, and then moved to Germany in 2018. He travelled by"
+        },
+        {
+          "type": "place",
+          "name": "Greece",
+          "written_forms": [
+            "Greece"
+          ],
+          "first_page": 1,
+          "quote": "According to the witness, Accused Al-Gharib stated that he had travelled from Turkey to Greece in 2016, stayed in Greece, and then moved to Germany in 2018. He travelled by foot and by"
+        },
+        {
+          "type": "organization",
+          "name": "Branch 251",
+          "written_forms": [
+            "Branch 251",
+            "Al-Khatib Branch",
+            "Al-Khatib"
+          ],
+          "first_page": 1,
+          "quote": "lasts about 80-90 minutes. The defence asked Pütz if he asked Accused Al-Gharib about Branch 251, and Pütz said no.",
+          "accepted_types": [
+            "place"
+          ]
+        },
+        {
+          "type": "person",
+          "name": "Klaus Wöllner",
+          "written_forms": [
+            "Klaus Wöllner",
+            "Wöllner"
+          ],
+          "first_page": 2,
+          "quote": "INTERNATIONAL RESEARCH AND DOCUMENTATION CENTRE FOR WAR CRIMES TRIALS 2 Testimony of Klaus Wöllner The 2nd witness was Klaus Wöllner, a 46-year-old decision-maker (“Entscheider” in German)"
+        },
+        {
+          "type": "person",
+          "name": "Ahmad Abdullah",
+          "written_forms": [
+            "Ahmad Abdullah",
+            "Abdullah"
+          ],
+          "first_page": 2,
+          "quote": "translation of a type of bomb. [the issue was put to the translator of this interview, Ahmad Abdullah, who testified later the same day]. Wöllner said that Accused Al-Gharib told him he"
+        },
+        {
+          "type": "place",
+          "name": "Baghdad",
+          "written_forms": [
+            "Baghdad"
+          ],
+          "first_page": 2,
+          "quote": "the same day]. Wöllner said that Accused Al-Gharib told him he worked in Branch 251 (on Baghdad street in Damascus) until 2012. Accused Al-Gharib used to work in the “religions",
+          "note_fr": "« Baghdad street » à Damas (p. 2) puis la ville de Bagdad (p. 3)."
+        },
+        {
+          "type": "place",
+          "name": "Damascus",
+          "written_forms": [
+            "Damascus"
+          ],
+          "first_page": 2,
+          "quote": "said that Accused Al-Gharib told him he worked in Branch 251 (on Baghdad street in Damascus) until 2012. Accused Al-Gharib used to work in the “religions department,” where he"
+        },
+        {
+          "type": "place",
+          "name": "Al-Yarmouk",
+          "written_forms": [
+            "Al-Yarmouk"
+          ],
+          "first_page": 2,
+          "quote": "sermons in mosques. He worked in various locations between 2010 and 2011 (including Al-Yarmouk camp and Al-Hajar Al-Aswad). Wöllner testified that when he asked Accused Al-Gharib why",
+          "note_fr": "Camp d'Al-Yarmouk."
+        },
+        {
+          "type": "place",
+          "name": "Al-Hajar Al-Aswad",
+          "written_forms": [
+            "Al-Hajar Al-Aswad"
+          ],
+          "first_page": 2,
+          "quote": "He worked in various locations between 2010 and 2011 (including Al-Yarmouk camp and Al-Hajar Al-Aswad). Wöllner testified that when he asked Accused Al-Gharib why he wanted to leave his job,"
+        },
+        {
+          "type": "organization",
+          "name": "Division 40",
+          "written_forms": [
+            "Division 40"
+          ],
+          "first_page": 2,
+          "quote": "Syrian civilians. He worked in Al-Khatib Branch , ﻓرع اﻟﺧطﯾب and then was transferred to division 40, near the president’s house, which was under Hafez Makhlouf’s ﺣﺎﻓظ ﻣﺧﻠوف command."
+        },
+        {
+          "type": "person",
+          "name": "Hafez Makhlouf",
+          "written_forms": [
+            "Hafez Makhlouf"
+          ],
+          "first_page": 2,
+          "quote": "and then was transferred to division 40, near the president’s house, which was under Hafez Makhlouf’s ﺣﺎﻓظ ﻣﺧﻠوف command. According to the witness, Accused Al-Gharib left Syria on December"
+        },
+        {
+          "type": "organization",
+          "name": "UN",
+          "written_forms": [
+            "UN"
+          ],
+          "first_page": 2,
+          "quote": "Accused Al-Gharib left Syria on December 2, 2013, and applied for asylum through the UN in Greece. Al-Gharib went to school until the 12th grade, but he did not graduate. He did",
+          "optional": true
+        },
+        {
+          "type": "place",
+          "name": "Duma",
+          "written_forms": [
+            "Duma"
+          ],
+          "first_page": 2,
+          "quote": "people getting beaten, including on their heads. He mentioned that Hafez Makhlouf came to Duma once with his car, shot and killed 5 people. Al-Gharib said that there were ISIS"
+        },
+        {
+          "type": "organization",
+          "name": "ISIS",
+          "written_forms": [
+            "ISIS"
+          ],
+          "first_page": 2,
+          "quote": "came to Duma once with his car, shot and killed 5 people. Al-Gharib said that there were ISIS detainees in his department in 2012. Wöllner stated there could not have been ISIS"
+        },
+        {
+          "type": "place",
+          "name": "Muhasan",
+          "written_forms": [
+            "Muhasan"
+          ],
+          "first_page": 2,
+          "quote": "stated he now wanted to fight against the government. Al- Gharib left Damascus, went to Muhasan (in Deir-ez-Zor) and hid there for 6 months while his family stayed in Damascus. Syrian"
+        },
+        {
+          "type": "place",
+          "name": "Deir-ez-Zor",
+          "written_forms": [
+            "Deir-ez-Zor"
+          ],
+          "first_page": 2,
+          "quote": "now wanted to fight against the government. Al- Gharib left Damascus, went to Muhasan (in Deir-ez-Zor) and hid there for 6 months while his family stayed in Damascus. Syrian intelligence told"
+        },
+        {
+          "type": "place",
+          "name": "Euphrates",
+          "written_forms": [
+            "Euphrates"
+          ],
+          "first_page": 3,
+          "quote": "CENTRE FOR WAR CRIMES TRIALS 3 though they escaped injury as they spent days at the Euphrates to avoid daily shelling. They then fled to Abu Hasan, but some problems arose in the"
+        },
+        {
+          "type": "place",
+          "name": "Abu Hasan",
+          "written_forms": [
+            "Abu Hasan"
+          ],
+          "first_page": 3,
+          "quote": "injury as they spent days at the Euphrates to avoid daily shelling. They then fled to Abu Hasan, but some problems arose in the family and the house was too small for them, so Al-Gharib"
+        },
+        {
+          "type": "person",
+          "name": "Anna Oehmichen",
+          "written_forms": [
+            "Anna Oehmichen"
+          ],
+          "first_page": 3,
+          "quote": "is a possibility of errors caused by retranslating the term and Abdullah said yes. Dr. Anna Oehmichen, one of the plaintiff’s attorneys, asked the witness where he studied Arabic and Abdullah"
+        },
+        {
+          "type": "person",
+          "name": "Kerstin Zinsius",
+          "written_forms": [
+            "Kerstin Zinsius",
+            "Zinsius",
+            "Zensius"
+          ],
+          "first_page": 3,
+          "quote": "the witness where he studied Arabic and Abdullah said he studied in Baghdad. Testimony of Kerstin Zinsius (Zensius) The 4th witness was Kerstin Zinsius, a 49-year-old female from the Zweibrücken"
+        },
+        {
+          "type": "place",
+          "name": "Zweibrücken",
+          "written_forms": [
+            "Zweibrücken"
+          ],
+          "first_page": 3,
+          "quote": "Zinsius (Zensius) The 4th witness was Kerstin Zinsius, a 49-year-old female from the Zweibrücken municipality. Copies of Accused Al-Gharib’s asylum application, family registration and"
+        },
+        {
+          "type": "person",
+          "name": "Tawfik Younis",
+          "written_forms": [
+            "Tawfik Younis"
+          ],
+          "first_page": 4,
+          "quote": "and intelligence services, how the situation changed after 2011, and how his superior (Tawfik Younis) grew suspicious of him since Accused Raslan released many prisoners and since he was"
+        },
+        {
+          "type": "place",
+          "name": "Al-Houla",
+          "written_forms": [
+            "Al-Houla"
+          ],
+          "first_page": 4,
+          "quote": "grew suspicious of him since Accused Raslan released many prisoners and since he was from Al-Houla. Allegedly, Accused Raslan’s responsibilities were thereafter reduced, and he said he did"
+        },
+        {
+          "type": "place",
+          "name": "Jordan",
+          "written_forms": [
+            "Jordan"
+          ],
+          "first_page": 4,
+          "quote": "when they first came to be interrogated. Accused Raslan met some of them later on in Jordan and Turkey, and drank coffee with them in cafes. Raslan stated that he helped one"
+        },
+        {
+          "type": "organization",
+          "name": "Facebook",
+          "written_forms": [
+            "Facebook"
+          ],
+          "first_page": 4,
+          "quote": "contact information in his phone, including their phone number or Messenger, Viber or Facebook contacts. Additionally, Raslan named multiple persons who could testify that he was",
+          "optional": true
+        },
+        {
+          "type": "organization",
+          "name": "Viber",
+          "written_forms": [
+            "Viber"
+          ],
+          "first_page": 4,
+          "quote": "person’s contact information in his phone, including their phone number or Messenger, Viber or Facebook contacts. Additionally, Raslan named multiple persons who could testify that",
+          "optional": true
+        },
+        {
+          "type": "organization",
+          "name": "Messenger",
+          "written_forms": [
+            "Messenger"
+          ],
+          "first_page": 4,
+          "quote": "he saved each person’s contact information in his phone, including their phone number or Messenger, Viber or Facebook contacts. Additionally, Raslan named multiple persons who could",
+          "optional": true
+        },
+        {
+          "type": "place",
+          "name": "Geneva",
+          "written_forms": [
+            "Geneva"
+          ],
+          "first_page": 4,
+          "quote": "anyone nor did he order that anyone be tortured. He stated that he participated in the Geneva conference “against Al-Assad.\" Raslan was in contact with opposition figure Ahmad"
+        },
+        {
+          "type": "person",
+          "name": "Bashar Al-Assad",
+          "written_forms": [
+            "Bashar Al-Assad",
+            "Al-Assad",
+            "Bashar al-Assad"
+          ],
+          "first_page": 4,
+          "quote": "that anyone be tortured. He stated that he participated in the Geneva conference “against Al-Assad.\" Raslan was in contact with opposition figure Ahmad al-Jarba أﺣﻣد اﻟﺟرﺑﺎ until a few"
+        },
+        {
+          "type": "person",
+          "name": "Ahmad al-Jarba",
+          "written_forms": [
+            "Ahmad al-Jarba"
+          ],
+          "first_page": 4,
+          "quote": "in the Geneva conference “against Al-Assad.\" Raslan was in contact with opposition figure Ahmad al-Jarba أﺣﻣد اﻟﺟرﺑﺎ until a few months prior to his arrest by German authorities."
+        },
+        {
+          "type": "person",
+          "name": "Corinna Müller-Durmann",
+          "written_forms": [
+            "Corinna Müller-Durmann"
+          ],
+          "first_page": 6,
+          "quote": "and 10 individuals from the media present. The proceedings began at 9:30 am. Testimony of Corinna Müller-Durmann The 1st witness was Corinna Müller-Durmann, a 45-year-old police chief inspector of the"
+        },
+        {
+          "type": "place",
+          "name": "Berlin",
+          "written_forms": [
+            "Berlin"
+          ],
+          "first_page": 6,
+          "quote": "The 1st witness was Corinna Müller-Durmann, a 45-year-old police chief inspector of the Berlin police. She stated that Accused Raslan sent the Berlin police a three-page letter"
+        },
+        {
+          "type": "person",
+          "name": "Kerber",
+          "written_forms": [
+            "Kerber"
+          ],
+          "first_page": 6,
+          "quote": "police’s direct translation is the same as the statements written in the letter. Judge Kerber began to read out the letter and told the translator to stop her if there is a",
+          "canonical_fr": "Anne Kerber"
+        },
+        {
+          "type": "person",
+          "name": "Petra Becker",
+          "written_forms": [
+            "Petra Becker",
+            "Becker"
+          ],
+          "first_page": 6,
+          "quote": "2 people who looked Syrian were watching him before they spoke on the phone. Testimony of Petra Becker Petra Becker is a 57-year-old founder of an NGO that supports Syrian refugee children."
+        },
+        {
+          "type": "organization",
+          "name": "German Embassy",
+          "written_forms": [
+            "German Embassy"
+          ],
+          "first_page": 6,
+          "quote": "and studied political science in Syria for 14 years. Previously, she was the head of the German Embassy’s language services in Damascus and researched the Syrian conflict at the Stiftung"
+        },
+        {
+          "type": "organization",
+          "name": "Stiftung Wissenschaft und Politik",
+          "written_forms": [
+            "Stiftung Wissenschaft und Politik",
+            "SWP",
+            "German Institute for International and Security Affairs"
+          ],
+          "first_page": 6,
+          "quote": "German Embassy’s language services in Damascus and researched the Syrian conflict at the Stiftung Wissenschaft und Politik (SWP) (German Institute for International and Security Affairs). She left Syria in 2012"
+        },
+        {
+          "type": "organization",
+          "name": "State Criminal Police Office",
+          "written_forms": [
+            "State Criminal Police Office"
+          ],
+          "first_page": 7,
+          "quote": "registration office to help him, but the office suggested that he seek help from the State Criminal Police Office in Berlin. Becker stated that she cannot recall the exact details of this incident."
+        },
+        {
+          "type": "organization",
+          "name": "Al-Nusra",
+          "written_forms": [
+            "Al-Nusra"
+          ],
+          "first_page": 7,
+          "quote": "Accused Raslan told Becker about the events in 2011-12, the intelligence services and Al-Nusra. He also told her about the Al-Houla massacre and that he was under pressure because the"
+        },
+        {
+          "type": "person",
+          "name": "Patrick Kroker",
+          "written_forms": [
+            "Patrick Kroker",
+            "Kroker",
+            "Krocker"
+          ],
+          "first_page": 7,
+          "quote": "“OK. How much do you want?”, which was suspicious and disappointing to Becker. Counsel Patrick Kroker, plaintiff’s representative, asked Becker about the regime’s stability in 2012, and"
+        },
+        {
+          "type": "person",
+          "name": "Michael Böcker",
+          "written_forms": [
+            "Michael Böcker",
+            "Böcker"
+          ],
+          "first_page": 8,
+          "quote": "INTERNATIONAL RESEARCH AND DOCUMENTATION CENTRE FOR WAR CRIMES TRIALS 8 Counsel Michael Böcker, one of Accused Raslan’s defence lawyers, asked whether Becker would be willing to go to"
+        },
+        {
+          "type": "organization",
+          "name": "Mossad",
+          "written_forms": [
+            "Mossad"
+          ],
+          "first_page": 8,
+          "quote": "would be willing to go to the police with him if he felt that he was being followed by Mossad. She answered that she might only if she was an expert in Israeli affairs. Counsel Böcker"
+        },
+        {
+          "type": "organization",
+          "name": "BND",
+          "written_forms": [
+            "BND",
+            "German Federal Intelligence Service"
+          ],
+          "first_page": 8,
+          "quote": "Becker asked for clarification, and Böcker clarified by mentioning authorities like BND (the German Federal Intelligence Service). She said that she does not remember such a"
+        },
+        {
+          "type": "place",
+          "name": "Europe",
+          "written_forms": [
+            "Europe"
+          ],
+          "first_page": 8,
+          "quote": "Syria. Becker asked for clarification, and Böcker gave a past example of the Catholics in Europe. Becker responded and stated that until the beginning of 2011, the population consisted",
+          "optional": true
+        },
+        {
+          "type": "person",
+          "name": "Hafez",
+          "written_forms": [
+            "Hafez"
+          ],
+          "first_page": 2,
+          "quote": "and then was transferred to division 40, near the president’s house, which was under Hafez Makhlouf’s ﺣﺎﻓظ ﻣﺧﻠوف command. According to the witness, Accused Al-Gharib left Syria on",
+          "canonical_fr": "Hafez al-Assad",
+          "note_fr": "« Bashar Al-Assad’s father (Hafez) »."
+        },
+        {
+          "type": "organization",
+          "name": "Al-Ba'th",
+          "written_forms": [
+            "Al-Ba'th"
+          ],
+          "first_page": 8,
+          "quote": "predominantly controlled the economy until the 1950s, which changed after the rule of Al-Ba'th party. Counsel Böcker asked what it is like when a Sunni and an Alawite met each other in",
+          "note_fr": "Parti Baas."
+        },
+        {
+          "type": "person",
+          "name": "Andreas Schulz",
+          "written_forms": [
+            "Andreas Schulz",
+            "Schulz"
+          ],
+          "first_page": 8,
+          "quote": "they remain loyal to it. She added that Sunnis were surveilled more than others. Counsel Andreas Schulz, one of the plaintiffs’ representative, asked if she knows Asef Shawkat آﺻف ﺷوﻛت. Becker"
+        },
+        {
+          "type": "person",
+          "name": "Asef Shawkat",
+          "written_forms": [
+            "Asef Shawkat"
+          ],
+          "first_page": 8,
+          "quote": "others. Counsel Andreas Schulz, one of the plaintiffs’ representative, asked if she knows Asef Shawkat آﺻف ﺷوﻛت. Becker said that he is Bashar al-Assad's brother-in-law and that he is an"
+        },
+        {
+          "type": "person",
+          "name": "Anwar al-Bunni",
+          "written_forms": [
+            "Anwar al-Bunni"
+          ],
+          "first_page": 8,
+          "quote": "he had gone off course [it was irrelevant]. Counsel Kroker asked Becker if she knew Anwar al-Bunni and his case while working at the German embassy in Damascus, and Becker said yes."
+        },
+        {
+          "type": "person",
+          "name": "Jasper Klinge",
+          "written_forms": [
+            "Jasper Klinge",
+            "Klinge"
+          ],
+          "first_page": 9,
+          "quote": "INTERNATIONAL RESEARCH AND DOCUMENTATION CENTRE FOR WAR CRIMES TRIALS 9 Senior prosecutor Jasper Klinge asked if there were other defected Sunni commanders, and Becker said there were many who",
+          "note_fr": "Appelé Thomas Klinge dans le rapport 1."
+        }
+      ],
+      "codes_not_names": [
+        {
+          "text": "Sachbearbeiter / Entscheider / senior prosecutor",
+          "raison_fr": "Fonctions sans nom."
+        },
+        {
+          "text": "ID #232512 – D/738606",
+          "raison_fr": "Identifiant."
+        },
+        {
+          "text": "[redacted] / [name redacted]",
+          "raison_fr": "Noms expurgés."
+        },
+        {
+          "text": "S-Bahn",
+          "raison_fr": "Moyen de transport, pas une entité nommée du dossier."
+        }
+      ]
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "names": [
+        {
+          "type": "organization",
+          "name": "International Research and Documentation Center",
+          "written_forms": [
+            "International Research and Documentation Center"
+          ],
+          "first_page": 1,
+          "quote": "International Research and Documentation Center 1 TRIAL OF ANWAR RASLAN Higher Regional Court – Koblenz, Germany Trial Monitoring Report",
+          "optional": true,
+          "note_fr": "En-tête répété de l'auteur du rapport."
+        },
+        {
+          "type": "person",
+          "name": "Anwar Raslan",
+          "written_forms": [
+            "Anwar Raslan",
+            "Raslan"
+          ],
+          "first_page": 1,
+          "quote": "International Research and Documentation Center 1 TRIAL OF ANWAR RASLAN Higher Regional Court – Koblenz, Germany Trial Monitoring Report 43 Hearing Dates: August"
+        },
+        {
+          "type": "organization",
+          "name": "Higher Regional Court",
+          "written_forms": [
+            "Higher Regional Court"
+          ],
+          "first_page": 1,
+          "quote": "International Research and Documentation Center 1 TRIAL OF ANWAR RASLAN Higher Regional Court – Koblenz, Germany Trial Monitoring Report 43 Hearing Dates: August 18 &19, 2021 CAUTION:"
+        },
+        {
+          "type": "place",
+          "name": "Koblenz",
+          "written_forms": [
+            "Koblenz"
+          ],
+          "first_page": 1,
+          "quote": "Research and Documentation Center 1 TRIAL OF ANWAR RASLAN Higher Regional Court – Koblenz, Germany Trial Monitoring Report 43 Hearing Dates: August 18 &19, 2021 CAUTION: Some"
+        },
+        {
+          "type": "place",
+          "name": "Germany",
+          "written_forms": [
+            "Germany"
+          ],
+          "first_page": 1,
+          "quote": "and Documentation Center 1 TRIAL OF ANWAR RASLAN Higher Regional Court – Koblenz, Germany Trial Monitoring Report 43 Hearing Dates: August 18 &19, 2021 CAUTION: Some testimony"
+        },
+        {
+          "type": "person",
+          "name": "Okotutsch",
+          "written_forms": [
+            "Okotutsch"
+          ],
+          "first_page": 1,
+          "quote": "Trial Day 86—August 18, 2021 The Court first heard the testimony of Mr. Okotutsch, a 26-year-old police inspector at the Federal Criminal Police Office (BKA) who"
+        },
+        {
+          "type": "organization",
+          "name": "Federal Criminal Police Office",
+          "written_forms": [
+            "Federal Criminal Police Office",
+            "BKA"
+          ],
+          "first_page": 1,
+          "quote": "Court first heard the testimony of Mr. Okotutsch, a 26-year-old police inspector at the Federal Criminal Police Office (BKA) who questioned P17 and P18. Mr. Okotutsch read the email he received from a family"
+        },
+        {
+          "type": "place",
+          "name": "Damascus-Homs Highway",
+          "written_forms": [
+            "Damascus-Homs Highway"
+          ],
+          "first_page": 1,
+          "quote": "how he was detained with his maternal uncle and cousin at a gas station along the Damascus-Homs Highway. He was taken to an unknown location for two days, then to Al-Khatib Branch for three"
+        },
+        {
+          "type": "organization",
+          "name": "Branch 251",
+          "written_forms": [
+            "Branch 251",
+            "Al-Khatib Branch",
+            "Al-Khatib",
+            "Al- Khatib"
+          ],
+          "first_page": 1,
+          "quote": "read the email he received from a family member of a missing doctor who was detained at Branch 251. Next, the Court heard the testimony of P44, a Syrian man in his early thirties. He",
+          "accepted_types": [
+            "place"
+          ]
+        },
+        {
+          "type": "person",
+          "name": "Al-Assad",
+          "written_forms": [
+            "Al-Assad",
+            "Assad"
+          ],
+          "first_page": 1,
+          "quote": "forces. They rounded up around 100 members of his village who demonstrated against Al-Assad, and they sent the villagers to Al-Khatib Branch. Although P45 and the other villagers",
+          "canonical_fr": "Bashar al-Assad",
+          "note_fr": "Seulement « Al-Assad » / « Assad’s forces » ; prénom absent."
+        },
+        {
+          "type": "person",
+          "name": "Ritscher",
+          "written_forms": [
+            "Ritscher"
+          ],
+          "first_page": 1,
+          "quote": "press in the audience, as well as a court illustrator. The prosecution was represented by Ritscher and Polz. Plaintiff counsels Bahns, Mohammad, and Reiger were not present. Judge Kerber"
+        },
+        {
+          "type": "person",
+          "name": "Polz",
+          "written_forms": [
+            "Polz"
+          ],
+          "first_page": 1,
+          "quote": "audience, as well as a court illustrator. The prosecution was represented by Ritscher and Polz. Plaintiff counsels Bahns, Mohammad, and Reiger were not present. Judge Kerber thanked"
+        },
+        {
+          "type": "person",
+          "name": "Bahns",
+          "written_forms": [
+            "Bahns"
+          ],
+          "first_page": 1,
+          "quote": "illustrator. The prosecution was represented by Ritscher and Polz. Plaintiff counsels Bahns, Mohammad, and Reiger were not present. Judge Kerber thanked the interpreter formerly"
+        },
+        {
+          "type": "person",
+          "name": "Mohammad",
+          "written_forms": [
+            "Mohammad"
+          ],
+          "first_page": 1,
+          "quote": "The prosecution was represented by Ritscher and Polz. Plaintiff counsels Bahns, Mohammad, and Reiger were not present. Judge Kerber thanked the interpreter formerly working for"
+        },
+        {
+          "type": "person",
+          "name": "Reiger",
+          "written_forms": [
+            "Reiger"
+          ],
+          "first_page": 1,
+          "quote": "prosecution was represented by Ritscher and Polz. Plaintiff counsels Bahns, Mohammad, and Reiger were not present. Judge Kerber thanked the interpreter formerly working for Al-Gharib’s"
+        },
+        {
+          "type": "person",
+          "name": "Kerber",
+          "written_forms": [
+            "Kerber"
+          ],
+          "first_page": 1,
+          "quote": "Ritscher and Polz. Plaintiff counsels Bahns, Mohammad, and Reiger were not present. Judge Kerber thanked the interpreter formerly working for Al-Gharib’s defense team for substituting"
+        },
+        {
+          "type": "person",
+          "name": "Al-Gharib",
+          "written_forms": [
+            "Al-Gharib"
+          ],
+          "first_page": 1,
+          "quote": "and Reiger were not present. Judge Kerber thanked the interpreter formerly working for Al-Gharib’s defense team for substituting for one of the court interpreters. The witness was",
+          "canonical_fr": "Eyad Al-Gharib"
+        },
+        {
+          "type": "person",
+          "name": "Oehmichen",
+          "written_forms": [
+            "Oehmichen"
+          ],
+          "first_page": 2,
+          "quote": "at [information redacted] in his early thirties was accompanied by his counsel Dr. Oehmichen. P44 was informed of his rights and duties as a witness. P44 was not related to the"
+        },
+        {
+          "type": "person",
+          "name": "Wiedner",
+          "written_forms": [
+            "Wiedner"
+          ],
+          "first_page": 2,
+          "quote": "confirmed and said that he received it on September [information redacted]. Judge Wiedner asked Mr. Okotutsch if P17’s brother sent the email to him. Mr. Okotutsch confirmed."
+        },
+        {
+          "type": "person",
+          "name": "Fratzky",
+          "written_forms": [
+            "Fratzky"
+          ],
+          "first_page": 8,
+          "quote": "in injuries or wounds. P44 said not wounds, but bruises. Defense Attorneys’ Questioning Fratzky recalled that P44 said that he was detained at the gas station. Fratzky asked if the gas"
+        },
+        {
+          "type": "place",
+          "name": "Damascus",
+          "written_forms": [
+            "Damascus"
+          ],
+          "first_page": 1,
+          "quote": "how he was detained with his maternal uncle and cousin at a gas station along the Damascus-Homs Highway. He was taken to an unknown location for two days, then to Al-Khatib Branch"
+        },
+        {
+          "type": "place",
+          "name": "Syria",
+          "written_forms": [
+            "Syria"
+          ],
+          "first_page": 1,
+          "quote": "to the Court in a face mask with his head partially covered out of fear for his family in Syria. He explained how he was awoken at 5:00AM in August 2012 by government forces. They"
+        },
+        {
+          "type": "organization",
+          "name": "Al-Mojtahed Hospital",
+          "written_forms": [
+            "Al-Mojtahed Hospital"
+          ],
+          "first_page": 2,
+          "quote": "that my brother, [name redacted], born in [information redacted], worked as a doctor in Al-Mojtahed Hospital in Damascus. He was detained by Branch 251 from the hospital. Until now, we (his family)",
+          "accepted_types": [
+            "place"
+          ]
+        },
+        {
+          "type": "place",
+          "name": "Homs",
+          "written_forms": [
+            "Homs"
+          ],
+          "first_page": 1,
+          "quote": "he was detained with his maternal uncle and cousin at a gas station along the Damascus-Homs Highway. He was taken to an unknown location for two days, then to Al-Khatib Branch for"
+        },
+        {
+          "type": "organization",
+          "name": "Damascus Volcano",
+          "written_forms": [
+            "Damascus Volcano"
+          ],
+          "first_page": 3,
+          "quote": "P44 said that he was detained in Syria during the revolution. That Friday was called the “Damascus Volcano” and it was when Damascus was ruined. Fridays were given names based on the political",
+          "optional": true,
+          "accepted_types": [
+            "place"
+          ],
+          "note_fr": "Nom d'un vendredi de manifestation, événement."
+        },
+        {
+          "type": "person",
+          "name": "Kifah",
+          "written_forms": [
+            "Kifah",
+            "Abu Kifah"
+          ],
+          "first_page": 4,
+          "quote": "that he tried, but was scolded. His brother told P44 that if he saw a person named Kifah (or Abu Kifah أبو كفاح ,)then P44 should tell the man that P44 is his brother. His"
+        },
+        {
+          "type": "organization",
+          "name": "State Security Branch",
+          "written_forms": [
+            "State Security Branch"
+          ],
+          "first_page": 4,
+          "quote": "the person. His brother was told that [P44 was detained by] a patrol that belonged to the State Security Branch and Kifah was part of the patrol. P44 did not see anyone and could not raise his head."
+        },
+        {
+          "type": "place",
+          "name": "Lebanon",
+          "written_forms": [
+            "Lebanon"
+          ],
+          "first_page": 4,
+          "quote": "P44 said no, only that glimpse. P44 went to his village [after his release] and then to Lebanon. He did not see the man again. Wiedner pointed out that P44 was taken to Al-Khatib after"
+        },
+        {
+          "type": "organization",
+          "name": "FSA",
+          "written_forms": [
+            "FSA"
+          ],
+          "first_page": 5,
+          "quote": "why he was detained. There was “fighting” [said in English] between the regime and the FSA. The patrol thought that he was part of the [FSA], so they took him. Wiedner asked P44"
+        },
+        {
+          "type": "organization",
+          "name": "Air Force Intelligence Services",
+          "written_forms": [
+            "Air Force Intelligence Services"
+          ],
+          "first_page": 6,
+          "quote": "asked P44 what he said about Raslan. P44 said that the officers and interrogators in the Air Force Intelligence Services and at Al-Khatib Branch were well-known. Air Force Intelligence Services and Al- Khatib"
+        },
+        {
+          "type": "organization",
+          "name": "YouTube",
+          "written_forms": [
+            "YouTube"
+          ],
+          "first_page": 8,
+          "quote": "the object in the moment though (because he was blindfolded). He learned it later from YouTube. Wiedner asked P44 to describe the situation and where he was hit. P44 said that his",
+          "optional": true
+        },
+        {
+          "type": "person",
+          "name": "Kroker",
+          "written_forms": [
+            "Kroker"
+          ],
+          "first_page": 9,
+          "quote": "one of those three people. P44 did not know. Fratzky said that if P44 “saw three people…” Kroker interjected and noted that P44 said “three or more people.” Scharmer pointed that the"
+        },
+        {
+          "type": "person",
+          "name": "Scharmer",
+          "written_forms": [
+            "Scharmer"
+          ],
+          "first_page": 9,
+          "quote": "“saw three people…” Kroker interjected and noted that P44 said “three or more people.” Scharmer pointed that the place where P44 saw the people was different from the place where the"
+        },
+        {
+          "type": "organization",
+          "name": "Shabiha",
+          "written_forms": [
+            "Shabiha"
+          ],
+          "first_page": 9,
+          "quote": "P44 heard someone shouting, [he thought that the person] was either in the military or Shabiha, meaning that they worked for the state and wear civilian clothes. Fratzky recalled that",
+          "optional": true,
+          "note_fr": "Milices ; terme générique."
+        },
+        {
+          "type": "place",
+          "name": "Harasta",
+          "written_forms": [
+            "Harasta"
+          ],
+          "first_page": 9,
+          "quote": "10 to 20 [km]. [Using his hands to demonstrate,] P44 said “this is Damascus. This is Harasta. This is Ad-Dahiya [Dahiyet Harasta], and after that comes the gas station.” Fratzky"
+        },
+        {
+          "type": "place",
+          "name": "Ad-Dahiya",
+          "written_forms": [
+            "Ad-Dahiya",
+            "Dahiyet Harasta"
+          ],
+          "first_page": 9,
+          "quote": "[Using his hands to demonstrate,] P44 said “this is Damascus. This is Harasta. This is Ad-Dahiya [Dahiyet Harasta], and after that comes the gas station.” Fratzky noted that P44 said"
+        },
+        {
+          "type": "organization",
+          "name": "District Court",
+          "written_forms": [
+            "District Court"
+          ],
+          "first_page": 10,
+          "quote": "6 & 7, and October 13 & 14, which will instead be held at the big court room of the District Court. Polz read aloud the prosecutors’ statement regarding the motion filed by Bahns,"
+        },
+        {
+          "type": "organization",
+          "name": "Al-Mantiqa",
+          "written_forms": [
+            "Al-Mantiqa",
+            "Branch 227"
+          ],
+          "first_page": 11,
+          "quote": "said that P45 was detained for 20 days. P45 clarified that he was detained for 20 days in Al-Mantiqa – Branch 227. P45 said that there could have been an [interpretation] error. [A note from",
+          "accepted_types": [
+            "place"
+          ],
+          "note_fr": "Al-Mantiqa – Branch 227."
+        },
+        {
+          "type": "place",
+          "name": "Kafar Souseh",
+          "written_forms": [
+            "Kafar Souseh"
+          ],
+          "first_page": 11,
+          "quote": "Wiedner recalled P45’s statement during police questioning that he was detained in Kafar Souseh in July or August. P45 said that [his detention at] Kafar Souseh happened in 2018. He was",
+          "accepted_types": [
+            "organization"
+          ]
+        },
+        {
+          "type": "organization",
+          "name": "BAMF",
+          "written_forms": [
+            "BAMF"
+          ],
+          "first_page": 13,
+          "quote": "he was asked about other detainees in Al-Mantiqa – Branch 227 during his questioning by BAMF. P45 confirmed. Wiedner said that P45 was asked about detainees’ ages. P45 said their",
+          "canonical_fr": "Federal Office for Migration and Refugees"
+        },
+        {
+          "type": "organization",
+          "name": "People’s Council",
+          "written_forms": [
+            "People’s Council"
+          ],
+          "first_page": 13,
+          "quote": "One of them was a Major General لواء in the army and the other was a member of the People’s Council. The detained villagers had a meeting with the dignitaries who spoke to them about"
+        },
+        {
+          "type": "organization",
+          "name": "Division 40",
+          "written_forms": [
+            "Division 40"
+          ],
+          "first_page": 14,
+          "quote": "The defense filed a request to invite [name redacted], as a witness. He worked at Division 40 before he defected from the regime. According to the defense, he can elaborate on how the"
+        },
+        {
+          "type": "organization",
+          "name": "fourth Division",
+          "written_forms": [
+            "fourth Division"
+          ],
+          "first_page": 14,
+          "quote": "before he defected from the regime. According to the defense, he can elaborate on how the fourth Division and Division 40 and its director Hafez Makhlouf intervened with the tasks and work of",
+          "optional": true
+        },
+        {
+          "type": "person",
+          "name": "Hafez Makhlouf",
+          "written_forms": [
+            "Hafez Makhlouf"
+          ],
+          "first_page": 14,
+          "quote": "the defense, he can elaborate on how the fourth Division and Division 40 and its director Hafez Makhlouf intervened with the tasks and work of Al-Khatib Branch, and how much power and authority"
+        }
+      ],
+      "codes_not_names": [
+        {
+          "text": "P17, P18, P44, P45",
+          "raison_fr": "Codes de témoins."
+        },
+        {
+          "text": "Trial Monitor",
+          "raison_fr": "Fonction de l'observateur, sans nom."
+        },
+        {
+          "text": "Major General, Sergeant Major, First-Class Warrant Officer, Warrant Officer",
+          "raison_fr": "Grades sans nom."
+        },
+        {
+          "text": "[name redacted] / [information redacted]",
+          "raison_fr": "Noms expurgés."
+        },
+        {
+          "text": "§7(1) No. 7 VStGB",
+          "raison_fr": "Texte de loi."
+        },
+        {
+          "text": "To Whom It May Concern",
+          "raison_fr": "Formule épistolaire."
+        }
+      ]
+    }
+  ]
+}

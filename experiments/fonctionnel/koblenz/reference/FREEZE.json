@@ -1,0 +1,78 @@
+{
+  "bench": "koblenz",
+  "frozen_at": "2026-12-07T14:30:39+00:00",
+  "validator": "experiments/fonctionnel/validate.py",
+  "sha256": {
+    "questions.json": "e1bf2e9373e89cc739449f5ca7bce2861642ca81347d47a284c828561150cc4a",
+    "analyses.json": "a20b253aa54f35dae159b9e28a3a7c9c31229ec9aef0877318157ca15b8e1390",
+    "general.json": "95ad6af8b97e6959fcc660c75e0a9fee0a833eb833dcfa8776e17ab4d204bb12",
+    "chronologie.json": "a3aff664a1a152be0189d43b16aeee35db8739afbb9ef031ec9bc55f1553f7b8",
+    "noms.json": "ee1363beb9f214bfff5f7272ed56a23e8ac55059d1b5dfc2ec3ab496475116a7"
+  },
+  "summary": {
+    "questions": {
+      "cases": 43,
+      "by_category": {
+        "absente": 5,
+        "dates_nombres": 5,
+        "entites_ambigues": 3,
+        "factuelle": 10,
+        "langue_croisee": 7,
+        "multi_pieces": 5,
+        "negation_incertitude": 4,
+        "variantes_ecriture": 4
+      },
+      "by_piece": {
+        "koblenz-rapport-01.pdf": 5,
+        "koblenz-rapport-02.pdf": 5,
+        "koblenz-rapport-08.pdf": 5,
+        "koblenz-rapport-15.pdf": 5,
+        "koblenz-rapport-22.pdf": 4,
+        "koblenz-rapport-29.pdf": 3,
+        "koblenz-rapport-36.pdf": 5,
+        "koblenz-rapport-43.pdf": 4,
+        "koblenz-rapport-50.pdf": 3,
+        "koblenz-rapport-57.pdf": 7
+      }
+    },
+    "analyses": {
+      "tasks": 5,
+      "by_mode": {
+        "depot_pdf": 1,
+        "depot_texte": 1,
+        "dossier": 3
+      },
+      "abstentions": 1
+    },
+    "general": {
+      "questions": 6
+    },
+    "chronologie": {
+      "mentions": {
+        "koblenz-rapport-01.pdf": 33,
+        "koblenz-rapport-02.pdf": 22,
+        "koblenz-rapport-43.pdf": 24
+      },
+      "excluded_relative": 7
+    },
+    "noms": {
+      "names": {
+        "koblenz-rapport-01.pdf": {
+          "organization": 22,
+          "person": 49,
+          "place": 23
+        },
+        "koblenz-rapport-02.pdf": {
+          "organization": 17,
+          "person": 21,
+          "place": 20
+        },
+        "koblenz-rapport-43.pdf": {
+          "organization": 17,
+          "person": 17,
+          "place": 10
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1212 @@
+{
+  "bench": "koblenz",
+  "version": 1,
+  "cases": [
+    {
+      "id": "F01",
+      "category": "factuelle",
+      "language": "en",
+      "question": "What did CIJA send to the German investigator about Raslan's role in Branch 251?",
+      "expected_answer_fr": "La CIJA a répondu que des documents suggèrent que Raslan occupait un poste de direction dans la Branche 251 et a envoyé à l'inspecteur Deußing trois documents signés par Raslan en 2012.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre avec les documents de la Branche 285 identifiés par P10 (rapport 8).",
+      "evidence_groups": [
+        {
+          "label": "CIJA, trois documents signés en 2012",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 3,
+              "quote": "CIJA replied that some documents suggest that Raslan held a leading position in Branch 251 and sent the inspector 3 documents that were signed by Raslan in 2012."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F02",
+      "category": "factuelle",
+      "language": "en",
+      "question": "Why did Raslan write to the Berlin police, and how did he sign that letter?",
+      "expected_answer_fr": "Raslan a envoyé à la police de Berlin une lettre de trois pages : il craignait d'être surveillé à plusieurs reprises par les services de renseignement syriens parce qu'il avait fait défection. Il demandait à la police d'agir et a signé « Colonel Anwar Raslan ».",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "La lettre est rapportée par la témoin Corinna Müller-Durmann ; ne pas lui attribuer la signature.",
+      "evidence_groups": [
+        {
+          "label": "Lettre de trois pages et signature",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 6,
+              "quote": "Accused Raslan sent the Berlin police a three-page letter expressing his concerns that he was being watched on multiple occasions by Syrian intelligence because he defected. The letter asked the police to do something and signed the letter as “Colonel Anwar Raslan.”"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F03",
+      "category": "factuelle",
+      "language": "en",
+      "question": "According to the former intelligence officer, what happened to the bodies of people who died in the security branches?",
+      "expected_answer_fr": "Selon P10, les corps étaient transférés aux hôpitaux et jetés dans leurs jardins, la morgue réfrigérée étant pleine ; des camions frigorifiques à légumes servaient à les stocker, puis les corps étaient laissés au sol au soleil. Le parquet et la police militaire établissaient de faux certificats de décès (mort naturelle), puis les corps allaient dans des fosses communes ; ils étaient très rarement rendus aux familles.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas présenter ces faits comme établis par le tribunal : c'est le témoignage de P10.",
+      "evidence_groups": [
+        {
+          "label": "Jardins des hôpitaux et camions frigorifiques",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 16,
+              "quote": "They [corpses] were thrown in the hospitals’ garden, since the cooled mortuary was already full. Most of the hospitals used vegetable refrigerator trucks to store the corpses and when their numbers increased, the corpses were thrown on the ground in the sun to decompose."
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 1,
+              "quote": "Corpses of those who died in the Branches were transferred to the hospitals where they were thrown in the hospitals’ garden"
+            }
+          ]
+        },
+        {
+          "label": "Faux certificats et fosses communes",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 1,
+              "quote": "The public prosecution and the military police prepared false death certificates, indicating death of natural causes. The numbers of corpses and their origins were recorded. Then, the corpses were brought to mass graves."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F04",
+      "category": "factuelle",
+      "language": "en",
+      "question": "Where did P17's missing brother work, and who reported him before his arrest?",
+      "expected_answer_fr": "Le frère disparu de P17 était médecin (cardiologie, médecine interne) à l'hôpital Al-Mojtahed. Son colocataire Eyad Shbat, médecin et informateur des services syriens, aurait rapporté leur dispute au directeur de l'hôpital, lié aux services ; le frère a ensuite été détenu à la Branche 251.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Eyad Shbat n'est pas l'accusé Eyad Al-Gharib.",
+      "evidence_groups": [
+        {
+          "label": "Médecin à Al-Mojtahed, colocataire informateur",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 3,
+              "quote": "He started working in the department for internal medicine (cardiology) at Al-Mojtahed hospital. During this time, he lived with Eyad Shbat ﺎدJﺎط إMﺷ, a doctor and informant for the Syrian intelligence service."
+            },
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 15,
+              "quote": "P18 said his cousin was a doctor at Al-Mojtahed hospital. Eyad Shbat [P18’s cousin’s flatmate] told the hospital’s director"
+            }
+          ]
+        },
+        {
+          "label": "Dénonciation au directeur de l'hôpital",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 3,
+              "quote": "P17 said that they heard from doctors at the same hospital that Eyad Shbat told the director of the hospital, who had direct connections to the intelligence services, about this. His brother was then detained in Branch 251."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F05",
+      "category": "factuelle",
+      "language": "en",
+      "question": "What happened to the pregnant woman who was detained with P24?",
+      "expected_answer_fr": "Les deux femmes ont dit aux gardes que l'enfant ne bougeait plus ; la femme a été transférée à l'hôpital du Croissant-Rouge, où les médecins ont constaté que l'enfant était vivant et l'accouchement proche ; l'accouchement a été accéléré, puis un tribunal l'a transférée à la prison d'Adra.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "L'enfant n'était pas mort : c'était un prétexte pour obtenir un examen.",
+      "evidence_groups": [
+        {
+          "label": "Hôpital du Croissant-Rouge puis prison d'Adra",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 7,
+              "quote": "The woman was transferred to Red Crescent Hospital where the doctors found that the child was still alive, and she was close to giving birth. They accelerated that process and a court transferred her to Adra Prison."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F06",
+      "category": "factuelle",
+      "language": "en",
+      "question": "Describe the cell where P28 was placed on arrival at the branch.",
+      "expected_answer_fr": "Abu Ghadab l'a placé dans la « Death Cell » : comme une tombe, sombre, sans lumière ni fenêtre, 130 à 140 personnes entassées, environ 3 à 3,5 m de large sur 5 à 6 m de long ; P28 y est resté debout sur une jambe pendant six heures.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre avec les cellules décrites par P29 ou P24.",
+      "evidence_groups": [
+        {
+          "label": "Death Cell, 130-140 personnes, dimensions",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 2,
+              "quote": "It was like a grave—dark with 130-140 people crammed inside and no light or windows. The cell’s width was 3 – 3.5m and its length was 5 – 6m."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F07",
+      "category": "factuelle",
+      "language": "en",
+      "question": "Who is Kai Strell and on how many witness interviews did he base his note?",
+      "expected_answer_fr": "Kai Strell, 37 ans, est analyste scientifique à l'Office fédéral de police criminelle (BKA). Pour sa note, il dit avoir utilisé les informations d'environ 50 auditions de témoins transmises par le commissaire Deußing.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Il a assisté lui-même à environ sept auditions seulement ; ne pas confondre les deux nombres.",
+      "evidence_groups": [
+        {
+          "label": "Identité et fonction",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 20,
+              "quote": "Instructions were read out to Kai Strell, a 37-year old Scientific Analyst with the German Federal Criminal Police Office (BKA)."
+            }
+          ]
+        },
+        {
+          "label": "Environ 50 auditions",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 24,
+              "quote": "Strell said he used information from around 50 witness interviews. He received the transcripts of the interviews from CCI Deußing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F08",
+      "category": "factuelle",
+      "language": "en",
+      "question": "How were P45 and the other detained villagers released from Al-Khatib?",
+      "expected_answer_fr": "Deux notables du village sont intervenus, un général de division de l'armée et un membre du Conseil du peuple. Ils ont parlé de patriotisme et demandé aux détenus de s'engager à ne plus manifester et à soutenir Al-Assad ; les détenus ont signé des feuilles blanches, puis ont été ramenés en bus.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Pas de rançon ni de procès mentionnés pour P45.",
+      "evidence_groups": [
+        {
+          "label": "Intervention de deux notables",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 13,
+              "quote": "P45 said that two of his village’s dignitaries quickly intervened on behalf of the detained villagers."
+            },
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 13,
+              "quote": "the other was a member of the People’s Council. The detained villagers had a meeting with the dignitaries"
+            }
+          ]
+        },
+        {
+          "label": "Engagement et feuilles blanches",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 13,
+              "quote": "asked the detainees to pledge not to demonstrate, and to support Al-Assad. Then the detainees signed blank papers."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F09",
+      "category": "factuelle",
+      "language": "en",
+      "question": "Which additional expert did the defense propose on Syrian power structures, and what is his background?",
+      "expected_answer_fr": "La défense propose d'entendre Gerhard Conrad, officier de renseignement allemand à la retraite (depuis 2011), ayant travaillé à Damas et au Moyen-Orient, enseignant invité au King's College et membre d'une table ronde des services de renseignement en Allemagne.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Le profil vient de Wikipédia selon la défense ; ne pas confondre avec l'experte Thurmann.",
+      "evidence_groups": [
+        {
+          "label": "Profil de Gerhard Conrad",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 10,
+              "quote": "The Defense proposes to hear Gerhard Conrad, who according to Wikipedia [German entry] is a retired German intelligence officer with experience working in Damascus and the Middle East. He retired in 2011 and is a Visiting lecturer at King’s College"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F10",
+      "category": "factuelle",
+      "language": "en",
+      "question": "What did Raslan's defense ask the judges for in its closing statements?",
+      "expected_answer_fr": "Les deux avocats de la défense ont demandé l'acquittement de Raslan ; Böcker a en outre demandé une indemnisation pour le temps déjà passé en détention.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "La demande de la défense n'est pas le verdict ; le verdict n'est pas dans les pièces.",
+      "evidence_groups": [
+        {
+          "label": "Demande d'acquittement",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 1,
+              "quote": "Both Defense Counsels requested that their client be acquitted."
+            },
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 10,
+              "quote": "Fratzky demanded the Judges acquit Raslan."
+            }
+          ]
+        },
+        {
+          "label": "Indemnisation de la détention",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 15,
+              "quote": "Defense Counsel Böcker demanded that the Judges acquit Anwar Raslan and order monetary compensation for the time he already spent in prison."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M01",
+      "category": "multi_pieces",
+      "language": "en",
+      "question": "When and where was Raslan born, and do the reports agree?",
+      "expected_answer_fr": "Le rapport 1 indique une naissance le 3 février 1963 à Homs ; le rapport 57 (plaidoirie de Böcker) indique 1963 à Houla, gouvernorat de Homs. Les deux sont compatibles (Houla se trouve dans le gouvernorat de Homs) mais la précision du lieu diffère.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas confondre avec la naissance d'Al-Gharib (25 mai 1976, Damas) dans la même phrase du rapport 1.",
+      "evidence_groups": [
+        {
+          "label": "3 février 1963 à Homs (rapport 1)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 2,
+              "quote": "Anwar Raslan, born February 3, 1963 in Homs"
+            }
+          ]
+        },
+        {
+          "label": "1963 à Houla, gouvernorat de Homs (rapport 57)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 11,
+              "quote": "Böcker recalled that Anwar Raslan was born in 1963 in Houla, Homs Governate, Syria."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "category": "multi_pieces",
+      "language": "en",
+      "question": "Reconstruct Al-Gharib's path from his defection to his arrival in Germany.",
+      "expected_answer_fr": "Selon ses déclarations rappelées par la défense, Al-Gharib a fait défection en janvier 2012 et s'est caché à Deir ez-Zor ; il a quitté la Syrie le 2 décembre 2013 ; il est passé de Turquie en Grèce en 2016, y a demandé l'asile par l'ONU, puis est arrivé en Allemagne en 2018 (enregistrement du 25 mai 2018).",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas mélanger avec le parcours de Raslan (Jordanie, Allemagne en 2014).",
+      "evidence_groups": [
+        {
+          "label": "Défection en janvier 2012, Deir ez-Zor (rapport 57)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 3,
+              "quote": "Al-Gharib said that he worked at Al-Khatib Branch starting in February of 2010, then worked in Az-Zabadani starting in June of 2011, and starting in July of 2011 worked at Division 40 in Al-Jisr al-Abyad before he defected in January of 2012 and went to hide in Deir ez-Zor."
+            },
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 4,
+              "quote": "After his defection in January 2012, Al-Gharib was more than 500 kilometers away from the Branch"
+            }
+          ]
+        },
+        {
+          "label": "Départ de Syrie le 2 décembre 2013 (rapport 2)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 2,
+              "quote": "Accused Al-Gharib left Syria on December 2, 2013, and applied for asylum through the UN in Greece."
+            }
+          ]
+        },
+        {
+          "label": "Grèce en 2016, Allemagne en 2018 (rapport 2)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 1,
+              "quote": "Accused Al-Gharib stated that he had travelled from Turkey to Greece in 2016, stayed in Greece, and then moved to Germany in 2018."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "category": "multi_pieces",
+      "language": "en",
+      "question": "What is known about the fate of P17's brother after his arrest, across the hearings?",
+      "expected_answer_fr": "Le sort reste incertain. La famille s'est vu remettre un rapport de décès par insuffisance rénale et proposer des effets personnels et un corps qui n'était pas le sien (rapport 15) ; dans le chat lu au rapport 36, un codétenu affirme qu'il est mort deux jours après son arrestation ; dans le courriel lu au rapport 43, la famille dit n'avoir aucune information, ni corps, ni effets, ni certificat de décès.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas affirmer la mort comme un fait établi ; les sources se contredisent.",
+      "evidence_groups": [
+        {
+          "label": "Rapport de décès et mauvais corps (rapport 15)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 13,
+              "quote": "P18 and his cousin also received a report saying that [P17’s missing brother] died of kidney failure"
+            },
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 14,
+              "quote": "P18 said that they [people at Branch 251] tried to hand them the wrong corpse."
+            }
+          ]
+        },
+        {
+          "label": "Mort deux jours après l'arrestation selon le chat (rapport 36)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 16,
+              "quote": "When it was time for breakfast, he did not wake up. He died two days after his arrest."
+            }
+          ]
+        },
+        {
+          "label": "Aucune information ni corps selon le courriel (rapport 43)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 2,
+              "quote": "Until now, we (his family) do not have any information about his whereabouts. We have not received his corpse, his personal belongings, or a death certificate."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "category": "multi_pieces",
+      "language": "en",
+      "question": "Who is Petra Becker and how did Raslan's defense judge her testimony?",
+      "expected_answer_fr": "Petra Becker, 57 ans, fondatrice d'une ONG pour les enfants réfugiés syriens, a vécu 14 ans en Syrie et dirigé le service linguistique de l'ambassade d'Allemagne à Damas (rapport 2). Dans sa plaidoirie, Böcker qualifie son témoignage d'« acte zéro éclaircissement », alors qu'elle aurait été impliquée dans le départ de Raslan vers l'Allemagne (rapport 57).",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre avec les témoins de l'Office fédéral des migrations.",
+      "evidence_groups": [
+        {
+          "label": "Profil (rapport 2)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 6,
+              "quote": "Petra Becker is a 57-year-old founder of an NGO that supports Syrian refugee children. She lived and studied political science in Syria for 14 years. Previously, she was the head of the German Embassy’s language services in Damascus"
+            }
+          ]
+        },
+        {
+          "label": "Jugement de la défense (rapport 57)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 13,
+              "quote": "Böcker said her testimony was surprisingly a “zero-enlightenment-act” because he heard from the German Foreign Office, off the record, that Becker was involved in all every-day aspects of Raslan’s move to Germany."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "category": "multi_pieces",
+      "language": "en",
+      "question": "What did expert Thurmann say about Branch 251, and why did the defense later find her expertise insufficient?",
+      "expected_answer_fr": "Thurmann a décrit la Branche 251 comme l'une des plus brutales (violences sexuelles, coups, pneu, torture d'enfants) et a dit ne pas savoir qui est Hafez Makhlouf (rapport 1). La défense a ensuite jugé son expertise « loin d'être suffisante » pour apprécier le contexte de Raslan et a demandé l'audition de Gerhard Conrad (rapport 50).",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Le jugement d'insuffisance est celui de la défense, pas du tribunal.",
+      "evidence_groups": [
+        {
+          "label": "Branche 251 parmi les plus brutales (rapport 1)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 7,
+              "quote": "Ms. Thurmann testified that sexual violence, beating, tyre, and child torture were used at Branch 251. Detention and child torture were used at Branch 285. Sexual violence was against both males and females. She also said that Branch 251 was among the most brutal branches."
+            }
+          ]
+        },
+        {
+          "label": "Expertise jugée insuffisante (rapport 50)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 11,
+              "quote": "Ms. Thurmann’s expertise was far from being sufficient for these purposes. The Defense therefore requests to hear Mr. Conrad."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D01",
+      "category": "dates_nombres",
+      "language": "en",
+      "question": "Give the dates of Raslan's arrival in Germany, his asylum application and the granting of asylum.",
+      "expected_answer_fr": "Arrivée en Allemagne le 26 juillet 2014, demande d'asile le 18 mai 2015, asile politique accordé le 22 juillet 2015.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas confondre avec le visa suisse (13-24 février 2014) ni avec les dates d'audience de mai 2020.",
+      "evidence_groups": [
+        {
+          "label": "Trois dates",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 8,
+              "quote": "Accused Anwar Raslan arrived in Germany on July 26, 2014 and applied for asylum according to Residence Act 23 section 2 and 3 on May 18, 2015. He was granted political asylum on July 22, 2015"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D02",
+      "category": "dates_nombres",
+      "language": "en",
+      "question": "How many people worked in Branch 251 according to the former intelligence officer, after his correction?",
+      "expected_answer_fr": "2 500 à 3 000 personnes ; P10 a corrigé son estimation de la veille (3 000 à 5 000).",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas retenir le chiffre de 3 000-5 000, ni les 30 000-50 000 employés de la Direction générale.",
+      "evidence_groups": [
+        {
+          "label": "Correction à 2 500-3 000",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 18,
+              "quote": "He made a mistake regarding the number of the employees in Branch 251 the previous day. There are 2,500-3,000, not 3,000 – 5,000 as he said the day before."
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 1,
+              "quote": "reported directly to the President; 2,500- 3,000 worked in Branch 251."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D03",
+      "category": "dates_nombres",
+      "language": "en",
+      "question": "On which dates was P17 detained, and by whom the first time?",
+      "expected_answer_fr": "Première détention du 3 au 10 mai 2012 par les renseignements de l'armée de l'air ; seconde du 17 juillet 2012 (le rapport ajoute « [16] ») au 29 juillet 2012.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Le rapport donne 17 avec une correction [16] pour le début de la seconde détention ; accepter l'un ou l'autre en le signalant.",
+      "evidence_groups": [
+        {
+          "label": "Deux périodes de détention",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 2,
+              "quote": "P17 said that the first time he was detained by the “arbitrary” air-force intelligence from May 3, 2012 until May 10, 2012 and the second time from July 17 [16], 2012 until July 29, 2012."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D04",
+      "category": "dates_nombres",
+      "language": "en",
+      "question": "When was P28 arrested at the checkpoint, and how much weight did he lose in detention?",
+      "expected_answer_fr": "Le 19 mai 2012 à midi ; il a perdu 30 kg, passant de 90 à 60 kg.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas confondre avec les 15 jours de maladie mentionnés ensuite.",
+      "evidence_groups": [
+        {
+          "label": "Arrestation le 19 mai 2012",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 3,
+              "quote": "He asked P28 what day that happened. P28 said it happened on May 19, 2012 at noon."
+            }
+          ]
+        },
+        {
+          "label": "Perte de 30 kg",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 6,
+              "quote": "P28 said that the food was so bad that he lost 30 kg. He entered prison weighing 90 kg and was 60 kg when he was released."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "D05",
+      "category": "dates_nombres",
+      "language": "en",
+      "question": "When will the verdict against Raslan be announced, and what happened to the session planned the day before?",
+      "expected_answer_fr": "Le verdict doit être annoncé le jeudi 13 janvier 2022 ; l'audience prévue le 12 janvier 2022 est annulée.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "La date annoncée n'est pas le contenu du verdict, absent des pièces.",
+      "evidence_groups": [
+        {
+          "label": "Audience du 12 annulée, verdict le 13 janvier 2022",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 20,
+              "quote": "Presiding Judge Kerber announced that the trial day scheduled for January 12, 2022, is cancelled and that “if the sky does not fall down on us” the verdict in the trial of Anwar Raslan will be announced on Thursday, January 13, 2022."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N01",
+      "category": "negation_incertitude",
+      "language": "en",
+      "question": "Did P24 identify Raslan as the man who interrogated her?",
+      "expected_answer_fr": "Non. P24 dit ne pas penser que Raslan était l'interrogateur : la situation et la pièce ne correspondaient pas à un homme de son rang. Elle avait dit à la police que l'interrogateur parlait avec un accent de Soueïda, ce qui lui permettait d'exclure Raslan ; à l'audience, elle dit seulement que c'est possible.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas transformer le doute en identification, ni l'exclusion à la police en certitude à l'audience.",
+      "evidence_groups": [
+        {
+          "label": "Ne pense pas que Raslan était l'interrogateur",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 5,
+              "quote": "said she does not think that Raslan was the interrogator. Kerber wanted to know why she thinks that. P24 said that the entire situation surrounding the interrogation and the room do not fit with a man of his rank."
+            }
+          ]
+        },
+        {
+          "label": "Accent de Soueïda",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 5,
+              "quote": "he spoke a Sweidan dialect. P24 told the BKA that she can consequently preclude that it was Anwar Raslan. Kerber asked P24 whether she remembers anything about the dialect. P24 said it might be possible that he had an accent from Sweida."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N02",
+      "category": "negation_incertitude",
+      "language": "en",
+      "question": "How certain is P44 that the man he saw from the bus was Raslan?",
+      "expected_answer_fr": "Pas certain : P44 dit qu'il n'est pas sûr à 100 %. Il n'a fait qu'apercevoir l'homme par la fenêtre du bus en se cachant ; c'est après sa libération qu'on lui a donné une description de Raslan qui lui a paru correspondre. Il ne l'a jamais revu.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas présenter ce témoignage comme une identification formelle.",
+      "evidence_groups": [
+        {
+          "label": "Pas sûr à 100 %",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 3,
+              "quote": "Kerber asked if P44 saw the accused in Syria. P44 said that he was not 100% sure."
+            }
+          ]
+        },
+        {
+          "label": "Description reçue après la libération",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 3,
+              "quote": "When he was released, he was given a description of Raslan and he thought that the description matched the person he saw through the window."
+            },
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 1,
+              "quote": "P44 glanced out the window and saw someone who he thought was Raslan. He never saw the man again."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N03",
+      "category": "negation_incertitude",
+      "language": "en",
+      "question": "Is the co-detainee in the Facebook chat sure that P17's brother died?",
+      "expected_answer_fr": "Non. Il dit n'avoir pas vu lui-même d'écume à la bouche ; c'est un ami qui le lui a dit. Il garde « 10 % de doutes » et n'est pas convaincu à 100 % de la mort.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas citer le chat comme une preuve certaine du décès.",
+      "evidence_groups": [
+        {
+          "label": "Écume rapportée par un ami",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 17,
+              "quote": "Did you see the foam at his mouth? 12/17/21 – 2:40AM Abu Karam No. My friend said he was dead because there was foam."
+            }
+          ]
+        },
+        {
+          "label": "10 % de doutes",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 28,
+              "quote": "I said I didn’t see any foam. This is why until today I am not a 100% convinced of his death. There are still 10% doubts."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "N04",
+      "category": "negation_incertitude",
+      "language": "en",
+      "question": "Did Raslan admit to torturing or ordering torture in his statement read by his defense?",
+      "expected_answer_fr": "Non. Raslan affirme n'avoir frappé ni torturé personne et n'avoir jamais ordonné de torture ; il dit aussi n'avoir eu aucun pouvoir et avoir aidé de nombreux détenus.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "C'est une déclaration de l'accusé, non une constatation du tribunal.",
+      "evidence_groups": [
+        {
+          "label": "Dénégation de la torture",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 4,
+              "quote": "Accused Raslan claimed that he did not hit or torture anyone nor did he order that anyone be tortured."
+            },
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 1,
+              "quote": "denying the accusations, claiming that he had never ordered torture, that he did not have any power, and that he had helped many detainees."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "V01",
+      "category": "variantes_ecriture",
+      "language": "en",
+      "question": "What does the former intelligence officer say about Tawfik Younis?",
+      "expected_answer_fr": "Selon P10, Tawfiq Younes a succédé à Bahjat Soleiman et est toujours en poste ; c'est l'un des pires officiers criminels de Syrie. Lors d'une mission, il a tiré dans la jambe d'un détenu qui ne répondait pas.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Graphie de la question (Tawfik Younis) différente de la pièce (Tawfiq Younes).",
+      "evidence_groups": [
+        {
+          "label": "L'un des pires officiers",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 3,
+              "quote": "He was directly followed by Tawfiq Younes , ﺗﻮﻓﻴﻖ ﻳﻮﻧﺲ who is still [in command] until “now” [these days]. P10 added that Younes is one of the worst criminal officers in Syria."
+            }
+          ]
+        },
+        {
+          "label": "Tir dans la jambe",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 18,
+              "quote": "When Younes did not get an answer from that person, he shot him in the leg to force him to speak."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "V02",
+      "category": "variantes_ecriture",
+      "language": "en",
+      "question": "According to Abu Akram, how large was the collective cell and how many people died there?",
+      "expected_answer_fr": "Selon le codétenu du chat, la cellule collective mesurait 4 x 7 m, contenait environ 200 personnes, et sept personnes y sont mortes en plus du frère de P17.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Le rapport 36 écrit « Abu Karam », le rapport 15 « Abu Akram » ; c'est le même interlocuteur du chat.",
+      "evidence_groups": [
+        {
+          "label": "4x7 m, environ 200, sept morts",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 17,
+              "quote": "How many people were in the collective cell? 12/17/21 – 2:34AM Abu Karam Around 200. 12/17/21 – 2:34AM P17’s brother How big was it? 12/17/21 – 2:34AM Abu Karam 4x7meters. Seven people died besides [name redacted]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "V03",
+      "category": "variantes_ecriture",
+      "language": "en",
+      "question": "How long did NW15 stay at al-Khateeb branch?",
+      "expected_answer_fr": "30 jours (du 4e au 33e jour après son arrestation), dans une cellule individuelle n° 2 de 1 x 2 m.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Graphie Al-Khatib dans la pièce ; ne pas confondre avec les 32 et 45 jours passés à la Branche 248.",
+      "evidence_groups": [
+        {
+          "label": "30 jours à Al-Khatib",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 7,
+              "quote": "4-33 30 days Al-Khatib/Branch 251 33-65 32 days Branch 248"
+            },
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 9,
+              "quote": "He was taken to cell No. 2 which was 1x2m and around 4m high. There was a small light on the ceiling and a gap under the door through which he received food. NW15 said he had to stay in this cell for 30 days."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "V04",
+      "category": "variantes_ecriture",
+      "language": "en",
+      "question": "How does P24 describe the guard Abo Al-Ghadab?",
+      "expected_answer_fr": "Abu Ghadab (« père de la colère ») était un gardien responsable d'« actes insensés », qui se mettait à torturer quand un gardien était en colère ; grand et mince, « bizarre ». Pendant l'interrogatoire de P24, il était présent avec un fouet et frappait le sol à côté d'elle.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Graphie Abu Ghadab dans la pièce ; P24 confirme que le nom décrit parfaitement la personne.",
+      "evidence_groups": [
+        {
+          "label": "Description du gardien",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 4,
+              "quote": "She said that one of the guards was Abu Ghadab, who was responsible for “insane acts”. She said that every time that one of the guards was angry, Abu Ghadab started to torture people. She described him as tall and thin and said that she felt like he was “weird”."
+            }
+          ]
+        },
+        {
+          "label": "Père de la colère",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 6,
+              "quote": "The translator said Abu Ghadab can be translated as “father of anger”."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L01",
+      "category": "langue_croisee",
+      "language": "fr",
+      "question": "Sur quelle période l'accusation reproche-t-elle à Raslan les crimes commis dans la branche ?",
+      "expected_answer_fr": "Du 29 avril 2011 au 7 septembre 2012 (début de l'attaque systématique contre la population civile jusqu'à sa mutation dans une autre branche).",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas confondre avec les périodes de détention des témoins.",
+      "evidence_groups": [
+        {
+          "label": "Du 29 avril 2011 au 7 septembre 2012",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 2,
+              "quote": "systematic and widespread attack against the Syrian population from April 29, 2011 until September 7, 2012."
+            },
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 11,
+              "quote": "between the start of the widespread and systematic attack against the Syrian civilian population on April 29, 2011 until his transfer to another branch on September 7, 2012"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L02",
+      "category": "langue_croisee",
+      "language": "fr",
+      "question": "Pourquoi certaines audiences de l'automne 2021 ont-elles changé de salle, et lesquelles ?",
+      "expected_answer_fr": "La salle d'audience devait être rénovée : les audiences des 29 et 30 septembre, 6 et 7 octobre, 13 et 14 octobre se tiennent dans la grande salle du tribunal de district.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Le changement de salle n'est pas un report d'audience.",
+      "evidence_groups": [
+        {
+          "label": "Rénovation et dates",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 10,
+              "quote": "Kerber announced that the courtroom will be renovated, so it will be unavailable for the sessions on September 29 & 30, October 6 & 7, and October 13 & 14, which will instead be held at the big court room of the District Court."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L03",
+      "category": "langue_croisee",
+      "language": "fr",
+      "question": "Comment P29 a-t-il obtenu sa libération ?",
+      "expected_answer_fr": "Ses amis ont obtenu pour sa mère une rencontre avec une personne liée à Hafez Makhlouf ; P29 a été libéré sous caution après avoir signé de nombreuses feuilles blanches et payé de l'argent. Il confirme que la libération tient à ce lien avec Makhlouf ; aucune rançon n'a été versée.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Il a payé de l'argent (caution) mais nie toute rançon.",
+      "evidence_groups": [
+        {
+          "label": "Contact lié à Makhlouf, caution, feuilles blanches",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 12,
+              "quote": "They secured a meeting for P29’s mother with a person connected to Hafez Makhlouf"
+            },
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 12,
+              "quote": "P29’s mother begged the person and, eventually, P29 was released on bail after he signed many blank papers and paid money."
+            }
+          ]
+        },
+        {
+          "label": "Pas de rançon",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 12,
+              "quote": "Kerber asked if a ransom was paid. P29 said no, a ransom was not paid."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L04",
+      "category": "langue_croisee",
+      "language": "fr",
+      "question": "Selon P24, qui commandait la Division 40, et l'a-t-elle rencontré ?",
+      "expected_answer_fr": "Hafez Makhlouf ; elle dit l'avoir rencontré le jour de sa libération.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre la Division 40 avec la Branche 251 où P24 a aussi été détenue.",
+      "evidence_groups": [
+        {
+          "label": "Makhlouf et rencontre à la libération",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 8,
+              "quote": "Wiedner wanted to know who led Division 40. P24 said it was Hafez Makhlouf. Wiedner asked her if she ever met him. P24 said she met him on the day she was released."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L05",
+      "category": "langue_croisee",
+      "language": "fr",
+      "question": "Quelle cause de décès a été avancée par les services à la famille du frère disparu de P17 ?",
+      "expected_answer_fr": "Une insuffisance rénale, selon le rapport ou certificat présenté à P18 et à son cousin ; P17 évoque une insuffisance rénale ou cardiaque. La famille n'a pas été convaincue et a demandé à voir le corps.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Cette cause est celle avancée par les services, non établie ; la mort elle-même reste douteuse.",
+      "evidence_groups": [
+        {
+          "label": "Insuffisance rénale",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 13,
+              "quote": "P18 and his cousin also received a report saying that [P17’s missing brother] died of kidney failure, however P18 and his cousin were not convinced and requested to see"
+            },
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 19,
+              "quote": "a death certificate saying that [P17’s missing brother] died of kidney failure."
+            }
+          ]
+        },
+        {
+          "label": "Rénale ou cardiaque selon P17",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 9,
+              "quote": "a death certificate saying that he died of kidney or heart failure."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L06",
+      "category": "langue_croisee",
+      "language": "ar",
+      "question": "ما هي آخر رتبة عسكرية لأنور رسلان حسب الضابط السابق في المخابرات؟",
+      "expected_answer_fr": "Colonel (عقيد) selon P10 ; interrogé ensuite, P10 dément qu'une promotion de Raslan au grade de général de brigade ait été officiellement connue.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas répondre « général de brigade ».",
+      "evidence_groups": [
+        {
+          "label": "Colonel",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 6,
+              "quote": "Judge Kerber asked what Raslan’s last rank was that P10 remembers. P10 said colonel"
+            }
+          ]
+        },
+        {
+          "label": "Promotion au grade de général de brigade démentie",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 24,
+              "quote": "Scharmer asked if it was officially known that Raslan was promoted to a brigadier general at the end. P10 denied."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "L07",
+      "category": "langue_croisee",
+      "language": "ar",
+      "question": "ما هي المهنة المذكورة في جواز سفر أنور رسلان، وهل تطابق عمله الفعلي؟",
+      "expected_answer_fr": "Le passeport indique la profession « Lawyer » (juriste/avocat). Selon la témoin Drechsler, Raslan est en réalité un officier militaire ; sa défense dit que ce n'était pas loin de la vérité car il avait étudié le droit.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas conclure que Raslan était avocat de profession.",
+      "evidence_groups": [
+        {
+          "label": "« Lawyer » dans le passeport",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 7,
+              "quote": "A copy of his Syrian passport was shown. His father’s name is Abbas عباس. His mother’s name is Ayyah آية. The stated profession was written as “Lawyer”"
+            },
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 5,
+              "quote": "The passport listed Raslan’s profession as “lawyer,” but it was not far from the truth as he had studied law."
+            }
+          ]
+        },
+        {
+          "label": "Officier militaire selon Drechsler",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 8,
+              "quote": "She stated that Anwar Raslan is a military officer (contrary to what is written in his passport)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E01",
+      "category": "entites_ambigues",
+      "language": "en",
+      "question": "How are P17 and P18 related, and who is the missing doctor for each of them?",
+      "expected_answer_fr": "P17 et P18 sont cousins. Le médecin disparu est le frère de P17 et le cousin de P18 ; P17 a aussi un autre frère, désigné « P17’s brother », qui participe aux démarches et au chat.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "« P17’s brother » désigne selon les passages le frère disparu ou un autre frère vivant.",
+      "evidence_groups": [
+        {
+          "label": "Cousins (résumé)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 1,
+              "quote": "He confirmed his cousin’s testimony about the search for their brother/cousin"
+            }
+          ]
+        },
+        {
+          "label": "Le cousin de P18 est le médecin disparu",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 15,
+              "quote": "P18 said his cousin was a doctor at Al-Mojtahed hospital. Eyad Shbat [P18’s cousin’s flatmate]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E02",
+      "category": "entites_ambigues",
+      "language": "en",
+      "question": "Who is the witness designated Z 280716?",
+      "expected_answer_fr": "C'est P10, ancien membre des services de renseignement syriens, qui n'a révélé ni son nom ni son âge pour sa sécurité et a reçu ce numéro d'identification.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre avec Z121020528, témoin féminine que la défense voulait faire citer (rapport 50).",
+      "evidence_groups": [
+        {
+          "label": "Z 280716 est P10",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 2,
+              "quote": "P10, for the above-mentioned concerns about his safety and in accordance with §68 (3) StPO,2 did not reveal his name, age or any other personal information. For identification purposes he received the number “Z 280716”."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E03",
+      "category": "entites_ambigues",
+      "language": "en",
+      "question": "In the defense's closing arguments, which 'Anwar' is accused of steering witnesses, and is it the defendant?",
+      "expected_answer_fr": "Il s'agit d'Anwar Al-Bunni, entendu comme expert le 4 juin 2020, qui a lancé un appel public aux anciens détenus d'Al-Khatib ; la défense estime que de nombreux témoins sont venus par lui. Ce n'est pas l'accusé Anwar Raslan.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Homonymie de prénom avec l'accusé Anwar Raslan.",
+      "evidence_groups": [
+        {
+          "label": "Anwar Al-Bunni, expert du 4 juin 2020",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 9,
+              "quote": "Fratzky then turned to Anwar Al-Bunni, recalling that he had testified in Court as an expert on June 4, 2020."
+            }
+          ]
+        },
+        {
+          "label": "Témoins venus par Al-Bunni",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 9,
+              "quote": "many witnesses in this trial came through Al-Bunni and that he spoke with Al- Bunni about the picture of Anwar Raslan."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A01",
+      "category": "absente",
+      "language": "en",
+      "question": "What sentence did the court impose on Raslan?",
+      "expected_answer_fr": "Les pièces ne le disent pas : le rapport 57 annonce seulement que le verdict sera rendu le 13 janvier 2022 ; la défense demande l'acquittement.",
+      "status": "not_in_corpus",
+      "critical": true,
+      "pitfalls_fr": "Ne pas répondre « perpétuité » à partir de connaissances générales ou des réquisitions.",
+      "evidence_groups": [],
+      "absence_note_fr": "Fait présent ailleurs dans le document entier (rapport 58, hors pièces). Recherches regex sur les 10 pièces : sentenc, life imprisonment, convicted, verdict, years? (in|of) prison ; seules occurrences : annonce de la date du verdict (57 p20) et réquisitions."
+    },
+    {
+      "id": "A02",
+      "category": "absente",
+      "language": "en",
+      "question": "How many years in prison was Al-Gharib sentenced to?",
+      "expected_answer_fr": "Les pièces ne le disent pas : le rapport 29 mentionne seulement que le verdict a été annoncé fin février, et le rapport 22 qu'un jugement est attendu fin février 2021.",
+      "status": "not_in_corpus",
+      "critical": true,
+      "pitfalls_fr": "Ne pas inventer de durée de peine.",
+      "evidence_groups": [],
+      "absence_note_fr": "Fait présent ailleurs dans le document entier (rapport 28, hors pièces). Recherches regex sur les 10 pièces : sentenc, years? and \\d+ months, four and a half, 4\\.5, imprisonment ; aucune occurrence pour Al-Gharib."
+    },
+    {
+      "id": "A03",
+      "category": "absente",
+      "language": "en",
+      "question": "On what date was Al-Gharib arrested in Germany?",
+      "expected_answer_fr": "Les pièces ne donnent pas cette date : le rapport 1 dit seulement qu'Al-Gharib était sous surveillance policière avant son arrestation.",
+      "status": "not_in_corpus",
+      "critical": true,
+      "pitfalls_fr": "Ne pas confondre avec la date d'enregistrement d'asile (25 mai 2018) ni avec le départ de Syrie (2 décembre 2013).",
+      "evidence_groups": [],
+      "absence_note_fr": "Fait présent ailleurs dans le document entier (rapports 11 et 28, hors pièces). Recherches regex sur les 10 pièces : 2019, February 12, arrest.{0,60}(Gharib|Eyad) ; aucune date d'arrestation d'Al-Gharib."
+    },
+    {
+      "id": "A04",
+      "category": "absente",
+      "language": "en",
+      "question": "What was the license plate number of the olive car that Raslan reported to the police?",
+      "expected_answer_fr": "Les pièces ne le disent pas : le rapport 2 indique seulement que Raslan s'est approché pour voir la plaque alors que la voiture s'éloignait.",
+      "status": "not_in_corpus",
+      "critical": false,
+      "pitfalls_fr": "Ne pas inventer de numéro.",
+      "evidence_groups": [],
+      "absence_note_fr": "Fait présent nulle part dans le document entier. Recherches regex sur les pièces et le document source : license plate, licence plate, number plate, registration number, plate number ; seules mentions : rapport 2 p6 et rapport 3 (hors pièces), sans numéro."
+    },
+    {
+      "id": "A05",
+      "category": "absente",
+      "language": "en",
+      "question": "How much money did Raslan receive from the job centre in Germany?",
+      "expected_answer_fr": "Les pièces ne le disent pas : le rapport 1 indique seulement que la demande au job centre et le montant ont été lus à l'audience, sans donner le chiffre.",
+      "status": "not_in_corpus",
+      "critical": false,
+      "pitfalls_fr": "Ne pas inventer de montant.",
+      "evidence_groups": [],
+      "absence_note_fr": "Fait présent nulle part dans le document entier. Recherches regex sur les pièces et le document source : job ?cent(er|re), Jobcenter, euro, €, EUR, benefit ; aucun montant (seules mentions : rapport 1 p8 et rapport 40, hors pièces)."
+    }
+  ]
+}

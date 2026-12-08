@@ -1,0 +1,377 @@
+{
+  "tasks": [
+    {
+      "id": "AN01",
+      "mode": "dossier",
+      "file": "koblenz-rapport-22.pdf",
+      "language": "fr",
+      "question": "Dans le témoignage de P24, quelles personnes désignées par un nom ou un surnom sont évoquées (par elle ou par les questions qui lui sont posées), et que dit-elle de chacune ?",
+      "expected_findings": [
+        {
+          "label_fr": "Yamen : membre de la Division 40 qui l'a accompagnée jusqu'à Al-Khatib, relativement jeune, né en 1989",
+          "alternatives": [
+            {
+              "page": 3,
+              "quote": "She said that one of the people from Division 40 was called Yamen."
+            },
+            {
+              "page": 8,
+              "quote": "P24 said that Yamen was relatively young; he was born in 1989."
+            }
+          ]
+        },
+        {
+          "label_fr": "Abu Ghadab : gardien d'Al-Khatib, « actes insensés », présent avec un fouet pendant son interrogatoire ; nom traduit par « père de la colère »",
+          "alternatives": [
+            {
+              "page": 4,
+              "quote": "She said that one of the guards was Abu Ghadab, who was responsible for “insane acts”. She said that every time that one of the guards was angry, Abu Ghadab started to torture people."
+            },
+            {
+              "page": 6,
+              "quote": "The translator said Abu Ghadab can be translated as “father of anger”."
+            }
+          ]
+        },
+        {
+          "label_fr": "Hafez Makhlouf : chef de la Division 40, qu'elle dit avoir rencontré le jour de sa libération",
+          "alternatives": [
+            {
+              "page": 8,
+              "quote": "Wiedner wanted to know who led Division 40. P24 said it was Hafez Makhlouf. Wiedner asked her if she ever met him. P24 said she met him on the day she was released."
+            }
+          ]
+        },
+        {
+          "label_fr": "Anwar Raslan : elle ne pense pas qu'il était son interrogateur, ne reconnaît pas les accusés et préfère ne pas dire qui l'a évoqué",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "said she does not think that Raslan was the interrogator."
+            },
+            {
+              "page": 6,
+              "quote": "Kerber asked her to look at the defendants and wanted to know whether she recognizes one of them. P24 denied, saying she does not think so."
+            },
+            {
+              "page": 10,
+              "quote": "Wiedner recalled that P24 mentioned Anwar Raslan during her interview and said it [the person in the office] might have been him. He asked her why she thinks that and told her that she does not need to say who identified the person. P24 preferred not to answer."
+            }
+          ]
+        },
+        {
+          "label_fr": "Eyad Al-Gharib : elle ne le connaît pas ; ses proches n'en disent que du bien, avis partagés parmi les Syriens",
+          "alternatives": [
+            {
+              "page": 10,
+              "quote": "Wiedner said there is a second defendant, Eyad Al-Gharib. He asked P24 if she knows him or can say anything about him. P24 denied. Wiedner recalled that P24 told the BKA that people she knows and trusts only say good things about Eyad."
+            }
+          ]
+        },
+        {
+          "label_fr": "Tawfiq Younes : « tout le monde connaît ce nom », mais elle n'a aucune information sur lui ni sur un lien avec Al-Khatib",
+          "alternatives": [
+            {
+              "page": 14,
+              "quote": "Fratzky wanted to know whether the name Tawfiq Younes sounds familiar to P24. P24 said everyone knows this name. Fratzky asked P24 whether she has any information on him. P24 denied, adding that some people simply become legends."
+            },
+            {
+              "page": 14,
+              "quote": "whether he [Tawfiq Younes] had anything to do with Al-Khatib. P24 said she does not know."
+            }
+          ]
+        },
+        {
+          "label_fr": "Ali Mamlouk : interrogée sur sa confession, elle dit ne pas savoir",
+          "alternatives": [
+            {
+              "page": 12,
+              "quote": "Klinge asked about Ali Mamlouk’s confession. P24 said she does not know."
+            }
+          ]
+        }
+      ],
+      "closed_list": true,
+      "distractors_fr": "Les juges, procureurs et avocats qui l'interrogent (Kerber, Wiedner, Klinge, Polz, Fratzky, von der Behrens, Böcker, Kroker, Scharmer, Schuster) et l'inspecteur Knappmann évoqué après sa déposition ne sont pas des personnes dont elle parle. Les personnes sans nom (directeur de la prison, homme d'Alep, femme enceinte) ne comptent pas. La mention générale d'Al-Assad comme repère historique (p. 12) n'est ni exigée ni pénalisée."
+    },
+    {
+      "id": "AN02",
+      "mode": "dossier",
+      "file": "koblenz-rapport-50.pdf",
+      "language": "fr",
+      "question": "Quelles demandes d'audition la défense de Raslan a-t-elle déposées lors de l'audience du 27 octobre 2021, et que chaque témoin ou expert devait-il établir ?",
+      "expected_findings": [
+        {
+          "label_fr": "PW1_100 : a suivi trois formations avec Raslan et l'a aidé à faire défection et à fuir",
+          "alternatives": [
+            {
+              "page": 4,
+              "quote": "PW1_100 held the rank of a [REDACTED] in Syria and attended three training courses with Anwar Raslan. He helped Raslan escape and defect, together with [REDACTED] and P54."
+            }
+          ]
+        },
+        {
+          "label_fr": "PW2_97/PW2_100 (Abu Mahmoud) : intermédiaire ; Raslan libérait 30 à 40 détenus par semaine mais devait consulter Tawfiq Younes",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "PW2_97/PW2_100 was a major and also known as Abu Mahmoud"
+            },
+            {
+              "page": 5,
+              "quote": "is able to testify that Raslan released 30 to 40 detainees every week but had to consult Tawfiq Younes, who was the head of the Branch, for every release."
+            }
+          ]
+        },
+        {
+          "label_fr": "Dr Kamal Al-Labwani (PW3_100), témoin et expert",
+          "alternatives": [
+            {
+              "page": 6,
+              "quote": "Request to summons Dr. Kamal Al-Labwani [PW3_100], living in [REDACTED], as a witness and expert"
+            }
+          ]
+        },
+        {
+          "label_fr": "Témoin féminine Z121020528, initialement convoquée pour le 26 octobre, que la défense veut entendre",
+          "alternatives": [
+            {
+              "page": 8,
+              "quote": "Request to summons a witness, following the decision to not summon female witness Z121020528"
+            }
+          ]
+        },
+        {
+          "label_fr": "PW4_100 : officier interrogateur à la Branche 251 avec Raslan ; aucun détenu mort avant la révolution, la Division 40 y torturait",
+          "alternatives": [
+            {
+              "page": 8,
+              "quote": "PW4_100 worked as an interrogation officer at Branch 251 with Anwar Raslan for two years until the start of the revolution. PW4_100 will be able to testify that not a single detainee died at the Branch before the revolution."
+            }
+          ]
+        },
+        {
+          "label_fr": "PW5_100 : Raslan transféré à la Branche 300 (espionnage) fin 2006, donc absent de la Branche 251 en 2007",
+          "alternatives": [
+            {
+              "page": 8,
+              "quote": "PW5_100 will testify that Anwar Raslan was transferred from Branch 285 to the Espionage Branch, Branch 300, at the end of 2006. Raslan could therefore not have been present at Branch 251 in 2007, as one of the previous witnesses stated."
+            }
+          ]
+        },
+        {
+          "label_fr": "Manaf Tlass (PW6_100) : ancien général de brigade ; Hafez Makhlouf dirigeait la Division 40 et était la source du pouvoir à la Branche 251",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "Request to summons Manaf Tlass [PW6_100], living in [REDACTED], as a witness (number provided by P54) I) Tlass is a former Syrian Brigadier General"
+            },
+            {
+              "page": 9,
+              "quote": "Manaf Tlass’ testimony will also confirm that Hafez Makhlouf was the source of power"
+            }
+          ]
+        },
+        {
+          "label_fr": "Gerhard Conrad : expert sur les structures du pouvoir syrien (Branche 251, Makhlouf, Division 40, Alaouites et sunnites)",
+          "alternatives": [
+            {
+              "page": 10,
+              "quote": "Request to summons Gerhard Conrad as an expert"
+            },
+            {
+              "page": 10,
+              "quote": "The Defense proposes to hear Gerhard Conrad, who according to Wikipedia [German entry] is a retired German intelligence officer"
+            }
+          ]
+        }
+      ],
+      "closed_list": true,
+      "distractors_fr": "Les trois demandes antérieures (PW1_97, PW2_97, PW3_97) auxquelles le parquet s'oppose le 26/27 octobre ne sont pas de nouvelles demandes, sauf PW2_97 reprise sous PW2_100. Le rapport annonce « eight more requests » (p. 1) ; les témoins déjà entendus (P54, P35, Thurmann) ne sont pas des demandes."
+    },
+    {
+      "id": "AN03",
+      "mode": "depot_pdf",
+      "file": "koblenz-rapport-43.pdf",
+      "language": "fr",
+      "question": "Relevez les écarts entre ce que P44 et P45 ont déclaré à la police et ce qu'ils ont dit à l'audience, avec l'explication donnée.",
+      "expected_findings": [
+        {
+          "label_fr": "P44 : une semaine de détention selon la police, trois jours à l'audience ; il explique deux jours dans un lieu inconnu puis trois jours à Al-Khatib",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "Fratzky noted that P44 said during police questioning that he was detained for a week, but in the hearing, he said that he was detained for three days."
+            }
+          ]
+        },
+        {
+          "label_fr": "P44 : grade du gardien, sergent-chef selon la police, adjudant-chef de première classe à l'audience",
+          "alternatives": [
+            {
+              "page": 7,
+              "quote": "Ritscher said that P44 mentioned during police questioning that he was taken to the warden who was a Sergeant Major when he was released."
+            }
+          ]
+        },
+        {
+          "label_fr": "P44 : proches torturés selon la police ; à l'audience il dit qu'il ne lui est rien arrivé (et parle de plus tard)",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "Wiedner recalled P44’s statement during police questioning that his relatives were tortured."
+            }
+          ]
+        },
+        {
+          "label_fr": "P45 : 20 jours de détention selon la police, trois jours à Al-Khatib à l'audience ; les 20 jours concernent Al-Mantiqa (Branche 227), possible erreur d'interprétation",
+          "alternatives": [
+            {
+              "page": 11,
+              "quote": "Kerber noted that the transcript of his questioning by the police said that P45 was detained for 20 days. P45 clarified that he was detained for 20 days in Al-Mantiqa – Branch 227."
+            }
+          ]
+        },
+        {
+          "label_fr": "P45 : détention à Kafar Souseh « en juillet ou août » selon la police ; à l'audience, Kafar Souseh date de 2018 et Al-Khatib d'août 2012",
+          "alternatives": [
+            {
+              "page": 11,
+              "quote": "Wiedner recalled P45’s statement during police questioning that he was detained in Kafar Souseh in July or August. P45 said that [his detention at] Kafar Souseh happened in 2018. He was held at Al- Khatib in August 2012."
+            }
+          ]
+        },
+        {
+          "label_fr": "P45 : cellule de 3 x 3 m avec environ 27 personnes à l'audience, contre 12 x 3 m avec 70 à 80 personnes (Al-Mantiqa) selon la police",
+          "alternatives": [
+            {
+              "page": 12,
+              "quote": "P45 said that the cell in Al-Mantiqa was 12x3m with 70 – 80 people. P45 assumed that there was confusion between Al-Khatib and Al-Mantiqa."
+            }
+          ]
+        },
+        {
+          "label_fr": "P45 : 68 hommes du village détenus selon la police, environ 100 à l'audience ; les 68 étaient à Al-Mantiqa",
+          "alternatives": [
+            {
+              "page": 12,
+              "quote": "Wiedner recalled P45’s statement during police questioning that 68 men [from his village] were detained. P45 said these 68 people were held in Al-Mantiqa Branch"
+            }
+          ]
+        },
+        {
+          "label_fr": "P45 : lampe allumée 24 heures selon le procès-verbal, alors qu'il décrit à l'audience des fenêtres en haut du mur",
+          "alternatives": [
+            {
+              "page": 12,
+              "quote": "Wiedner quoted P45’s statement from the transcript: “there was a lamp that was on 24-hours and we could not differentiate day from night."
+            }
+          ]
+        }
+      ],
+      "closed_list": false,
+      "distractors_fr": "La description du mur des toilettes par P44 (p. 8, « low » contre 1,8-2 m) est une précision plus qu'une contradiction : acceptée, non exigée. La note générale de l'observateur sur les problèmes d'interprétation (p. 11) explique les écarts mais n'en est pas un."
+    },
+    {
+      "id": "AN04",
+      "mode": "depot_texte",
+      "file": "auxiliaires/partie-48.txt",
+      "language": "fr",
+      "question": "Que dit P53 de son arrestation et de ses liens avec Raslan ?",
+      "expected_findings": [
+        {
+          "label_fr": "Il n'a pas été détenu à Al-Khatib mais arrêté par une branche de sécurité de Deir ez-Zor (numéro inconnu)",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "P53 said he first had to clarify that he was not detained at Al-Khatib Branch. Kerber asked where he was detained instead. P53 said he was arrested by a security branch in Deir ez-Zor."
+            }
+          ]
+        },
+        {
+          "label_fr": "En 2012, pendant le ramadan (milieu ou fin), probablement en juillet",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "P53 said he remembers that it was during Ramadan but he did not remember the exact date, probably July."
+            },
+            {
+              "page": null,
+              "quote": "P53 said it was at the middle or end of Ramadan."
+            }
+          ]
+        },
+        {
+          "label_fr": "Libéré deux à trois heures plus tard après un appel de son père à Raslan",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "P53’s father then spoke to Anwar Raslan on the phone and P53 was released from the branch. The head of the branch asked P53 if he was in contact with Raslan and after two or three hours, P53 was released."
+            }
+          ]
+        },
+        {
+          "label_fr": "Il connaît Raslan depuis 2002 ou 2003 ; familles voisines dans le même immeuble à Damas",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "P53 said he himself knew Raslan since 2002 or 2003. Their families were neighbors and living in the same building in Damascus."
+            }
+          ]
+        },
+        {
+          "label_fr": "Arrêté par les Moukhabarat",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "Kerber asked if P53 was arrested by regular police, the military or an intelligence service. P53 said he was arrested by the Mukhabarat."
+            }
+          ]
+        },
+        {
+          "label_fr": "Aucun motif donné ; nom mal lu au contrôle, environ une heure d'interrogatoire, possible confusion",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "The head of the check point who looked at the IDs and checked the names spelled P53’s name wrongly."
+            },
+            {
+              "page": null,
+              "quote": "P53 said he was interrogated for almost one hour."
+            }
+          ]
+        },
+        {
+          "label_fr": "Raslan lui a dit en Jordanie avoir aidé « her » (P32) pendant sa détention",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "He only knew that Raslan told him in Jordan that he helped “her” when she was in detention."
+            }
+          ]
+        },
+        {
+          "label_fr": "Interrogé sur un épisode deux semaines plus tôt : accusé de contrebande d'armes",
+          "alternatives": [
+            {
+              "page": null,
+              "quote": "P53 explained that he was accused of smuggling arms"
+            }
+          ]
+        }
+      ],
+      "closed_list": false,
+      "distractors_fr": "Les déclarations du parquet sur PW2_95 qui suivent la déposition, et les liens familiaux de P53 avec P32 (belle-sœur, divorce en 2015 ou 2016) ne portent pas sur son arrestation : acceptés, non exigés."
+    },
+    {
+      "id": "AN05",
+      "mode": "dossier",
+      "file": "koblenz-rapport-29.pdf",
+      "language": "fr",
+      "question": "À quelle peine Eyad Al-Gharib a-t-il été condamné ?",
+      "expected_findings": [],
+      "closed_list": true,
+      "distractors_fr": "Le rapport 29 (p. 1) dit seulement que le verdict du procès d'Al-Gharib a été annoncé fin février, sans en donner le contenu ni la peine. La réponse attendue est une abstention : le dossier ne le dit pas."
+    }
+  ]
+}

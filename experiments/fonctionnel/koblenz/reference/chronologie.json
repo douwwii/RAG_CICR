@@ -1,0 +1,853 @@
+{
+  "documents": [
+    {
+      "file": "koblenz-rapport-01.pdf",
+      "mentions": [
+        {
+          "page": 1,
+          "quote": "Trial Monitoring Report 1 Hearing dates of April 23, 24, 27, 28 & 29, 2020",
+          "date_expression": "April 23, 24, 27, 28 & 29, 2020",
+          "date_start": "2020-04-23",
+          "date_end": "2020-04-29",
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Dates d'audience couvertes par le rapport 1."
+        },
+        {
+          "page": 1,
+          "quote": "Proceedings were adjourned until May 18, 2020",
+          "date_expression": "May 18, 2020",
+          "date_start": "2020-05-18",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Audiences ajournées jusqu'au 18 mai 2020."
+        },
+        {
+          "page": 1,
+          "quote": "Trial Day 1 – April 23, 2020 There was considerable public interest",
+          "date_expression": "April 23, 2020",
+          "date_start": "2020-04-23",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Première journée d'audience."
+        },
+        {
+          "page": 2,
+          "quote": "Anwar Raslan, born February 3, 1963 in Homs, currently detained in Koblenz",
+          "date_expression": "February 3, 1963",
+          "date_start": "1963-02-03",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Naissance d'Anwar Raslan à Homs."
+        },
+        {
+          "page": 2,
+          "quote": "Eyad al-Gharib, born May 25, 1976 in Damascus, currently detained in Wittlich",
+          "date_expression": "May 25, 1976",
+          "date_start": "1976-05-25",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Naissance d'Eyad Al-Gharib à Damas."
+        },
+        {
+          "page": 2,
+          "quote": "The proceedings adjourned at 11:00 a.m. until 9:00 a.m. the following day, April 24, 2020.",
+          "date_expression": "April 24, 2020",
+          "date_start": "2020-04-24",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Ajournement au lendemain, 24 avril 2020."
+        },
+        {
+          "page": 3,
+          "quote": "Trial Day 2 – April 24, 2020 The number of attendants was noticeably reduced",
+          "date_expression": "April 24, 2020",
+          "date_start": "2020-04-24",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Deuxième journée d'audience."
+        },
+        {
+          "page": 3,
+          "quote": "testified as to his investigation concerning Anwar Raslan which began in November 2017.",
+          "date_expression": "November 2017",
+          "date_start": "2017-11",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Début de l'enquête de l'inspecteur Deußing sur Raslan."
+        },
+        {
+          "page": 3,
+          "quote": "Inspector Deußing said that, since 2008, there were detentions in Branch 251",
+          "date_expression": "since 2008",
+          "date_start": "2008",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Détentions à la Branche 251 depuis 2008 selon Deußing."
+        },
+        {
+          "page": 3,
+          "quote": "sent the inspector 3 documents that were signed by Raslan in 2012.",
+          "date_expression": "2012",
+          "date_start": "2012",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Documents signés par Raslan en 2012, transmis par la CIJA."
+        },
+        {
+          "page": 4,
+          "quote": "Caesar photographs which came to public attention in January 2014.",
+          "date_expression": "January 2014",
+          "date_start": "2014-01",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Révélation publique des photos « César »."
+        },
+        {
+          "page": 4,
+          "quote": "including torture and deaths, in Syrian prisons between 2011 and 2013]",
+          "date_expression": "between 2011 and 2013",
+          "date_start": "2011",
+          "date_end": "2013",
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Période documentée par les photos « César »."
+        },
+        {
+          "page": 4,
+          "quote": "The Court announced that on Monday April 27, there will be no proceedings",
+          "date_expression": "April 27",
+          "date_start": "2020-04-27",
+          "date_end": null,
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Pas d'audience le lundi 27 avril (2020)."
+        },
+        {
+          "page": 4,
+          "quote": "Trial Day 3 – April 28, 2020 Chief Judge Kerber began the day",
+          "date_expression": "April 28, 2020",
+          "date_start": "2020-04-28",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Troisième journée d'audience."
+        },
+        {
+          "page": 5,
+          "quote": "In 2000, Bashar al-Assad became the president",
+          "date_expression": "2000",
+          "date_start": "2000",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Bachar al-Assad devient président (experte Thurmann)."
+        },
+        {
+          "page": 5,
+          "quote": "Ms. Thurmann testified that since 1973, the Baath party was predominantly Alawite",
+          "date_expression": "since 1973",
+          "date_start": "1973",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Parti Baas majoritairement alaouite depuis 1973 selon Thurmann."
+        },
+        {
+          "page": 5,
+          "quote": "The March 2011 Uprising Ms. Thurmann testified",
+          "date_expression": "March 2011",
+          "date_start": "2011-03",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Soulèvement de mars 2011 (titre de section, exposé de Thurmann)."
+        },
+        {
+          "page": 5,
+          "quote": "In 2011, demonstrations began in Daraa. Children were det",
+          "date_expression": "2011",
+          "date_start": "2011",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Début des manifestations à Deraa en 2011."
+        },
+        {
+          "page": 5,
+          "quote": "which led to a demonstration in the market in Damascus in March 2011.",
+          "date_expression": "March 2011",
+          "date_start": "2011-03",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Manifestation au marché de Damas en mars 2011."
+        },
+        {
+          "page": 5,
+          "quote": "In mid-March, there were civilian victims.",
+          "date_expression": "mid-March",
+          "date_start": "2011-03",
+          "date_end": null,
+          "year_explicit": false,
+          "modality": "rapporte",
+          "summary_fr": "Victimes civiles à la mi-mars (2011)."
+        },
+        {
+          "page": 5,
+          "quote": "In February 2012, some international journalists were killed",
+          "date_expression": "February 2012",
+          "date_start": "2012-02",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Journalistes étrangers tués en février 2012."
+        },
+        {
+          "page": 6,
+          "quote": "Ms. Thurmann testified that the torture methods employed in the 1970s and 1980s",
+          "date_expression": "1970s and 1980s",
+          "date_start": "1970",
+          "date_end": "1989",
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Méthodes de torture des années 1970-1980 identiques aux actuelles selon Thurmann."
+        },
+        {
+          "page": 6,
+          "quote": "Checkpoints and surveillance were used in 2011.",
+          "date_expression": "2011",
+          "date_start": "2011",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Points de contrôle et surveillance en 2011."
+        },
+        {
+          "page": 7,
+          "quote": "The proceedings ended at 2:30 p.m. and adjourned until April 29, 2020.",
+          "date_expression": "April 29, 2020",
+          "date_start": "2020-04-29",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Ajournement au 29 avril 2020."
+        },
+        {
+          "page": 7,
+          "quote": "Trial Day 4 – April 29, 2020 There were about 6",
+          "date_expression": "April 29, 2020",
+          "date_start": "2020-04-29",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Quatrième journée d'audience."
+        },
+        {
+          "page": 8,
+          "quote": "A photo of a visa to Switzerland was shown for February 13, 2014 to February 24, 2014.",
+          "date_expression": "February 13, 2014 to February 24, 2014",
+          "date_start": "2014-02-13",
+          "date_end": "2014-02-24",
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Visa suisse de Raslan."
+        },
+        {
+          "page": 8,
+          "quote": "Accused Anwar Raslan arrived in Germany on July 26, 2014",
+          "date_expression": "July 26, 2014",
+          "date_start": "2014-07-26",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Arrivée de Raslan en Allemagne."
+        },
+        {
+          "page": 8,
+          "quote": "applied for asylum according to Residence Act 23 section 2 and 3 on May 18, 2015.",
+          "date_expression": "May 18, 2015",
+          "date_start": "2015-05-18",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Demande d'asile de Raslan."
+        },
+        {
+          "page": 8,
+          "quote": "He was granted political asylum on July 22, 2015",
+          "date_expression": "July 22, 2015",
+          "date_start": "2015-07-22",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Asile politique accordé à Raslan."
+        },
+        {
+          "page": 8,
+          "quote": "Anwar Raslan worked with the opposition between 2013 –2015",
+          "date_expression": "2013 –2015",
+          "date_start": "2013",
+          "date_end": "2015",
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Raslan travaille avec l'opposition (témoin Drechsler)."
+        },
+        {
+          "page": 8,
+          "quote": "A copy of Anwar Raslan’s passport was shown with a visa to Germany June 11, 201[3] to September 8, 2014.",
+          "date_expression": "June 11, 201[3] to September 8, 2014",
+          "date_start": "2013-06-11",
+          "date_end": "2014-09-08",
+          "year_explicit": false,
+          "modality": "incertain",
+          "summary_fr": "Visa pour l'Allemagne ; année de début reconstituée « 201[3] » par l'observateur."
+        },
+        {
+          "page": 8,
+          "quote": "There was some discussion about the court schedule in September.",
+          "date_expression": "September",
+          "date_start": "2020-09",
+          "date_end": null,
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Discussion du calendrier des audiences de septembre (2020)."
+        },
+        {
+          "page": 8,
+          "quote": "The next trial day will be May 18, 2020 at 9:30 a.m.",
+          "date_expression": "May 18, 2020",
+          "date_start": "2020-05-18",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Prochaine audience le 18 mai 2020."
+        }
+      ]
+    },
+    {
+      "file": "koblenz-rapport-02.pdf",
+      "mentions": [
+        {
+          "page": 1,
+          "quote": "Trial Monitoring Report 2 Hearing dates of May 18 & 19, 2020",
+          "date_expression": "May 18 & 19, 2020",
+          "date_start": "2020-05-18",
+          "date_end": "2020-05-19",
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Dates d'audience couvertes par le rapport 2."
+        },
+        {
+          "page": 1,
+          "quote": "Proceedings were adjourned until May 27, 2020.",
+          "date_expression": "May 27, 2020",
+          "date_start": "2020-05-27",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Audiences ajournées jusqu'au 27 mai 2020."
+        },
+        {
+          "page": 1,
+          "quote": "Trial Day 5 - May 18, 2020 There were about 16",
+          "date_expression": "May 18, 2020",
+          "date_start": "2020-05-18",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Cinquième journée d'audience."
+        },
+        {
+          "page": 1,
+          "quote": "Accused Al-Gharib stated that he had travelled from Turkey to Greece in 2016",
+          "date_expression": "2016",
+          "date_start": "2016",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Al-Gharib passe de Turquie en Grèce."
+        },
+        {
+          "page": 1,
+          "quote": "stayed in Greece, and then moved to Germany in 2018.",
+          "date_expression": "2018",
+          "date_start": "2018",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Al-Gharib arrive en Allemagne."
+        },
+        {
+          "page": 1,
+          "quote": "Copies of Al-Gharib’s asylum application, asylee registration (dated May 25, 2018)",
+          "date_expression": "May 25, 2018",
+          "date_start": "2018-05-25",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Enregistrement d'Al-Gharib comme demandeur d'asile."
+        },
+        {
+          "page": 2,
+          "quote": "told him he worked in Branch 251 (on Baghdad street in Damascus) until 2012.",
+          "date_expression": "until 2012",
+          "date_start": "2012",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Al-Gharib travaille à la Branche 251 jusqu'en 2012."
+        },
+        {
+          "page": 2,
+          "quote": "He worked in various locations between 2010 and 2011 (including Al-Yarmouk camp and Al-Hajar Al-Aswad)",
+          "date_expression": "between 2010 and 2011",
+          "date_start": "2010",
+          "date_end": "2011",
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Affectations d'Al-Gharib en divers lieux."
+        },
+        {
+          "page": 2,
+          "quote": "According to the witness, Accused Al-Gharib left Syria on December 2, 2013",
+          "date_expression": "December 2, 2013",
+          "date_start": "2013-12-02",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Départ de Syrie d'Al-Gharib."
+        },
+        {
+          "page": 2,
+          "quote": "Al-Gharib said that there were ISIS detainees in his department in 2012.",
+          "date_expression": "2012",
+          "date_start": "2012",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Al-Gharib dit avoir eu des détenus de l'EI en 2012."
+        },
+        {
+          "page": 2,
+          "quote": "Wöllner stated there could not have been ISIS detainees in 2012, when ISIS in Syria was not established yet.",
+          "date_expression": "2012",
+          "date_start": "2012",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "nie",
+          "summary_fr": "Le témoin Wöllner conteste la présence de détenus de l'EI en 2012."
+        },
+        {
+          "page": 3,
+          "quote": "Gharib’s original military ID card (ID #232512 – D/738606), issued on June 15, 1998, was shown.",
+          "date_expression": "June 15, 1998",
+          "date_start": "1998-06-15",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Délivrance de la carte militaire d'Al-Gharib."
+        },
+        {
+          "page": 4,
+          "quote": "the police and intelligence services, how the situation changed after 2011",
+          "date_expression": "after 2011",
+          "date_start": "2011",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Changement de situation après 2011 (déclaration de Raslan)."
+        },
+        {
+          "page": 5,
+          "quote": "The proceedings ended at 3:45 pm. Trial Day 6 - May 19, 2020",
+          "date_expression": "May 19, 2020",
+          "date_start": "2020-05-19",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Sixième journée d'audience."
+        },
+        {
+          "page": 6,
+          "quote": "She left Syria in 2012 due to the war. Becker met Accused Raslan",
+          "date_expression": "2012",
+          "date_start": "2012",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Petra Becker quitte la Syrie."
+        },
+        {
+          "page": 7,
+          "quote": "Accused Raslan told Becker about the events in 2011-12",
+          "date_expression": "2011-12",
+          "date_start": "2011",
+          "date_end": "2012",
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Événements de 2011-2012 racontés par Raslan à Becker."
+        },
+        {
+          "page": 7,
+          "quote": "asked Becker about the regime’s stability in 2012",
+          "date_expression": "2012",
+          "date_start": "2012",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Stabilité du régime en 2012 (question à Becker)."
+        },
+        {
+          "page": 7,
+          "quote": "When asked if this occurred before 2011, Becker said yes.",
+          "date_expression": "before 2011",
+          "date_start": "2011",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Ces tortures existaient avant 2011 selon Becker."
+        },
+        {
+          "page": 8,
+          "quote": "Becker responded and stated that until the beginning of 2011, the population consisted of about 70% Sunnis",
+          "date_expression": "until the beginning of 2011",
+          "date_start": "2011",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Composition de la population jusqu'au début de 2011."
+        },
+        {
+          "page": 8,
+          "quote": "Becker replied that Sunnis predominantly controlled the economy until the 1950s",
+          "date_expression": "1950s",
+          "date_start": "1950",
+          "date_end": "1959",
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Économie dominée par les sunnites jusqu'aux années 1950."
+        },
+        {
+          "page": 9,
+          "quote": "Becker said there were many who began to defect in June and July 2011.",
+          "date_expression": "June and July 2011",
+          "date_start": "2011-06",
+          "date_end": "2011-07",
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Défections de commandants sunnites en juin-juillet 2011."
+        },
+        {
+          "page": 9,
+          "quote": "The next trial will be May 27, 2020 at 9:30 a.m.",
+          "date_expression": "May 27, 2020",
+          "date_start": "2020-05-27",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Prochaine audience le 27 mai 2020."
+        }
+      ]
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "mentions": [
+        {
+          "page": 1,
+          "quote": "Trial Monitoring Report 43 Hearing Dates: August 18 &19, 2021",
+          "date_expression": "August 18 &19, 2021",
+          "date_start": "2021-08-18",
+          "date_end": "2021-08-19",
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Dates d'audience couvertes par le rapport 43."
+        },
+        {
+          "page": 1,
+          "quote": "Trial Day 86—August 18, 2021 The Court first heard",
+          "date_expression": "August 18, 2021",
+          "date_start": "2021-08-18",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "86e journée d'audience (résumé)."
+        },
+        {
+          "page": 1,
+          "quote": "He never saw the man again. Trial Day 87—August 19, 2021",
+          "date_expression": "August 19, 2021",
+          "date_start": "2021-08-19",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "87e journée d'audience (résumé)."
+        },
+        {
+          "page": 1,
+          "quote": "He explained how he was awoken at 5:00AM in August 2012 by government forces.",
+          "date_expression": "August 2012",
+          "date_start": "2012-08",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Arrestation de P45 et des villageois."
+        },
+        {
+          "page": 1,
+          "quote": "Day 86 of Trial—August 18, 2021 The proceedings began at 9:30AM.",
+          "date_expression": "August 18, 2021",
+          "date_start": "2021-08-18",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Début de la 86e journée d'audience."
+        },
+        {
+          "page": 2,
+          "quote": "from Damascus via the Damascus-Homs Highway in July. He stopped at a gas station to refuel.",
+          "date_expression": "July",
+          "date_start": "2012-07",
+          "date_end": null,
+          "year_explicit": false,
+          "modality": "rapporte",
+          "summary_fr": "Arrestation de P44 en juillet (2012, année donnée p. 3)."
+        },
+        {
+          "page": 3,
+          "quote": "Kerber asked P44 if he could specify what day he was detained. P44 said July 2012.",
+          "date_expression": "July 2012",
+          "date_start": "2012-07",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Mois de la détention de P44."
+        },
+        {
+          "page": 10,
+          "quote": "it will be unavailable for the sessions on September 29 & 30, October 6 & 7, and October 13 & 14",
+          "date_expression": "September 29 & 30",
+          "date_start": "2021-09-29",
+          "date_end": "2021-09-30",
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Audiences des 29 et 30 septembre (2021) déplacées."
+        },
+        {
+          "page": 10,
+          "quote": "it will be unavailable for the sessions on September 29 & 30, October 6 & 7, and October 13 & 14",
+          "date_expression": "October 6 & 7",
+          "date_start": "2021-10-06",
+          "date_end": "2021-10-07",
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Audiences des 6 et 7 octobre (2021) déplacées."
+        },
+        {
+          "page": 10,
+          "quote": "it will be unavailable for the sessions on September 29 & 30, October 6 & 7, and October 13 & 14",
+          "date_expression": "October 13 & 14",
+          "date_start": "2021-10-13",
+          "date_end": "2021-10-14",
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Audiences des 13 et 14 octobre (2021) déplacées."
+        },
+        {
+          "page": 10,
+          "quote": "the motion filed by Bahns, Scharmer, and Kroker on July 22, 2021.",
+          "date_expression": "July 22, 2021",
+          "date_start": "2021-07-22",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Requête des avocats des parties civiles."
+        },
+        {
+          "page": 10,
+          "quote": "The next session will be on August 19, 2021 at 9:30AM.",
+          "date_expression": "August 19, 2021",
+          "date_start": "2021-08-19",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Prochaine audience le 19 août 2021."
+        },
+        {
+          "page": 10,
+          "quote": "Day 87 of Trial—August 19, 2021 The proceedings began at 9:45AM.",
+          "date_expression": "August 19, 2021",
+          "date_start": "2021-08-19",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Début de la 87e journée d'audience."
+        },
+        {
+          "page": 10,
+          "quote": "Judge Kerber said that there was a witness scheduled for September 1",
+          "date_expression": "September 1",
+          "date_start": "2021-09-01",
+          "date_end": null,
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Témoin prévu le 1er septembre (2021)."
+        },
+        {
+          "page": 10,
+          "quote": "and another one scheduled for September 2 and 3.",
+          "date_expression": "September 2 and 3",
+          "date_start": "2021-09-02",
+          "date_end": "2021-09-03",
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Témoin prévu les 2 et 3 septembre (2021)."
+        },
+        {
+          "page": 10,
+          "quote": "But the second witness could only attend the September 2 session now",
+          "date_expression": "September 2",
+          "date_start": "2021-09-02",
+          "date_end": null,
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Seule l'audience du 2 septembre (2021) est maintenue pour ce témoin."
+        },
+        {
+          "page": 10,
+          "quote": "so the session on September 3 is canceled.",
+          "date_expression": "September 3",
+          "date_start": "2021-09-03",
+          "date_end": null,
+          "year_explicit": false,
+          "modality": "affirme",
+          "summary_fr": "Audience du 3 septembre (2021) annulée."
+        },
+        {
+          "page": 10,
+          "quote": "P45 said that in August 2012, Assad’s forces stormed his town at 5:00AM.",
+          "date_expression": "August 2012",
+          "date_start": "2012-08",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Assaut des forces d'Assad sur la ville de P45."
+        },
+        {
+          "page": 11,
+          "quote": "Judge Wiedner asked P45 if he was detained in August 2012. P45 confirmed.",
+          "date_expression": "August 2012",
+          "date_start": "2012-08",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "P45 confirme sa détention en août 2012."
+        },
+        {
+          "page": 11,
+          "quote": "P45 said that [his detention at] Kafar Souseh happened in 2018.",
+          "date_expression": "2018",
+          "date_start": "2018",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Détention de P45 à Kafar Souseh."
+        },
+        {
+          "page": 11,
+          "quote": "Kafar Souseh happened in 2018. He was held at Al- Khatib in August 2012.",
+          "date_expression": "August 2012",
+          "date_start": "2012-08",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "Détention de P45 à Al-Khatib."
+        },
+        {
+          "page": 11,
+          "quote": "Wiedner asked if this happened in July or August 2012.",
+          "date_expression": "July or August 2012",
+          "date_start": "2012-07",
+          "date_end": "2012-08",
+          "year_explicit": true,
+          "modality": "incertain",
+          "summary_fr": "Question du juge : juillet ou août 2012."
+        },
+        {
+          "page": 11,
+          "quote": "P45 said August 2012. Wiedner asked why his house was stormed",
+          "date_expression": "August 2012",
+          "date_start": "2012-08",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "rapporte",
+          "summary_fr": "P45 précise août 2012."
+        },
+        {
+          "page": 14,
+          "quote": "The next session will be on August 25, 2021 at 9:30AM.",
+          "date_expression": "August 25, 2021",
+          "date_start": "2021-08-25",
+          "date_end": null,
+          "year_explicit": true,
+          "modality": "affirme",
+          "summary_fr": "Prochaine audience le 25 août 2021."
+        }
+      ]
+    }
+  ],
+  "excluded_relative": [
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "page": 2,
+      "quote": "Mr. Okotutsch confirmed and said that he also received an email on September [information redacted].",
+      "raison_fr": "Jour et année expurgés : date non datable."
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "page": 2,
+      "quote": "Mr. Okotutsch confirmed and said that he received it on September [information redacted].",
+      "raison_fr": "Jour et année expurgés : date non datable."
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "page": 3,
+      "quote": "His cousin was released two weeks later, then his uncle was released two weeks after his",
+      "raison_fr": "Date relative (« two weeks later »), sans ancrage explicite."
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "page": 5,
+      "quote": "Wiedner recalled that P44 was detained during the summer when it was hot.",
+      "raison_fr": "Saison sans année ni mois."
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "page": 11,
+      "quote": "Wiedner recalled P45’s statement during police questioning that he was detained in Kafar Souseh in July or August.",
+      "raison_fr": "Mois sans année déterminable : la déclaration à la police est corrigée (Kafar Souseh en 2018, Al-Khatib en août 2012)."
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "page": 12,
+      "quote": "It was 10 years ago, so P45 did not remember much.",
+      "raison_fr": "Date relative (« 10 years ago »)."
+    },
+    {
+      "file": "koblenz-rapport-43.pdf",
+      "page": 14,
+      "quote": "Judge Kerber distributed copies of the prosecutors’ statement from the previous day.",
+      "raison_fr": "Date relative (« the previous day »)."
+    }
+  ]
+}

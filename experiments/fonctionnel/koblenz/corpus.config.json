@@ -1,0 +1,17 @@
+{
+  "bench": "koblenz",
+  "source": "output/benchmarks/koblenz-2026-12-07/source/cumulative-english-reports.pdf",
+  "source_sha256": "1284f7be4418edf926b653bbaae7af8f4b3d1c682776ccd9afba14f926e3fe0c",
+  "output_dir": "output/benchmarks/koblenz-2026-12-07",
+  "part_pattern": "Trial Monitoring Report (\\d+)",
+  "expected_parts": 58,
+  "file_template": "koblenz-rapport-{number:02d}.pdf",
+  "selection_rule": "Rapports 1 et 2 (pilote), puis tous les rapports dont le numéro vaut 1 modulo 7. Règle fixée avant toute lecture des contenus.",
+  "pilot": [1, 2],
+  "selection": [1, 2, 8, 15, 22, 29, 36, 43, 50, 57],
+  "text_fixture_part": 48,
+  "scan_fixture_pages": [19, 20, 21],
+  "scan_fixture_dpi": 200,
+  "document_language": "en",
+  "smoke_query": "Trial Monitoring Report"
+}

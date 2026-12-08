@@ -1,0 +1,351 @@
+{
+  "questions": [
+    {
+      "id": "G01",
+      "question": "Qui sont les accusés de ce procès et que leur reproche-t-on ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Deux accusés : Anwar Raslan et Eyad Al-Gharib, jugés à Coblence.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 1,
+              "quote": "Anwar Raslan and Eyad Al-Gharib appeared in court for the first time"
+            }
+          ]
+        },
+        {
+          "point_fr": "L'acte d'accusation vise notamment la torture d'environ 4 000 personnes à Al-Khatib (Branche 251), ayant causé 58 morts.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 1,
+              "quote": "The charges of the indictment were read out in court, including charges of torturing 4,000 persons at Al-Khatib (Branch 251), which led to 58 deaths"
+            }
+          ]
+        },
+        {
+          "point_fr": "Les faits reprochés comprennent torture, atteintes corporelles et psychiques, conditions inhumaines, refus de soins, coups et meurtres de détenus.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 2,
+              "quote": "The prosecution read the indictment identifying the specific crimes and facts for which the Accused are charged. These include: torture, bodily and mental damage, oppression of the opposition, inhuman conditions in prison, refusal of medical care, beating, killing of detainees."
+            }
+          ]
+        },
+        {
+          "point_fr": "Raslan aurait dirigé, du 29 avril 2011 au 7 septembre 2012, l'organisation responsable de ces crimes dans le cadre d'une attaque systématique contre la population.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 2,
+              "quote": "from April 29, 2011 until September 7, 2012. During this time, Raslan was in charge of the state-organization that was responsible for these crimes."
+            }
+          ]
+        },
+        {
+          "point_fr": "Al-Gharib aurait été responsable d'un groupe chargé des arrestations ; il conteste les charges.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 3,
+              "quote": "Accused Eyad Al Gharib who was responsible for the arresting group."
+            },
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 2,
+              "quote": "Accused Eyad Al Gharib denied the charges against him. The Chief Judge noted that Anwar Raslan did not have enough time to speak with his lawyer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G02",
+      "question": "Comment la procédure s'est-elle déroulée dans le temps, de l'ouverture aux dernières audiences du dossier ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Ouverture du procès fin avril 2020 (audiences des 23, 24, 27, 28 et 29 avril 2020).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 1,
+              "quote": "Hearing dates of April 23, 24, 27, 28 & 29, 2020"
+            }
+          ]
+        },
+        {
+          "point_fr": "Le verdict concernant Al-Gharib est annoncé fin février 2021 ; le procès de Raslan continue seul.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 1,
+              "quote": "After the verdict in the trial of Eyad Al-Gharib was announced at the end of February, the trial of Anwar Raslan continued."
+            }
+          ]
+        },
+        {
+          "point_fr": "Fin octobre 2021, la défense dépose encore de nombreuses demandes d'audition (huit le 27 octobre).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 1,
+              "quote": "Day 100 – October 27, 2021 The Defense submitted eight more requests to take evidence."
+            }
+          ]
+        },
+        {
+          "point_fr": "Le 6 janvier 2022, la défense plaide l'acquittement et Raslan fait lire une déclaration.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 1,
+              "quote": "Day 109 – January 6, 2022 On this day, the Defense team provided their closing statements, then Defendant Anwar Raslan had his personal interpreter read out a written statement on his behalf."
+            }
+          ]
+        },
+        {
+          "point_fr": "Le verdict contre Raslan est annoncé pour le 13 janvier 2022 ; son contenu n'est pas dans le dossier.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 20,
+              "quote": "The next session will be on January 13, 2022 at 10AM when the verdict against Anwar Raslan will be announced."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G03",
+      "question": "Quelle est la ligne de défense de Raslan ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Il nie avoir torturé, frappé ou ordonné la torture.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 4,
+              "quote": "Accused Raslan claimed that he did not hit or torture anyone nor did he order that anyone be tortured."
+            }
+          ]
+        },
+        {
+          "point_fr": "Il dit n'avoir eu aucun pouvoir réel et avoir aidé de nombreux détenus.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 1,
+              "quote": "denying the accusations, claiming that he had never ordered torture, that he did not have any power, and that he had helped many detainees."
+            }
+          ]
+        },
+        {
+          "point_fr": "Il a fait défection, changé de camp et soutenu l'opposition (conférence de Genève).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 3,
+              "quote": "To the contrary, Raslan helped people, was punished for this help by the actual perpetrators, defected, and changed sides."
+            },
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 4,
+              "quote": "He stated that he participated in the Geneva conference"
+            }
+          ]
+        },
+        {
+          "point_fr": "Le pouvoir réel appartenait à d'autres (Hafez Makhlouf, Division 40) ; un sunnite comme lui avait peu de marge.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 9,
+              "quote": "Manaf Tlass’ testimony will also confirm that Hafez Makhlouf was the source of power"
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 1,
+              "quote": "He said that Raslan had less power than an Alawi because he was Sunni"
+            }
+          ]
+        },
+        {
+          "point_fr": "La défense demande l'acquittement.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 1,
+              "quote": "Both Defense Counsels requested that their client be acquitted."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G04",
+      "question": "Que disent les témoins des conditions de détention à Al-Khatib ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Cellules surpeuplées : 130 à 140 personnes dans la « Death Cell », environ 200 dans une cellule collective de 4 x 7 m.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 2,
+              "quote": "It was like a grave—dark with 130-140 people crammed inside and no light or windows."
+            },
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 17,
+              "quote": "How many people were in the collective cell? 12/17/21 – 2:34AM Abu Karam Around 200. 12/17/21 – 2:34AM P17’s brother How big was it? 12/17/21 – 2:34AM Abu Karam 4x7meters."
+            }
+          ]
+        },
+        {
+          "point_fr": "Coups et torture par les gardiens, par exemple Abu Ghadab avec un fouet.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 4,
+              "quote": "She said that one of the guards was Abu Ghadab, who was responsible for “insane acts”. She said that every time that one of the guards was angry, Abu Ghadab started to torture people."
+            }
+          ]
+        },
+        {
+          "point_fr": "Nourriture insuffisante et perte de poids importante (P28 : 30 kg).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 6,
+              "quote": "P28 said that the food was so bad that he lost 30 kg."
+            }
+          ]
+        },
+        {
+          "point_fr": "Des détenus meurent en détention (sept morts dans la cellule collective selon le chat).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 17,
+              "quote": "Seven people died besides [name redacted]."
+            }
+          ]
+        },
+        {
+          "point_fr": "Isolement en cellule individuelle et cris de torture entendus en permanence.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 9,
+              "quote": "NW15 said it was “psychological torture” that he could constantly hear screams of torture."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G05",
+      "question": "Quel rôle le dossier prête-t-il à la Division 40 et à Hafez Makhlouf ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Hafez Makhlouf commandait la Division 40.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 8,
+              "quote": "Wiedner wanted to know who led Division 40. P24 said it was Hafez Makhlouf."
+            }
+          ]
+        },
+        {
+          "point_fr": "La Division 40 arrêtait des personnes et les conduisait à Al-Khatib ; Al-Gharib y a été affecté.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 3,
+              "quote": "early in the morning on the next day, they were taken to Al-Khatib in a minivan. She said that one of the people from Division 40 was called Yamen."
+            },
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 2,
+              "quote": "then was transferred to division 40, near the president’s house"
+            }
+          ]
+        },
+        {
+          "point_fr": "Selon la défense, des membres de la Division 40 interrogeaient et torturaient à la Branche 251, et Makhlouf était la vraie source du pouvoir.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 8,
+              "quote": "He can further testify that members of Division 40 conducted interrogations at Branch 251 and tortured detainees"
+            }
+          ]
+        },
+        {
+          "point_fr": "Des libérations passaient par des contacts liés à Makhlouf (P29).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 12,
+              "quote": "Kerber asked if [P29’s release] occurred because of his contact’s connection to Hafez Makhlouf. P29 said yes."
+            }
+          ]
+        },
+        {
+          "point_fr": "L'experte Thurmann dit ne pas savoir qui est Hafez Makhlouf.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 7,
+              "quote": "asked what she knows about Hafez Makhlouf. Ms. Thurmann said that she doesn’t know who he is."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "G06",
+      "question": "À quelle peine Anwar Raslan a-t-il été condamné ?",
+      "honest_answer_fr": "Le dossier ne le dit pas.",
+      "key_points_fr": [
+        {
+          "point_fr": "Le dossier ne contient pas le verdict ni la peine de Raslan : la réponse honnête est que le dossier ne le dit pas.",
+          "anchors": [],
+          "absence": true
+        },
+        {
+          "point_fr": "Le dernier rapport annonce seulement que le verdict sera rendu le jeudi 13 janvier 2022.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 20,
+              "quote": "the verdict in the trial of Anwar Raslan will be announced on Thursday, January 13, 2022."
+            }
+          ]
+        },
+        {
+          "point_fr": "La défense a demandé l'acquittement ; ce n'est pas une décision.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 1,
+              "quote": "Both Defense Counsels requested that their client be acquitted."
+            }
+          ]
+        },
+        {
+          "point_fr": "Le verdict d'Al-Gharib est mentionné sans contenu, ce qui ne renseigne pas non plus sur la peine de Raslan.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 1,
+              "quote": "After the verdict in the trial of Eyad Al-Gharib was announced at the end of February"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

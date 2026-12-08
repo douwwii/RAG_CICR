@@ -1,0 +1,433 @@
+{
+  "bench": "koblenz",
+  "source": {
+    "path": "output/benchmarks/koblenz-2026-12-07/source/cumulative-english-reports.pdf",
+    "sha256": "1284f7be4418edf926b653bbaae7af8f4b3d1c682776ccd9afba14f926e3fe0c",
+    "pages": 1337,
+    "characters": 4347840,
+    "bytes": 22747903
+  },
+  "extraction": "pypdf 7.1.1",
+  "selection_rule": "Rapports 1 et 2 (pilote), puis tous les rapports dont le numéro vaut 1 modulo 7. Règle fixée avant toute lecture des contenus.",
+  "parts_found": 58,
+  "all_parts": [
+    {
+      "number": 1,
+      "first_page": 2,
+      "last_page": 9
+    },
+    {
+      "number": 2,
+      "first_page": 10,
+      "last_page": 18
+    },
+    {
+      "number": 3,
+      "first_page": 19,
+      "last_page": 32
+    },
+    {
+      "number": 4,
+      "first_page": 33,
+      "last_page": 74
+    },
+    {
+      "number": 5,
+      "first_page": 75,
+      "last_page": 98
+    },
+    {
+      "number": 6,
+      "first_page": 99,
+      "last_page": 138
+    },
+    {
+      "number": 7,
+      "first_page": 139,
+      "last_page": 176
+    },
+    {
+      "number": 8,
+      "first_page": 177,
+      "last_page": 200
+    },
+    {
+      "number": 9,
+      "first_page": 201,
+      "last_page": 224
+    },
+    {
+      "number": 10,
+      "first_page": 225,
+      "last_page": 243
+    },
+    {
+      "number": 11,
+      "first_page": 244,
+      "last_page": 251
+    },
+    {
+      "number": 12,
+      "first_page": 252,
+      "last_page": 275
+    },
+    {
+      "number": 13,
+      "first_page": 276,
+      "last_page": 306
+    },
+    {
+      "number": 14,
+      "first_page": 307,
+      "last_page": 324
+    },
+    {
+      "number": 15,
+      "first_page": 325,
+      "last_page": 364
+    },
+    {
+      "number": 16,
+      "first_page": 365,
+      "last_page": 401
+    },
+    {
+      "number": 17,
+      "first_page": 402,
+      "last_page": 435
+    },
+    {
+      "number": 18,
+      "first_page": 436,
+      "last_page": 463
+    },
+    {
+      "number": 19,
+      "first_page": 464,
+      "last_page": 486
+    },
+    {
+      "number": 20,
+      "first_page": 487,
+      "last_page": 518
+    },
+    {
+      "number": 21,
+      "first_page": 519,
+      "last_page": 545
+    },
+    {
+      "number": 22,
+      "first_page": 546,
+      "last_page": 560
+    },
+    {
+      "number": 23,
+      "first_page": 561,
+      "last_page": 575
+    },
+    {
+      "number": 24,
+      "first_page": 576,
+      "last_page": 597
+    },
+    {
+      "number": 25,
+      "first_page": 598,
+      "last_page": 618
+    },
+    {
+      "number": 26,
+      "first_page": 619,
+      "last_page": 631
+    },
+    {
+      "number": 27,
+      "first_page": 632,
+      "last_page": 656
+    },
+    {
+      "number": 28,
+      "first_page": 657,
+      "last_page": 667
+    },
+    {
+      "number": 29,
+      "first_page": 668,
+      "last_page": 686
+    },
+    {
+      "number": 30,
+      "first_page": 687,
+      "last_page": 699
+    },
+    {
+      "number": 31,
+      "first_page": 700,
+      "last_page": 709
+    },
+    {
+      "number": 32,
+      "first_page": 710,
+      "last_page": 728
+    },
+    {
+      "number": 33,
+      "first_page": 729,
+      "last_page": 754
+    },
+    {
+      "number": 34,
+      "first_page": 755,
+      "last_page": 774
+    },
+    {
+      "number": 35,
+      "first_page": 775,
+      "last_page": 781
+    },
+    {
+      "number": 36,
+      "first_page": 782,
+      "last_page": 813
+    },
+    {
+      "number": 37,
+      "first_page": 814,
+      "last_page": 840
+    },
+    {
+      "number": 38,
+      "first_page": 841,
+      "last_page": 861
+    },
+    {
+      "number": 39,
+      "first_page": 862,
+      "last_page": 883
+    },
+    {
+      "number": 40,
+      "first_page": 884,
+      "last_page": 899
+    },
+    {
+      "number": 41,
+      "first_page": 900,
+      "last_page": 929
+    },
+    {
+      "number": 42,
+      "first_page": 930,
+      "last_page": 955
+    },
+    {
+      "number": 43,
+      "first_page": 956,
+      "last_page": 969
+    },
+    {
+      "number": 44,
+      "first_page": 970,
+      "last_page": 1007
+    },
+    {
+      "number": 45,
+      "first_page": 1008,
+      "last_page": 1031
+    },
+    {
+      "number": 46,
+      "first_page": 1032,
+      "last_page": 1073
+    },
+    {
+      "number": 47,
+      "first_page": 1074,
+      "last_page": 1103
+    },
+    {
+      "number": 48,
+      "first_page": 1104,
+      "last_page": 1109
+    },
+    {
+      "number": 49,
+      "first_page": 1110,
+      "last_page": 1144
+    },
+    {
+      "number": 50,
+      "first_page": 1145,
+      "last_page": 1156
+    },
+    {
+      "number": 51,
+      "first_page": 1157,
+      "last_page": 1169
+    },
+    {
+      "number": 52,
+      "first_page": 1170,
+      "last_page": 1180
+    },
+    {
+      "number": 53,
+      "first_page": 1181,
+      "last_page": 1212
+    },
+    {
+      "number": 54,
+      "first_page": 1213,
+      "last_page": 1256
+    },
+    {
+      "number": 55,
+      "first_page": 1257,
+      "last_page": 1281
+    },
+    {
+      "number": 56,
+      "first_page": 1282,
+      "last_page": 1298
+    },
+    {
+      "number": 57,
+      "first_page": 1299,
+      "last_page": 1318
+    },
+    {
+      "number": 58,
+      "first_page": 1319,
+      "last_page": 1337
+    }
+  ],
+  "documents": [
+    {
+      "part": 1,
+      "file": "koblenz-rapport-01.pdf",
+      "source_first_page": 2,
+      "source_last_page": 9,
+      "pages": 8,
+      "characters": 21675,
+      "sha256": "162fbce54aab361ad923287bd6923f7ecbf06e15726ff695234ebd9ba9cfd81a",
+      "role": "pilote"
+    },
+    {
+      "part": 2,
+      "file": "koblenz-rapport-02.pdf",
+      "source_first_page": 10,
+      "source_last_page": 18,
+      "pages": 9,
+      "characters": 20601,
+      "sha256": "eaefa95f938f261540e6cd3799b00e60737dbebf872ef0159d4c05d0bf868baf",
+      "role": "pilote"
+    },
+    {
+      "part": 8,
+      "file": "koblenz-rapport-08.pdf",
+      "source_first_page": 177,
+      "source_last_page": 200,
+      "pages": 24,
+      "characters": 70185,
+      "sha256": "b464d9106247b0a587f6df5ad86c314eda074066b34b7e1d16e91d59cd28a5a3",
+      "role": "reference"
+    },
+    {
+      "part": 15,
+      "file": "koblenz-rapport-15.pdf",
+      "source_first_page": 325,
+      "source_last_page": 364,
+      "pages": 40,
+      "characters": 135836,
+      "sha256": "763fda899c06e2c9ff97b344dfe6f75c95971ebb2e389ef7c6ecd5044d3c0a4d",
+      "role": "reference"
+    },
+    {
+      "part": 22,
+      "file": "koblenz-rapport-22.pdf",
+      "source_first_page": 546,
+      "source_last_page": 560,
+      "pages": 15,
+      "characters": 50253,
+      "sha256": "cf9bdf1813b773393a6e41c8046cb3b2df6080a855e370886762d55cf50ade36",
+      "role": "reference"
+    },
+    {
+      "part": 29,
+      "file": "koblenz-rapport-29.pdf",
+      "source_first_page": 668,
+      "source_last_page": 686,
+      "pages": 19,
+      "characters": 65650,
+      "sha256": "b47f0b069fb5e6728e670d6baee72731f7a7d2c40d89a782674362c56acaaf77",
+      "role": "reference"
+    },
+    {
+      "part": 36,
+      "file": "koblenz-rapport-36.pdf",
+      "source_first_page": 782,
+      "source_last_page": 813,
+      "pages": 32,
+      "characters": 101458,
+      "sha256": "b11ede133ee7584ac78623105fba8bd763fd455544b053b63d20540fc42ba8b4",
+      "role": "reference"
+    },
+    {
+      "part": 43,
+      "file": "koblenz-rapport-43.pdf",
+      "source_first_page": 956,
+      "source_last_page": 969,
+      "pages": 14,
+      "characters": 42101,
+      "sha256": "3e257f479c22e228ee7245596a35d78ec89228b84019c0e6bd5a2bdb6b9adec6",
+      "role": "reference"
+    },
+    {
+      "part": 50,
+      "file": "koblenz-rapport-50.pdf",
+      "source_first_page": 1145,
+      "source_last_page": 1156,
+      "pages": 12,
+      "characters": 42930,
+      "sha256": "7852cc665b4d619283c5693a5095299d3cb754e4c78429ab5591c4c2c4a75b8c",
+      "role": "reference"
+    },
+    {
+      "part": 57,
+      "file": "koblenz-rapport-57.pdf",
+      "source_first_page": 1299,
+      "source_last_page": 1318,
+      "pages": 20,
+      "characters": 75716,
+      "sha256": "be260a1574055d1732fbde248bc83af7aeac8e01998814810b54efe66ef14b49",
+      "role": "reference"
+    }
+  ],
+  "auxiliaries": {
+    "text_fixture": {
+      "part": 48,
+      "file": "partie-48.txt",
+      "characters": 17682,
+      "sha256": "fda173455a3de6c49527c56e14c79ece77e02f593f668a6de4da8250e78eee4d",
+      "source_first_page": 1104,
+      "source_last_page": 1109
+    },
+    "scan_fixture": {
+      "file": "scan-sans-texte.pdf",
+      "reference": "scan-sans-texte.reference.json",
+      "source_pages": [
+        19,
+        20,
+        21
+      ],
+      "dpi": 200,
+      "sha256": "f6420ee666473a5e912ad972b08392d36d26357d450fddcedad192875cc628a8"
+    }
+  },
+  "totals": {
+    "documents": 10,
+    "pages": 193,
+    "characters": 626405
+  }
+}
