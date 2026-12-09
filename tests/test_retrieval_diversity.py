@@ -69,7 +69,7 @@ class DiversityTests(unittest.TestCase):
                 self.assertEqual(response.status_code, 200, response.text)
                 self.assertEqual(response.json()['retrieval']['diversify'], enabled)
                 options = {'diversify': True} if enabled else {}
-                retrieve.assert_called_with('A', 'Question', 30, **options)
+                retrieve.assert_called_with('A', 'Question', self.service.rerank_candidates, **options)
             for invalid in ('true', 1, None):
                 self.assertEqual(self.client.post('/api/dossiers/A/search', json={
                     'question': 'Question', 'diversify': invalid}).status_code, 422)

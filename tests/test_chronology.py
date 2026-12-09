@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import test_web
 from segmentation_schemas import GenerationError
-from web.chronology import ExtractedMention, verify
+from web.chronology import ExtractedMention, timeless, verify
 
 TEXT = 'Le 3 mars 1987, Jean Dupont a vu Marie pres de Lyon. Le rapport est clos.'
 QUOTE = 'Le 3 mars 1987, Jean Dupont a vu Marie pres de Lyon.'
@@ -80,6 +80,22 @@ class VerifyTests(unittest.TestCase):
     def test_identifier_ignores_position_in_dossier(self):
         other = dict(SOURCE, name='renomme.txt')
         self.assertEqual(self.check()['mention_id'], verify(ExtractedMention(**mention()), other)['mention_id'])
+
+
+class TimelessTests(unittest.TestCase):
+    def test_bare_durations_and_clock_times_are_timeless(self):
+        for text in ('three days', 'for 14 years', 'a week', 'five days or a week', 'every 15-30 minutes', '24-hours',
+                     'around 10:00 a.m.', 'from 12:45-1:45 pm', '11:33AM', 'trois jours', 'pendant deux semaines',
+                     'vers 10 h 30', 'à 14h15', 'durante tres días', 'a las 9:30', 'لمدة يومين', 'ثلاثة أيام',
+                     'الساعة 10:30'):
+            self.assertTrue(timeless(text), text)
+
+    def test_dates_and_relative_markers_are_kept(self):
+        for text in ('3 mars 1987', '2011', 'April 2020', 'before 2011', 'de 2011 à 2012', 'Monday April 27', 'Day 1',
+                     'jour 3', 'the following day', 'two days before his arrest', 'after three days', 'ten years ago',
+                     'thirty minutes later', 'on the second day', 'la veille', 'trois jours plus tard',
+                     'il y a dix ans', 'hace tres días', 'بعد ثلاثة أيام', '15 March 2011 at 10:00', 'clos'):
+            self.assertFalse(timeless(text), text)
 
 
 class ChronologyTests(unittest.TestCase):
@@ -160,6 +176,22 @@ class ChronologyTests(unittest.TestCase):
         self.assertEqual((data['coverage']['errors'], len(data['mentions'])), (0, 1))
         self.assertEqual(self.post(model)['status'], 'ready')
         self.assertEqual(model.calls, calls + 1)
+
+    def test_undated_durations_and_clock_times_are_not_served(self):
+        text = TEXT + ' Il est reste trois jours. Il est sorti vers 10 h 30. Il est revenu trois jours plus tard.'
+        undated = dict(date_start=None, persons=[], places=[])
+        model = FakeModel({'mentions': [
+            mention(),
+            mention(quote='Il est reste trois jours.', date_text='trois jours', label='Duree du sejour', **undated),
+            mention(quote='Il est sorti vers 10 h 30.', date_text='vers 10 h 30', label='Heure de sortie', **undated),
+            mention(quote='Il est revenu trois jours plus tard.', date_text='trois jours plus tard', label='Retour',
+                    **undated),
+        ]})
+        self.import_text(model, text)
+        data = self.client.get('/api/dossiers/A/chronology').json()
+        self.assertEqual([m['date_text'] for m in data['mentions']], ['3 mars 1987', 'trois jours plus tard'])
+        self.assertEqual(data['ignored'], 2)
+        self.assertEqual(data['coverage'], dict(units=1, errors=0, rejected=0))
 
     def test_unreachable_qwen_ends_in_error_without_root(self):
         model = FakeModel()

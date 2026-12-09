@@ -20,7 +20,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from ollama_client import OllamaClient
 from segmentation_schemas import GenerationError
 from summaries import fingerprint
-from web.chronology import UNREACHABLE, squashed
+from web.chronology import UNREACHABLE, placeable, squashed
 from web.document_analysis import citation_span
 from web.service import OCR_WORKSPACE
 
@@ -546,7 +546,8 @@ class NamesService:
         chronology = self.service.chronology
         root = self.service.general.scoped(dossier).get('chronology:' + chronology.revision(snapshot))
         return [mention for mention in root['mentions']
-                if any(name_key(written) in keys for written in (*mention['persons'], *mention['places']))] if root else []
+                if placeable(mention) and any(name_key(written) in keys
+                                              for written in (*mention['persons'], *mention['places']))] if root else []
 
     def profile(self, dossier, identifier):
         """Profil automatique d'un nom relevé : éléments cités, pièces, voisinage, rapprochements."""

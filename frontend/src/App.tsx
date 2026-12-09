@@ -139,7 +139,7 @@ export default function App() {
   );
   const [prefix, setPrefix] = useState(false);
   const exactKind = searchKind === "exact";
-  const [candidateCount, setCandidateCount] = useState(30);
+  const [candidateCount, setCandidateCount] = useState(50);
   const [resultCount, setResultCount] = useState(5);
   const [searchDocuments, setSearchDocuments] = useState<string[]>([]);
   const [submitted, setSubmitted] = useState("");
@@ -169,6 +169,13 @@ export default function App() {
   } = useDocuments(dossier);
   const workspace = useWorkspace(dossier);
   const active = dossiers.find((d) => d.dossier_id === dossier);
+  // Mode « Sens + mot exact » : un terme entre guillemets absent des pièces vide la recherche.
+  const requiredMissing =
+    !!analysis &&
+    !analysis.results.length &&
+    !!analysis.exact &&
+    !isExactSummary(analysis.exact) &&
+    analysis.exact.required.length > 0;
   const pending = documents.filter((d) =>
     ["queued", "running"].includes(d.status),
   );
@@ -349,7 +356,18 @@ export default function App() {
   }
   async function search(e: React.FormEvent) {
     e.preventDefault();
-    const query = question.trim();
+    await runSearch(question.trim());
+  }
+  /** Relance la dernière question sans ses guillemets, qui rendent un terme obligatoire. */
+  function searchWithoutQuotes() {
+    const plain = submitted
+      .replace(/["“”„‟″‶«»〝〞＂]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    setQuestion(plain);
+    void runSearch(plain);
+  }
+  async function runSearch(query: string) {
     if (!query || !active || active.archived) return;
     controller.current?.abort();
     const request = new AbortController();
@@ -1299,10 +1317,24 @@ export default function App() {
                           ? t(
                               "Ce terme n’apparaît dans aucune pièce prête. Vérifiez son orthographe, ou essayez la recherche par le sens pour ses variantes.",
                             )
-                          : t(
-                              "Essayez une autre formulation, des mots plus simples, ou vérifiez que les pièces sont prêtes pour la recherche.",
-                            )}
+                          : requiredMissing
+                            ? t(
+                                "Aucun passage ne contient le terme placé entre guillemets. Les guillemets le rendent obligatoire : retirez-les pour chercher par le sens, surtout si la question n’est pas écrite dans la langue des pièces.",
+                              )
+                            : t(
+                                "Essayez une autre formulation, des mots plus simples, ou vérifiez que les pièces sont prêtes pour la recherche.",
+                              )}
                       </p>
+                      {requiredMissing && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={searching}
+                          onClick={searchWithoutQuotes}
+                        >
+                          {t("Relancer sans les guillemets")}
+                        </Button>
+                      )}
                     </div>
                   )}
                 </section>

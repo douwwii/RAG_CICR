@@ -42,6 +42,12 @@ class JobRepository:
         with self.connection() as db:
             return {r['document_id']: dict(r) for r in db.execute('SELECT * FROM jobs WHERE dossier_id=?', (dossier_id,))}
 
+    def running(self):
+        """Import en cours de traitement, tous dossiers confondus : la file n'en traite qu'un à la fois."""
+        with self.connection() as db:
+            row = db.execute("SELECT * FROM jobs WHERE status='running' LIMIT 1").fetchone()
+            return dict(row) if row else None
+
     def duplicate(self, dossier_id, digest):
         with self.connection() as db:
             row = db.execute('SELECT * FROM jobs WHERE dossier_id=? AND digest=?', (dossier_id, digest)).fetchone()

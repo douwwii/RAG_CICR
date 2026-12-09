@@ -852,6 +852,20 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.client.get('/api/dossiers/B/documents').status_code,200)
         self.assertFalse((self.service.data_path/(doc+'.pdf')).exists())
 
+    def test_queued_import_names_the_import_it_waits_behind(self):
+        first=self.wait(self.upload().json()['job'])
+        second=self.wait(self.upload('B').json()['job'])
+        state=lambda dossier,job:next(d['job'] for d in self.client.get(f'/api/dossiers/{dossier}/documents').json()
+                                      if d['job'] and d['job']['job_id']==job['job_id'])
+        self.assertNotIn('blocked_by',state('B',second))
+        self.service.jobs.update(first['job_id'],status='running',stage='Découpage du texte')
+        self.service.jobs.update(second['job_id'],status='queued',stage='En attente')
+        self.assertEqual(state('B',second)['blocked_by'],dict(filename=first['filename'],stage='Découpage du texte'))
+        self.assertNotIn('blocked_by',state('A',first))
+        self.service.jobs.update(first['job_id'],status='done',stage='Terminé')
+        self.assertNotIn('blocked_by',state('B',second))
+        self.service.jobs.update(second['job_id'],status='done',stage='Terminé')
+
     def test_delete_interruption_can_be_recovered(self):
         job=self.wait(self.upload().json()['job']);doc=job['document_id']
         with patch.object(self.service.client,'delete',side_effect=ValueError('Panne simulée')):

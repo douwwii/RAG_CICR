@@ -18,6 +18,8 @@ export interface Job {
   warning: string | null;
   page_count: number | null;
   passage_count: number | null;
+  /** Import en cours derrière lequel cet import en attente patiente (file unique). */
+  blocked_by?: { filename: string; stage: string };
 }
 export interface SourceDocument {
   document_id: string;
@@ -187,6 +189,8 @@ export interface Chronology {
   progress: { done: number; total: number } | null;
   coverage: { units: number; errors: number; rejected: number } | null;
   included: number; excluded: string[]; mentions: ChronologyMention[];
+  /** Durées et heures isolées, sans date relevée, non restituées. */
+  ignored?: number;
 }
 
 export type WorkspaceStatus = "to_check" | "confirmed" | "contradicted" | "dismissed";

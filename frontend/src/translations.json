@@ -159,10 +159,10 @@
     "es": "Cada documento se lee por completo.",
     "ar": "يُقرأ كل مستند بالكامل."
   },
-  "Seules les sections les plus proches de la question sont lues : des éléments peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.": {
-    "en": "Only the sections closest to the question are read: some findings may be missed. Files outside the case have no index and are still read in full.",
-    "es": "Solo se leen las secciones más cercanas a la pregunta: pueden faltar elementos. Los archivos fuera del expediente, sin índice, se siguen leyendo por completo.",
-    "ar": "تُقرأ الأقسام الأقرب إلى السؤال فقط: قد تفوت بعض العناصر. أما الملفات من خارج الملف فلا فهرس لها وتُقرأ بالكامل."
+  "Seules les cinq sections les plus proches de la question sont lues : la plupart des éléments d’une longue pièce peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.": {
+    "en": "Only the five sections closest to the question are read: most findings of a long document may be missed. Files outside the case have no index and are still read in full.",
+    "es": "Solo se leen las cinco secciones más cercanas a la pregunta: pueden faltar la mayoría de los elementos de un documento largo. Los archivos fuera del expediente, sin índice, se siguen leyendo por completo.",
+    "ar": "تُقرأ فقط الأقسام الخمسة الأقرب إلى السؤال: قد تفوت معظم عناصر وثيقة طويلة. أما الملفات من خارج الملف فلا فهرس لها وتُقرأ بالكامل."
   },
   "sections lues sur": {
     "en": "sections read out of",
@@ -4171,5 +4171,30 @@
     "en": "Show names mentioned only once",
     "es": "Mostrar los nombres citados una sola vez",
     "ar": "إظهار الأسماء المذكورة مرة واحدة"
+  },
+  "import en cours": {
+    "en": "import in progress",
+    "es": "importación en curso",
+    "ar": "استيراد جارٍ"
+  },
+  "Durées et heures sans date écartées": {
+    "en": "Durations and times without a date left out",
+    "es": "Duraciones y horas sin fecha descartadas",
+    "ar": "مدد وأوقات بلا تاريخ مستبعدة"
+  },
+  "Une durée ou une heure relevée sans date ne situe rien dans le temps : elle n’est pas affichée.": {
+    "en": "A duration or a time of day found without a date places nothing in time: it is not shown.",
+    "es": "Una duración o una hora sin fecha no sitúa nada en el tiempo: no se muestra.",
+    "ar": "المدة أو الساعة المذكورة بلا تاريخ لا تحدد شيئًا في الزمن: لا تُعرض."
+  },
+  "Aucun passage ne contient le terme placé entre guillemets. Les guillemets le rendent obligatoire : retirez-les pour chercher par le sens, surtout si la question n’est pas écrite dans la langue des pièces.": {
+    "en": "No passage contains the term in quotation marks. Quotation marks make it mandatory: remove them to search by meaning, especially if the question is not written in the language of the documents.",
+    "es": "Ningún pasaje contiene el término entre comillas. Las comillas lo hacen obligatorio: quítelas para buscar por el sentido, sobre todo si la pregunta no está escrita en el idioma de los documentos.",
+    "ar": "لا يحتوي أي مقطع على المصطلح الموضوع بين علامتي تنصيص. علامات التنصيص تجعله إلزاميًا: احذفها للبحث بالمعنى، خاصة إذا لم يكن السؤال مكتوبًا بلغة الوثائق."
+  },
+  "Relancer sans les guillemets": {
+    "en": "Search again without quotation marks",
+    "es": "Buscar de nuevo sin comillas",
+    "ar": "إعادة البحث بدون علامات التنصيص"
   }
 }

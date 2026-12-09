@@ -51,7 +51,7 @@ class WebService(Management):
         self.reranking_cache = OrderedDict()
         from web.exact_search import ArtifactCache
         self.artifacts = ArtifactCache()
-        self.rerank_candidates = int(os.environ.get('SPOC_RERANK_CANDIDATES', '30'))
+        self.rerank_candidates = int(os.environ.get('SPOC_RERANK_CANDIDATES', '50'))
         if not 1 <= self.rerank_candidates <= 100:
             raise ValueError('SPOC_RERANK_CANDIDATES doit être compris entre 1 et 100.')
         self.embedder = embedder
@@ -123,6 +123,11 @@ class WebService(Management):
                 if job['status'] == 'done' and not (self.artifact_path / (document_id + '.json')).exists():
                     job.update(status='not_indexed', stage='Non indexé dans cette version',
                                warning='Réimportez ce document pour l’indexer dans cette version.')
+            # Un import en attente dit derrière quel import il patiente : la file est unique.
+            running = self.jobs.running()
+            for job in jobs.values():
+                if job['status'] == 'queued' and running and running['job_id'] != job['job_id']:
+                    job['blocked_by'] = dict(filename=running['filename'], stage=running['stage'])
             legacy = [doc for doc in documents if doc.document_id not in jobs]
             indexed = self.legacy_ids(dossier_id) if legacy else set()
             from data_loader import load_field_records

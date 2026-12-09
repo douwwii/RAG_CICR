@@ -149,6 +149,73 @@ def verify(extracted, source):
         speaker=extracted.speaker, modality=extracted.modality)
 
 
+# Durées et heures isolées : sans date relevée, elles ne situent rien dans le temps. Le contrôle exige que
+# toute l'expression soit une quantité suivie d'une unité (« trois jours », « for 14 years ») ou une heure
+# (« vers 10 h 30 », « 3:45 pm ») ; un repère relatif (« trois jours plus tard », « la veille ») reste relevé.
+DURATION_UNITS = frozenset("""
+    second seconds sec secs minute minutes min mins hour hours hr hrs day days week weeks month months year years
+    seconde secondes heure heures jour jours journée journées semaine semaines mois an ans année années
+    segundo segundos minuto minutos hora horas día días dia dias semana semanas mes meses año años
+    ثانية ثوان ثواني دقيقة دقائق ساعة ساعات ساعتين يوم يوما يوماً يومين أيام ايام أسبوع اسبوع أسبوعين أسابيع
+    شهر شهرا شهراً شهرين أشهر شهور سنة سنتين سنوات سنين عام عاما عاماً عامين أعوام
+    """.split())
+DUAL_UNITS = frozenset('ساعتين يومين أسبوعين شهرين سنتين عامين'.split())
+QUANTITIES = frozenset("""
+    a an one two three four five six seven eight nine ten eleven twelve fifteen twenty thirty forty fifty sixty
+    hundred few several couple many some half
+    un une deux trois quatre cinq six sept huit neuf dix onze douze quinze vingt trente quarante cinquante soixante
+    cent quelques plusieurs demi
+    uno una dos tres cuatro cinco seis siete ocho nueve diez once doce quince veinte treinta cuarenta cincuenta
+    cien unos unas varios varias algunos algunas medio media
+    واحد واحدة اثنين اثنتين ثلاثة ثلاث أربعة أربع خمسة خمس ستة ست سبعة سبع ثمانية ثماني تسعة تسع عشرة عشر
+    عشرين ثلاثين أربعين خمسين عدة بضعة بضع نصف
+    """.split())
+DURATION_FILLERS = frozenset("""
+    for during about around approximately roughly almost nearly over the of or to and up at least than more less
+    once twice every each per whole entire
+    pendant durant environ près de d au moins plus que le la les l ou à et par chaque tous toutes toute tout
+    durante aproximadamente casi más menos de o y el los las por cada al todo toda todos todas
+    لمدة مدة حوالي نحو قرابة تقريبا تقريباً أو إلى و كل أكثر أقل من
+    """.split())
+CLOCK_FILLERS = frozenset("""
+    at around about approximately from to until till by and between the o clock am pm h hrs hours uhr
+    à a vers de d jusqu entre et environ heure heures
+    las la hasta hacia desde entre y sobre horas
+    الساعة حوالي نحو من إلى حتى و بين ص م صباحا صباحاً مساء مساءً ظهرا ظهراً
+    """.split())
+CLOCK = re.compile(r'\d{1,2}[:h]\d{2}')
+CLOCK_MARKERS = frozenset('am pm h heure heures hrs hours horas uhr clock الساعة ص م'.split())
+
+
+def timeless(date_text):
+    """Vrai si l'expression n'est qu'une durée ou une heure : inutilisable sans date."""
+    text = re.sub(r'\b([ap])\.\s?m\b\.?', r'\1m', ascii_digits(date_text).casefold())
+    text = re.sub(r'(\d)(am|pm|h)\b', r'\1 \2', text)
+    tokens = re.findall(r'\d{1,2}[:h]\d{2}|\d+|[^\W\d_]+', text)
+    if not tokens:
+        return False
+    numbers = [t for t in tokens if t.isdigit()]
+    words = [t for t in tokens if not t.isdigit() and not CLOCK.fullmatch(t)]
+    clocks = [t for t in tokens if CLOCK.fullmatch(t)]
+    if (clocks or (numbers and CLOCK_MARKERS & set(words))) and all(w in CLOCK_FILLERS for w in words):
+        return all(int(n) < 100 for n in numbers)
+    if clocks or not all(w in DURATION_UNITS | QUANTITIES | DURATION_FILLERS for w in words):
+        return False
+    units = [i for i, t in enumerate(tokens) if t in DURATION_UNITS]
+    quantities = [i for i, t in enumerate(tokens) if t.isdigit() or t in QUANTITIES]
+    if not units:
+        return False
+    if any(tokens[i] in DUAL_UNITS for i in units):
+        return True
+    # « Day 1 », « jour 3 » : un numéro d'ordre après l'unité n'est pas une durée.
+    return bool(quantities) and min(quantities) < min(units) and all(int(n) < 1000 for n in numbers)
+
+
+def placeable(mention):
+    """Une mention sans date relevée qui n'est qu'une durée ou une heure n'est pas restituée."""
+    return bool(mention.get('date_start')) or not timeless(mention.get('date_text') or '')
+
+
 def sort_mentions(mentions):
     dated = sorted((m for m in mentions if m['date_start']), key=lambda m: (m['date_start'], m['name'], m['start']))
     undated = sorted((m for m in mentions if not m['date_start']), key=lambda m: (m['name'], m['start']))
@@ -188,13 +255,14 @@ class ChronologyService:
                 cancel = general.cancelled.setdefault(dossier, Event())
                 general.executor.submit(self.build, snapshot, cancel)
             status = state['status'] if state else 'ready' if root else 'missing'
+            mentions = [m for m in root['mentions'] if placeable(m)] if root else []
             return dict(
                 revision=revision, status=status, error=state['error'] if state else None,
                 generated_at=root['generated_at'] if root else None,
                 progress=dict(done=state['done'], total=state['total']) if status == 'preparing' else None,
                 coverage=root['coverage'] if root else None,
                 included=len(snapshot['documents']), excluded=snapshot['excluded'],
-                mentions=root['mentions'] if root else [])
+                ignored=len(root['mentions']) - len(mentions) if root else 0, mentions=mentions)
 
     def units(self, snapshot):
         seen = set()

@@ -21,7 +21,7 @@ WINDOW = 3200
 OVERLAP = 640
 REVIEW_CONTEXT = OVERLAP // 2
 # Mode rapide : environ 16 000 caractères, soit une à deux minutes de Qwen.
-QUICK_SECTIONS = 5
+QUICK_SECTIONS = 5  # nombre repris en toutes lettres dans le libellé du mode rapide (DocumentAnalysisPanel.tsx)
 # Relecture finale : constats « directs » jugés par lots, citation tronquée à cette longueur.
 VERIFY_BATCH = 12
 VERIFY_QUOTE = 700

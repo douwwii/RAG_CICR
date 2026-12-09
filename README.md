@@ -29,7 +29,7 @@ Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modè
 - Embeddings locaux : **BAAI/bge-m3**, révision épinglée dans le profil web.
 - Préparation des champs : contexte de la personne explicitement associée.
 - PDF : segmentation cohérente avec le prompt multilingue V4, puis subdivisions adaptées au tokenizer si nécessaire.
-- Recherche : mode sémantique uniquement, filtrage par dossier et documents, 30 candidats par défaut, reranking V3 ; deux curseurs de 1 à 100 règlent les candidats et les extraits affichés (5 par défaut).
+- Recherche : mode sémantique uniquement, filtrage par dossier et documents, 50 candidats par défaut, reranking V3 ; deux curseurs de 1 à 100 règlent les candidats et les extraits affichés (5 par défaut).
 - Interface : français, anglais, espagnol et arabe ; lecture RTL pour l'arabe.
 - Langue majoritaire par dossier : choix indépendant de l’interface pour les consignes Qwen et la reformulation des recherches ; voir le [guide](README-web.md#langue-majoritaire-du-dossier).
 - Stockages : catalogue SQLite, tâches SQLite, carnet de l’enquêteur et journal des recherches (`workspace.sqlite`, schéma v3 migré automatiquement), Qdrant local et fichiers sources/artefacts.

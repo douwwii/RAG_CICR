@@ -219,6 +219,13 @@ export function DocumentList({
                     {busy
                       ? t(doc.job?.stage || statusText[doc.status])
                       : t(statusText[doc.status])}
+                    {doc.status === "queued" && doc.job?.blocked_by && (
+                      <>
+                        {" · "}
+                        {t("import en cours")} :{" "}
+                        <bdi>{doc.job.blocked_by.filename}</bdi>
+                      </>
+                    )}
                     {doc.ocr && !busy && <> · {t("scan transcrit")}</>}
                   </small>
                 </span>

@@ -188,6 +188,9 @@ par unité et le code les vérifie avant tout stockage : citation retrouvée dan
 (positions et texte conservés viennent de la source), date présente dans la citation,
 dates valides et ordonnées, précision et dérivation recalculées, personnes et lieux
 retrouvés dans la citation. Une mention non vérifiée est rejetée et seulement comptée.
+À la restitution, une mention sans date relevée dont l'expression n'est qu'une durée ou
+une heure (`timeless`) est écartée et comptée dans `ignored` ; elle reste stockée, et un
+repère relatif (« trois jours plus tard ») est conservé.
 Les résultats sont stockés dans l'espace SQLite des synthèses, sous la portée du dossier :
 un déplacement, une suppression ou un changement de langue les purgent avec elles, et la
 file de fond est la même (un seul travail Qwen à la fois). Le cache par unité permet de

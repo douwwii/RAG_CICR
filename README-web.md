@@ -64,7 +64,7 @@ Variables facultatives, à définir **avant** le démarrage :
 | `SPOC_OLLAMA_URL` | URL locale du tunnel | `http://127.0.0.1:11435` |
 | `SPOC_OLLAMA_MODEL` | Modèle Qwen | `qwen3.8:27b-mlx` |
 | `SPOC_OCR_URL`, `SPOC_OCR_MODEL` | Serveur et modèle vision Inkling | même tunnel, `inkling-2-mini:26b-a5b-nvfp4` |
-| `SPOC_RERANK_CANDIDATES` | Candidats par défaut côté serveur (1 à 100) | 30 |
+| `SPOC_RERANK_CANDIDATES` | Candidats par défaut côté serveur (1 à 100) | 50 |
 | `SPOC_SEGMENTATION` | Découpage des PDF : `copy` (Qwen recopie le texte, points de coupe en secours) ou `cuts` (points de coupe d’emblée, sans recopie) | `copy` |
 | `SPOC_WEB_DATA` | Répertoire de travail web | `web_data/` |
 
@@ -86,7 +86,7 @@ Régénérer ces PDF : `.venv/bin/python scripts/create_demo_pdfs.py`.
 - **Fichiers texte** (toute extension, UTF-8 ou UTF-16/32 avec BOM, 50 millions de caractères) : découpage local par paragraphes et phrases autour de 1 400 caractères, sans Qwen et sans pages. Markdown et HTML restent du texte brut. Word, Excel, ODT et archives ne sont pas extraits.
 - **Documents longs** : au-delà de 8 000 caractères, le découpage Qwen procède par fenêtres de 6 000 caractères avec contexte. Chaque fenêtre terminée, y compris en repli, est sauvegardée ; après une panne, réimporter le même fichier dans le même dossier reprend les fenêtres compatibles. Une fenêtre en repli ne retire pas les titres des autres. Quand la recopie d’une fenêtre est refusée deux fois ou tronquée, Qwen reçoit le texte en phrases numérotées et n’indique plus que le numéro où commence chaque passage : le repli technique ne subsiste que si cette réponse est elle-même inutilisable. Une fenêtre restée en repli lors d’un import antérieur est ainsi retentée quand la pièce est redécoupée. Un PDF de 4 millions de caractères représente plus de 700 fenêtres, donc plusieurs heures de découpage ; la synthèse, puis la chronologie et le relevé des noms (un appel Qwen par tranche de 4 500 caractères chacun) s’y ajoutent.
 - **Transcription avec PDF original** : importer le fichier Markdown et joindre son PDF dans « PDF original de la transcription ». Les titres `## Page N` doivent suivre les pages physiques. Pour une transcription déjà importée : `POST /api/dossiers/<dossier>/documents/<document>/original-pdf` avec un champ `file`.
-- **File d’import** : séquentielle, journalisée dans `web_data/jobs.sqlite`. Un import interrompu devient une erreur au redémarrage ; « Réessayer » réutilise le fichier reçu. Un doublon dans le même dossier renvoie vers l’existant.
+- **File d’import** : séquentielle, journalisée dans `web_data/jobs.sqlite`. Un import interrompu devient une erreur au redémarrage ; « Réessayer » réutilise le fichier reçu. Un doublon dans le même dossier renvoie vers l’existant. Un import en attente affiche le nom de l’import en cours qui le précède, tous dossiers confondus : un très gros document occupe la file pendant tout son découpage.
 
 Les passages trop longs sont subdivisés avec le tokenizer de BGE-M3, sans troncature. Un document n’est recherchable qu’une fois sa tâche terminée.
 
@@ -98,7 +98,7 @@ Aucun délai local n’est imposé à un import : la segmentation Qwen et l’OC
 
 La question est reformulée par Qwen, encodée par BGE-M3, puis comparée aux passages du dossier sélectionné (et des documents cochés). Qwen reclasse ensuite les candidats en jugeant la **question originale**. C’est le mode par défaut (`mode=semantic`, ou mode absent) ; deux autres modes, [Mot exact](#mot-exact) et [Sens + mot exact](#sens--mot-exact), se choisissent au-dessus de la question.
 
-- **Curseurs** : 1 à 100 passages examinés (`candidate_k`, 30 par défaut) et 1 à 100 résultats affichés (`top_k`, 5 par défaut). Des valeurs élevées ralentissent la recherche.
+- **Curseurs** : 1 à 100 passages examinés (`candidate_k`, 50 par défaut) et 1 à 100 résultats affichés (`top_k`, 5 par défaut). Des valeurs élevées ralentissent la recherche : à 50 candidats le reclassement se fait en plusieurs appels à Qwen, environ 90 s contre 55 s à 30 sur le banc Coblence ([mesure du 9 décembre 2026](wiki/Sources.md#décisions-issues-des-mesures-passées)).
 - **Diversifier les documents** (`diversify`, désactivé par défaut) : réserve la moitié du budget de candidats aux meilleurs passages globaux et le reste au meilleur passage de chaque autre document.
 - **Reformulation** : des contrôles conservateurs (noms, nombres, négation, incertitude) peuvent la refuser ; la question originale est alors utilisée.
 - **Reranking** : Qwen attribue à chaque passage retenu une catégorie (`direct`, `partial`, `context`, `unrelated`) et une justification facultative. Les textes affichés restent ceux de la source. Les candidats sont jugés par lots ; au-delà de 12 résultats, la fusion finale s’appuie sur les jugements des lots, avec un avertissement.
@@ -128,7 +128,7 @@ Le score affiché est une similarité cosinus : il ne fixe pas l’ordre final e
 - **Mot exact** : les 100 meilleurs passages pour un score BM25 (k1 = 1,2, b = 0,75) sur les mots de la question, recherchés avec les tolérances du mot exact. Chaque mot pèse selon sa rareté dans le périmètre (idf), sans seuil ni liste de mots vides : un mot courant pèse peu sans disparaître ; la répétition d’un mot sature, si bien qu’un passage qui réunit plusieurs mots de la question passe devant celui qui n’en contient qu’un. Si la langue du dossier est définie, les mots viennent de la reformulation dans cette langue (les noms et nombres de la question d’origine y sont conservés par le contrôle de reformulation) ; sinon, de la question et de sa reformulation. Sans reformulation acceptée, la question d’origine sert seule.
 - **Fusion** par les scores puis troncature à `candidate_k` (100 au plus) : moitié cosinus ramené à [0, 1] sur le canal sémantique, moitié BM25 rapporté au meilleur passage. Un passage du seul canal exact reçoit son cosinus réel. Une fusion par rangs (RRF) a été écartée : les mots courants touchant presque tous les passages, elle faisait reculer le premier passage du sens jusqu’au 36ᵉ rang sur le banc Koblenz (voir les [sources](wiki/Sources.md)).
 - **Surlignage** : seulement les mots présents dans moins d’un passage sur deux du périmètre, et les termes obligatoires.
-- **Terme obligatoire** : un terme entre guillemets (`"…"`, `“…”`, `« … »`) doit figurer dans chaque résultat (mêmes tolérances que le mot exact). Le classement par le sens est alors restreint aux passages qui le contiennent.
+- **Terme obligatoire** : un terme entre guillemets (`"…"`, `“…”`, `« … »`) doit figurer dans chaque résultat (mêmes tolérances que le mot exact). Le classement par le sens est alors restreint aux passages qui le contiennent. Si aucun passage ne le contient, la recherche est vide : c’est le cas d’une expression citée dans une autre langue que les pièces. L’interface l’explique et propose de relancer la question sans ses guillemets.
 
 La réponse ajoute `exact` (reformulation utilisée, termes obligatoires, mots retrouvés du plus rare au plus courant avec leur nombre de passages et leur idf, réglages de la fusion) ; chaque résultat indique `channels` et les occurrences à surligner (`matches`).
 
@@ -163,7 +163,7 @@ Sous **Rechercher → Analyser des pièces une à une**, sélectionner des pièc
 Deux modes de lecture sont proposés :
 
 - **Analyse complète** (par défaut) : chaque pièce est lue en entier, par sections chevauchantes. Compter 12 à 20 s par section avec Qwen, soit plusieurs minutes pour une longue pièce.
-- **Analyse rapide** : seules les 5 sections les plus proches de la question, selon la recherche du dossier, sont lues. Elle convient pour sonder une pièce, pas pour un relevé exhaustif : des éléments peuvent manquer. Un fichier hors dossier n’a pas d’index et reste lu en entier ; une pièce sans passage localisable aussi, ce que l’interface signale.
+- **Analyse rapide** : seules les 5 sections les plus proches de la question, selon la recherche du dossier, sont lues. Elle convient pour sonder une pièce, pas pour un relevé exhaustif : sur une longue pièce, la plupart des éléments peuvent manquer (13 constats attendus sur 32 retrouvés sur le banc Coblence, contre 27 en analyse complète). Un fichier hors dossier n’a pas d’index et reste lu en entier ; une pièce sans passage localisable aussi, ce que l’interface signale.
 
 Les constats arrivent au fil du traitement. Chaque citation doit être retrouvée dans le texte source avant d’être affichée, puis ouvre le lecteur à la bonne page. L’indicateur de couverture affiche le nombre de sections lues sur le total de la pièce (« 5 sections lues sur 20 »), celles en erreur et les citations non localisées. Si des sections restent non lues (mode rapide, erreur ou arrêt), **Poursuivre l’analyse complète** lit seulement les sections restantes et conserve les constats affichés.
 
@@ -188,7 +188,7 @@ Le bouton **Chronologie** de la vue d’ensemble affiche les mentions datées re
 
 Une mention est le relevé de ce qu’un passage dit, **pas un fait établi**. Chaque entrée affiche la citation exacte, un résumé automatique, sa modalité (affirmé, rapporté, incertain, nié) et le signal « Date déduite » quand l’année ne figure pas dans l’expression de date. Une citation ou une date que le code ne retrouve pas dans la source est rejetée.
 
-Limites : les oublis du modèle sont invisibles, la couverture ne compte que les sections lues. Une mention à cheval sur deux sections peut être perdue, et un repère relatif (« la veille ») sans date voisine reste « sans date exploitable ». La préparation ajoute un appel Qwen par tranche de 4 500 caractères.
+Limites : les oublis du modèle sont invisibles, la couverture ne compte que les sections lues. Une mention à cheval sur deux sections peut être perdue, et un repère relatif (« la veille ») sans date voisine reste « sans date exploitable ». Une durée ou une heure relevée seule, sans date (« trois jours », « vers 10 h 30 »), n’est pas affichée : l’en-tête en donne le nombre. La préparation ajoute un appel Qwen par tranche de 4 500 caractères.
 
 API : `GET` et `POST /api/dossiers/{id}/overview`, `GET` et `POST /api/dossiers/{id}/chronology`, `POST /api/dossiers/{id}/general/questions`.
 

@@ -1001,8 +1001,8 @@ def rec_topk(ctx):
     return resultat(v, obs, 'recherche rapide, top_k variable', raw)
 
 
-@test('REC-C02', 'REC', 'contrat', 'secondaire', False, 'Curseur candidate_k (1 à 100, 30 par défaut).',
-      'candidate_count = min(candidate_k, passages) ; défaut 30 ; 0 et 101 refusés (422).')
+@test('REC-C02', 'REC', 'contrat', 'secondaire', False, 'Curseur candidate_k (1 à 100, 50 par défaut).',
+      'candidate_count = min(candidate_k, passages) ; défaut 50 ; 0 et 101 refusés (422).')
 def rec_candidates(ctx):
     publies = ctx.publies()
     total = sum((ctx.documents()[d].get('job') or {}).get('passage_count') or 0 for d in publies.values())
@@ -1012,7 +1012,7 @@ def rec_candidates(ctx):
         if c is not None:
             params['candidate_k'] = c
         r = ctx.api.search(ctx.bench_id, ctx.config.get('smoke_query'), **params)
-        expected = min(30 if c is None else c, total)
+        expected = min(50 if c is None else c, total)
         got = r.data['reranking']['candidate_count']
         checks.append((f'candidate_k={c} → {got} candidats (attendu {expected})', got == expected))
         checks.append((f'candidate_k={c} → résultats ≤ top_k', len(r.data['results']) == min(5, got)))

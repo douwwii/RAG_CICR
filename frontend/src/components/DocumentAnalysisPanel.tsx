@@ -272,7 +272,7 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
           <label><input type="radio" name="analysis-mode" value="quick" checked={mode === "quick"}
             onChange={() => setMode("quick")} /> {t("Analyse rapide")}</label>
           <small>{mode === "quick"
-            ? t("Seules les sections les plus proches de la question sont lues : des éléments peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.")
+            ? t("Seules les cinq sections les plus proches de la question sont lues : la plupart des éléments d’une longue pièce peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.")
             : t("Chaque pièce est lue en entier.")}</small>
         </fieldset>
         <div className="ocr-actions">

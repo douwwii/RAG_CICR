@@ -663,6 +663,16 @@ export function ChronologyPanel({
                 <strong>{data.coverage.rejected}</strong>
               </span>
             )}
+            {(data.ignored ?? 0) > 0 && (
+              <span
+                title={t(
+                  "Une durée ou une heure relevée sans date ne situe rien dans le temps : elle n’est pas affichée.",
+                )}
+              >
+                {t("Durées et heures sans date écartées")}{" "}
+                <strong>{data.ignored}</strong>
+              </span>
+            )}
           </>
         )}
         {data?.generated_at && (
