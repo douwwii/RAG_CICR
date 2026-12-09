@@ -34,6 +34,44 @@ def _masked_proposal(content: str) -> str:
     return json.dumps(data)
 
 
+TRANSPORT = {'connection', 'timeout', 'http', 'protocol'}
+
+
+def cut_attempt(text: str, client: SegmentationClient, cut_prompt: str):
+    """Un essai de découpage par points de coupe : passages exacts ou None, et l'essai à journaliser."""
+    from cut_segmentation import cut_passages, cuts_schema, numbered, units
+    bounds = units(text)
+    started = monotonic()
+    try:
+        generation = client.generate(cut_prompt, numbered(text.translate(JSON_SAFE), bounds), cuts_schema(len(bounds)))
+    except GenerationError as exc:
+        return None, SegmentationAttempt(elapsed_seconds=monotonic() - started, generation=exc.generation,
+                                         error=exc.kind, detail=str(exc), method='cuts')
+    elapsed = monotonic() - started
+    try:
+        passages = [Passage(title=p.title.translate(JSON_RESTORE), text=p.text, start=p.start, end=p.end)
+                    for p in cut_passages(text, bounds, generation.content)]
+    except SegmentationValidationError as exc:
+        return None, SegmentationAttempt(elapsed_seconds=elapsed, generation=generation, error=exc.kind,
+                                         detail=str(exc), method='cuts')
+    return passages, SegmentationAttempt(elapsed_seconds=elapsed, generation=generation, method='cuts')
+
+
+def rescue_with_cuts(run: SegmentationRun, text: str, client: SegmentationClient, cut_prompt: str | None) -> SegmentationRun:
+    """Redemander seulement les points de coupe quand la recopie a été refusée ou tronquée.
+
+    Une panne de transport n'est pas rattrapée ici : l'import échoue et reprendra.
+    """
+    if not cut_prompt or run.document.status != 'fallback' or any(a.error in TRANSPORT for a in run.attempts):
+        return run
+    passages, attempt = cut_attempt(text, client, cut_prompt)
+    attempts = [*run.attempts, attempt]
+    if passages is None:
+        return run.model_copy(update={'attempts': attempts})
+    document = SegmentedDocument(source=run.document.source, status='validated', passages=passages)
+    return run.model_copy(update={'document': document, 'attempts': attempts})
+
+
 def segment_document(
     text: str,
     source: DocumentMetadata,
@@ -45,17 +83,29 @@ def segment_document(
     restore_separators: bool = False,
     coherent: bool = False,
     retry_prompt: str | None = None,
+    cut_prompt: str | None = None,
+    method: str = 'copy',
 ) -> SegmentationRun:
+    """Découper un texte. `method='copy'` : Qwen recopie le texte, avec les points de coupe en secours
+    si `cut_prompt` est fourni. `method='cuts'` : points de coupe d'emblée, sans recopie."""
     if not text or not prompt.strip() or not prompt_version.strip():
         raise ValueError('Le texte, le prompt et sa version sont requis.')
+    if method not in ('copy', 'cuts') or (method == 'cuts' and not cut_prompt):
+        raise ValueError('Méthode de découpage inconnue ou consigne de coupe absente.')
     source_digest = sha256(text.encode('utf-8')).hexdigest()
-    prompt_digest = sha256(prompt.encode('utf-8')).hexdigest()
+    prompt_digest = sha256((cut_prompt if method == 'cuts' else prompt).encode('utf-8')).hexdigest()
     schema = SegmentationProposal.model_json_schema()
     attempts = []
     passages = None
     system_prompt = prompt
     shown = text.translate(JSON_SAFE)
     for _ in range(2 if retry_invalid else 1):
+        if method == 'cuts':
+            passages, attempt = cut_attempt(text, client, cut_prompt)
+            attempts.append(attempt)
+            if passages is not None or attempt.error != 'structure':
+                break
+            continue
         started = monotonic()
         try:
             generation = client.generate(system_prompt, shown, schema)
@@ -98,7 +148,8 @@ def segment_document(
             Passage(title='Document intégral', text=text, start=0, end=len(text)),
         ],
     )
-    return SegmentationRun(
+    run = SegmentationRun(
         document=document, prompt_version=prompt_version, prompt_sha256=prompt_digest,
         source_sha256=source_digest, attempts=attempts,
     )
+    return rescue_with_cuts(run, text, client, cut_prompt) if method == 'copy' else run

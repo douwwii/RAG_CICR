@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from segmentation import segment_document
+from segmentation import rescue_with_cuts, segment_document
 from segmentation_schemas import Passage, SegmentedDocument, SegmentationRun
 
 CORE = 6000
@@ -23,12 +23,17 @@ def boundary(text, target, stop):
 
 
 def segment_long_document(text, source, client, *, prompt, prompt_version,
-                          checkpoint_dir: Path, progress, coherent=False, retry_prompt=None):
+                          checkpoint_dir: Path, progress, coherent=False, retry_prompt=None,
+                          cut_prompt=None, method='copy'):
     config = getattr(client, 'config', None)
     identity = config.model_dump(mode='json') if hasattr(config, 'model_dump') else type(client).__name__
     settings = [VERSION, CORE, CONTEXT, text, source.model_dump(), prompt, prompt_version, coherent, identity]
     if retry_prompt is not None:
         settings.append(retry_prompt)
+    # La consigne de coupe ne change l'empreinte que si elle est la méthode principale : en secours,
+    # les fenêtres déjà découpées par recopie restent valables.
+    if method != 'copy':
+        settings += [method, cut_prompt]
     fingerprint = sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()
     directory = checkpoint_dir / fingerprint
     directory.mkdir(parents=True, exist_ok=True)
@@ -50,10 +55,19 @@ def segment_long_document(text, source, client, *, prompt, prompt_version,
                     run = candidate
             except ValueError:
                 pass  # Checkpoint corrompu : recalculer cette fenêtre.
-        if run is None:
+        fresh = run is None
+        if fresh:
             run = segment_document(text[left:right], source, client, prompt=prompt,
                                    prompt_version=prompt_version, restore_separators=True, coherent=coherent,
-                                   retry_prompt=retry_prompt)
+                                   retry_prompt=retry_prompt, cut_prompt=cut_prompt, method=method)
+        elif method == 'copy' and run.document.status == 'fallback' and cut_prompt:
+            # Fenêtre restée en repli lors d'un import antérieur : seul le secours est retenté.
+            rescued = rescue_with_cuts(run, text[left:right], client, cut_prompt)
+            if any(a.error in TRANSPORT for a in rescued.attempts[len(run.attempts):]):
+                raise ValueError('Qwen interrompu : vérifiez le tunnel puis réimportez le même PDF pour reprendre.')
+            fresh = rescued.document.status == 'validated'
+            run = rescued if fresh else run
+        if fresh:
             if any(a.error in TRANSPORT for a in run.attempts):
                 raise ValueError('Qwen interrompu : vérifiez le tunnel puis réimportez le même PDF pour reprendre.')
             temporary = saved.with_suffix('.tmp')

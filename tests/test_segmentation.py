@@ -200,3 +200,127 @@ class CopyDriftTests(unittest.TestCase):
         self.assertEqual(result.document.status, 'fallback')
         self.assertEqual([a.error for a in result.attempts], ['fidelity', 'fidelity'])
         self.assertEqual(result.document.passages[0].text, self.TEXT)
+
+
+class Scripted:
+    """Client qui rejoue des réponses et garde ce qu'il a reçu."""
+    def __init__(self, *answers):
+        self.answers, self.calls = list(answers), []
+
+    def generate(self, prompt, text, schema):
+        self.calls.append((prompt, text, schema))
+        answer = self.answers.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return Generation(content=answer if isinstance(answer, str) else json.dumps(answer))
+
+
+def cuts(*items):
+    return {'passages': [{'start': start, 'title': title} for start, title in items]}
+
+
+class CutSegmentationTests(unittest.TestCase):
+    TEXT = ('Trial Day 5 - May 18, 2020\n\n'
+            'Mr. Wiedner opened the hearing at 9:30 a.m. and the court heard two witnesses that day.\n'
+            'The first witness described "the branch" and its cells.\n'
+            'He said the guards beat detainees. He named two of them.\n\n'
+            'Testimony of P10\n\n'
+            'The second witness spoke about her arrest. She was held for three days.\n')
+    # Une reformulation, pas une recopie : aucun ancrage possible sur la source.
+    REWRITTEN = {'passages': [{'title': 'Résumé', 'text': 'Deux témoins ont été entendus par la cour ce jour-là, '
+                                                          'selon le compte rendu de la séance.'}]}
+
+    def units(self):
+        from cut_segmentation import numbered, units
+        bounds = units(self.TEXT)
+        return bounds, numbered(self.TEXT, bounds).split('\n')
+
+    def test_units_cover_the_text_and_never_split_after_an_abbreviation(self):
+        bounds, lines = self.units()
+        self.assertEqual(''.join(self.TEXT[a:b] for a, b in bounds), self.TEXT)
+        self.assertTrue(all(left[1] == right[0] for left, right in zip(bounds, bounds[1:])))
+        self.assertTrue(any(line.endswith('] Mr. Wiedner opened the hearing at 9:30 a.m. and the court heard two '
+                                          'witnesses that day.') for line in lines))
+        self.assertEqual([line.split('] ')[0] for line in lines], [f'[{n}' for n in range(1, len(lines) + 1)])
+
+    def test_long_unit_without_sentence_end_is_split_at_line_breaks(self):
+        from cut_segmentation import MAX_UNIT, units
+        table = ''.join(f'ligne {n} | valeur {n} | sans point final\n' for n in range(60))
+        bounds = units(table)
+        self.assertGreater(len(bounds), 1)
+        self.assertEqual(''.join(table[a:b] for a, b in bounds), table)
+        self.assertTrue(all(b - a <= MAX_UNIT for a, b in bounds))
+        self.assertTrue(all(table[b - 1] == '\n' for a, b in bounds))
+
+    def test_cuts_as_main_method_take_exact_passages_from_the_source(self):
+        _, lines = self.units()
+        second = next(n for n, line in enumerate(lines, 1) if 'Testimony of P10' in line)
+        # Coupes rendues dans le désordre, en double, et sans l'unité 1 : le texte reste couvert.
+        client = Scripted(cuts((second, 'Témoignage "P10"'.replace('"', '＂')), (2, 'Audience'), (second, 'Doublon')))
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                  cut_prompt='Coupe', method='cuts')
+        self.assertEqual(result.document.status, 'validated')
+        self.assertEqual([p.title for p in result.document.passages], ['Audience', 'Témoignage "P10"'])
+        self.assertEqual(''.join(p.text for p in result.document.passages), self.TEXT)
+        self.assertTrue(result.document.passages[1].text.startswith('Testimony of P10'))
+        for p in result.document.passages:
+            self.assertEqual(p.text, self.TEXT[p.start:p.end])
+        (prompt, shown, schema), = client.calls
+        self.assertEqual(prompt, 'Coupe')
+        self.assertNotIn('"', shown)
+        self.assertEqual(schema['$defs']['Cut']['properties']['start']['enum'], list(range(1, len(lines) + 1)))
+        self.assertEqual([a.method for a in result.attempts], ['cuts'])
+
+    def test_cuts_rescue_a_text_whose_copy_was_refused_twice(self):
+        _, lines = self.units()
+        second = next(n for n, line in enumerate(lines, 1) if 'Testimony of P10' in line)
+        client = Scripted(self.REWRITTEN, self.REWRITTEN, cuts((1, 'Audience'), (second, 'Témoin')))
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                  restore_separators=True, coherent=True, cut_prompt='Coupe')
+        self.assertEqual(result.document.status, 'validated')
+        self.assertEqual([(a.error, a.method) for a in result.attempts],
+                         [('fidelity', None), ('fidelity', None), (None, 'cuts')])
+        self.assertEqual([p.title for p in result.document.passages], ['Audience', 'Témoin'])
+        self.assertEqual(''.join(p.text for p in result.document.passages), self.TEXT)
+        self.assertEqual([call[0] == 'Coupe' for call in client.calls], [False, False, True])
+
+    def test_rescue_is_skipped_without_cut_prompt_and_after_a_transport_failure(self):
+        client = Scripted(self.REWRITTEN, self.REWRITTEN)
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1', coherent=True)
+        self.assertEqual((result.document.status, len(client.calls)), ('fallback', 2))
+        client = Scripted(GenerationError('timeout', 'Délai dépassé.'))
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                  coherent=True, cut_prompt='Coupe')
+        self.assertEqual((result.document.status, len(client.calls)), ('fallback', 1))
+
+    def test_truncated_copy_is_rescued_and_an_unreadable_cut_answer_falls_back(self):
+        client = Scripted(GenerationError('truncated', 'Sortie interrompue.'), cuts((1, 'Tout')))
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                  coherent=True, cut_prompt='Coupe')
+        self.assertEqual(result.document.status, 'validated')
+        self.assertEqual(result.document.passages[0].text, self.TEXT)
+        client = Scripted('{"passages":[]}', '{"passages":[]}')
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                  cut_prompt='Coupe', method='cuts')
+        self.assertEqual(result.document.status, 'fallback')
+        self.assertEqual([(a.error, a.method) for a in result.attempts], [('structure', 'cuts')] * 2)
+        self.assertEqual(result.document.passages[0].text, self.TEXT)
+
+    def test_window_left_in_fallback_is_rescued_on_the_next_import_without_copying_again(self):
+        import tempfile
+        from long_segmentation import segment_long_document
+        text = self.TEXT * 3
+        with tempfile.TemporaryDirectory() as directory:
+            options = dict(prompt='Découpe', prompt_version='v1', checkpoint_dir=Path(directory),
+                           progress=lambda message: None, coherent=True)
+            first = segment_long_document(text, SOURCE, Scripted(self.REWRITTEN, self.REWRITTEN), **options)
+            self.assertEqual(first.document.status, 'fallback')
+            client = Scripted(cuts((1, 'Audience'), (5, 'Suite')))
+            second = segment_long_document(text, SOURCE, client, cut_prompt='Coupe', **options)
+            self.assertEqual(second.document.status, 'validated')
+            self.assertEqual([call[0] for call in client.calls], ['Coupe'])
+            self.assertEqual(''.join(p.text for p in second.document.passages), text)
+            self.assertNotIn('Extrait du document', [p.title for p in second.document.passages])
+            # Le point de reprise garde le résultat rattrapé : aucun appel au troisième import.
+            third = segment_long_document(text, SOURCE, Scripted(), cut_prompt='Coupe', **options)
+            self.assertEqual(third.document.passages, second.document.passages)

@@ -59,6 +59,8 @@ class SegmentationAttempt(StrictModel):
     error: FailureKind | None = None
     detail: str | None = None
     offset: int | None = None
+    # « cuts » : découpage par points de coupe ; absent : recopie du texte (méthode d'origine).
+    method: Literal['cuts'] | None = None
 
 
 class SegmentationRun(StrictModel):

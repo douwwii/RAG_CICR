@@ -85,6 +85,25 @@ def anchored_starts(compact, texts):
         return aligned_starts(compact, texts)
 
 
+def attach_short_headings(source, items):
+    """Rattacher au passage suivant un intertitre court isolé (même règle que dans le benchmark)."""
+    result, pending = [], None
+    for p in items:
+        if pending:
+            p = dict(p, start=pending['start'], text=source[pending['start']:p['end']])
+            pending = None
+        if len(p['text'].strip()) < 120 and not re.search(r'[.!?][\s]*$', p['text']):
+            pending = p
+        else:
+            result.append(p)
+    if pending:
+        if result:
+            result[-1] = dict(result[-1], end=pending['end'], text=source[result[-1]['start']:pending['end']])
+        else:
+            result.append(pending)
+    return result
+
+
 def recover_boundaries(source, response):
     proposal = SegmentationProposal.model_validate_json(response)
     positions = [i for i, char in enumerate(source) if not char.isspace()]
@@ -97,21 +116,7 @@ def recover_boundaries(source, response):
     bounds = [0, *starts[1:], len(source)]
     items = [dict(title=p.title, text=source[a:b], start=a, end=b)
              for p, a, b in zip(proposal.passages, bounds[:-1], bounds[1:], strict=True)]
-    result, pending = [], None
-    for p in items:
-        if pending:
-            p = dict(p, start=pending['start'], text=source[pending['start']:p['end']])
-            pending = None
-        # Même règle que dans le benchmark : rattacher les intertitres courts isolés.
-        if len(p['text'].strip()) < 120 and not re.search(r'[.!?][\s]*$', p['text']):
-            pending = p
-        else:
-            result.append(p)
-    if pending:
-        if result:
-            result[-1] = dict(result[-1], end=pending['end'], text=source[result[-1]['start']:pending['end']])
-        else:
-            result.append(pending)
+    result = attach_short_headings(source, items)
     if ''.join(p['text'] for p in result) != source:
         raise ValueError('Couverture source incomplète.')
     return result, omitted

@@ -2,6 +2,7 @@
 from dataclasses import asdict
 from contextlib import nullcontext
 import json
+import os
 from pathlib import Path
 
 from pdf_extraction import extract_pdf
@@ -36,22 +37,32 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
         prompt_version = 'v4-multilingual' if coherent else 'v2-exemples'
         prompt = (root / f'prompts/segmentation/{prompt_version}.txt').read_text(encoding='utf-8')
         retry_prompt = None
+        cut_prompt = (root / 'prompts/segmentation/cuts-v1.txt').read_text(encoding='utf-8')
         if document_language is not None:
             bundle = prompts_for(document_language)
             prompt = bundle['segmentation']
             retry_prompt = bundle['segmentation_retry']
+            cut_prompt = bundle['segmentation_cuts']
             prompt_version = f'case-v1-{document_language}'
+        # « copy » : Qwen recopie le texte, les points de coupe servent de secours. « cuts » : points de coupe d'emblée.
+        method = os.environ.get('SPOC_SEGMENTATION', 'copy')
+        if method not in ('copy', 'cuts'):
+            raise ValueError('SPOC_SEGMENTATION doit valoir « copy » ou « cuts ».')
+        if method == 'cuts':
+            prompt_version += '+cuts-v1'
         if windowed:
             from long_segmentation import segment_long_document
             run = segment_long_document(
                 extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
                 checkpoint_dir=artifact_path.parent / 'checkpoints' / source.document_id,
                 progress=progress, coherent=coherent, retry_prompt=retry_prompt,
+                cut_prompt=cut_prompt, method=method,
             )
         else:
             run = segment_document(
                 extracted.text, source, client, prompt=prompt, prompt_version=prompt_version,
                 restore_separators=True, coherent=coherent, retry_prompt=retry_prompt,
+                cut_prompt=cut_prompt, method=method,
             )
         if any(a.error in {'connection', 'timeout', 'http', 'protocol'} for a in run.attempts):
             raise ValueError('Qwen est indisponible ou sa réponse est incomplète. Vérifiez le tunnel SSH puis réessayez.')
@@ -92,7 +103,8 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     # Source extraite et journal complet conservés avant publication dans l’index.
     pipeline = ('local_text_v1' if is_text else
                 ('context_coherent_v1' if coherent else 'strict_v1') +
-                ('+windows-v1' if windowed else ''))
+                ('+windows-v1' if windowed else '') +
+                ('+cuts-v1' if run and any(a.method == 'cuts' for a in run.attempts) else ''))
     artifact = dict(pipeline=pipeline,
                     extraction_kind='text' if is_text else 'ocr' if is_ocr else 'digital',
                     text=extracted.text, pages=[asdict(p) for p in extracted.pages],
