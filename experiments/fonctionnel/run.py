@@ -731,9 +731,24 @@ def lng_change(ctx):
 
 # === IMP ======================================================================================
 
-@test('IMP-01', 'IMP', 'contrat', 'coeur', True, 'Refus propre du document entier (au-delà des limites d’import).',
-      'Refus explicite citant la limite (1 000 pages / 2 millions de caractères), sans passage indexé.')
+def limites_import():
+    """Limites d'import du code testé (pages, caractères), lues dans src/config.py sans charger l'application."""
+    text = (ROOT / 'src' / 'config.py').read_text(encoding='utf-8')
+    return tuple(int(re.search(rf'^{name}\s*=\s*([\d_]+)', text, re.M).group(1))
+                 for name in ('MAX_DOCUMENT_PAGES', 'MAX_DOCUMENT_CHARACTERS'))
+
+
+@test('IMP-01', 'IMP', 'contrat', 'secondaire', True, 'Refus propre d’un document au-delà des limites d’import.',
+      'Refus explicite citant la limite, sans passage indexé. Non mené si le document source est sous les limites.')
 def imp_whole(ctx):
+    pages, characters = limites_import()
+    src = ctx.manifest['source']
+    if src['pages'] <= pages and src['characters'] <= characters:
+        # Sous les limites, l'application accepte le document : l'envoyer lancerait son import complet
+        # (plus de dix heures de Qwen pour 1 337 pages) et bloquerait la file des imports.
+        raise Prealable(f'le document source ({src["pages"]} pages, {src["characters"]} caractères) est sous les limites '
+                        f'd’import ({pages} pages, {characters} caractères) : le refus n’est pas testable avec lui',
+                        provisoire=False)
     dossier = ctx.dossier_jetable()
     ctx.garde_mutation(dossier)
     source = ROOT / ctx.config['source']
@@ -936,21 +951,30 @@ def imp_alignment(ctx):
 @test('IMP-08', 'IMP', 'contrat', 'coeur', False, 'Un document n’est recherchable qu’une fois sa tâche terminée.',
       'Aucun passage d’un document en attente, en cours ou en erreur, filtré ou non.')
 def imp_searchable(ctx):
-    documents = ctx.documents()
-    pending = {d: v for d, v in documents.items() if v['status'] != 'done'}
+    # Dossier du banc d'abord ; à défaut, un dossier jetable du banc qui contient un document non terminé.
+    dossiers = [ctx.bench_id] + [v['dossier_id'] for v in ctx.etat.get('dossiers', {}).values()]
+    known = ctx.dossiers()
+    dossier, pending = None, {}
+    for candidate in dossiers:
+        if candidate in known:
+            pending = {d: v for d, v in ctx.documents(candidate).items() if v['status'] != 'done'}
+            if pending:
+                dossier = candidate
+                break
     if not pending:
-        raise Prealable('aucun document non terminé dans le dossier du banc au moment du test')
+        raise Prealable('aucun document non terminé dans les dossiers du banc au moment du test')
     rows, leaks = [], []
     for doc, v in pending.items():
-        r = ctx.api.search(ctx.bench_id, ctx.config.get('smoke_query'), top_k=20, analysis=False, document_ids=[doc])
+        r = ctx.api.search(dossier, ctx.config.get('smoke_query'), top_k=20, analysis=False, document_ids=[doc])
         n = len(r.data.get('results', [])) if r.status == 200 else None
         rows.append(dict(document=v['name'], statut=v['status'], etape=(v.get('job') or {}).get('stage'), http=r.status, resultats=n))
         if n:
             leaks.append(v['name'])
-    r = ctx.api.search(ctx.bench_id, ctx.config.get('smoke_query'), top_k=100, candidate_k=100, analysis=False)
+    r = ctx.api.search(dossier, ctx.config.get('smoke_query'), top_k=100, candidate_k=100, analysis=False)
     unfiltered = [h['document_id'] for h in r.data.get('results', []) if h['document_id'] in pending]
     v, obs = verifs([('aucun passage filtré', not leaks), ('aucun passage sans filtre', not unfiltered)])
-    return resultat(v, obs + ' ; ' + '; '.join(f'{x["document"]} ({x["statut"]}) : {x["resultats"]} résultat(s)' for x in rows),
+    return resultat(v, obs + f' ; dossier « {known[dossier]["title"]} » ; '
+                    + '; '.join(f'{x["document"]} ({x["statut"]}) : {x["resultats"]} résultat(s)' for x in rows),
                     'recherche rapide filtrée sur chaque document non terminé, puis sans filtre',
                     dict(filtrees=rows, sans_filtre=r.brut()))
 
@@ -1580,6 +1604,11 @@ def ges_move(ctx):
     docs = ctx.documents(origin)
     if not text_doc or text_doc not in docs or docs[text_doc]['status'] != 'done':
         raise Prealable('le fichier texte n’est pas indexé dans le dossier jetable (voir IMP-06)')
+    # Une passe antérieure a pu laisser la même pièce dans le dossier destination du banc : le
+    # déplacement serait alors refusé comme doublon, sans rien dire du déplacement lui-même.
+    for stale, v in ctx.documents(dest).items():
+        if v['name'] == docs[text_doc]['name']:
+            ctx.api('DELETE', f'/api/dossiers/{dest}/documents/{stale}', query=dict(confirmed='true'))
     hit = ctx.api.search(origin, 'arrest', top_k=1, analysis=False, document_ids=[text_doc]).data['results'][0]
     pin = ctx.api.post(f'/api/dossiers/{origin}/workspace/items',
                        dict(document_id=text_doc, document_name=hit['name'], text=hit['text'], origin='search'))
@@ -2497,6 +2526,14 @@ def main():
                 stopped = str(exc)
                 break
             waited_queue = True
+        if t.qwen and not args.sans_qwen:
+            # Sans Qwen, un test se replie ou échoue en une seconde : il mesurerait la panne, pas l'application.
+            services = api.get('/api/health/services')
+            etat = ((services.data or {}).get('analysis') or {}).get('status') if services.status == 200 else None
+            if etat != 'ok':
+                stopped = f'Qwen injoignable avant {t.id} (analysis : {etat}) ; relancer avec --reprendre'
+                log(f'ARRÊT : {stopped}')
+                break
         log(f'{t.id} — {t.description[:80]}')
         api.journal = []
         started = time.monotonic()

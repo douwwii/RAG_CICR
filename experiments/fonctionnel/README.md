@@ -73,7 +73,7 @@ Chaque enregistrement contient : `id`, `bloc`, `fonctionnalite`, `type` (`contra
 
 | Bloc | Fonctionnalité | Vérifications | Mesure |
 |---|---|---|---|
-| IMP | Import | Refus propre du document entier (limites), import des pièces, doublon dans le même dossier, fichier texte, alignement passages / source / pages, document recherchable seulement une fois terminé | Contrats, durées |
+| IMP | Import | Refus propre d’un document au-delà des limites (non mené si le document source est sous les limites, pour ne pas lancer son import complet), import des pièces, doublon dans le même dossier, fichier texte, alignement passages / source / pages, document recherchable seulement une fois terminé | Contrats, durées |
 | REC | Recherche sémantique | Jeu `questions.json` en analyse complète et en recherche rapide ; curseurs `top_k` et `candidate_k` ; `diversify` ; filtre `document_ids` ; étanchéité entre dossiers ; modes refusés ; cache | Hit@1, rappel@5, couverture@5, MRR@5, par catégorie |
 | RER | Reformulation et reranking | Reformulation acceptée ou refusée, catégories `direct` / `partial` / `context` / `unrelated`, absence de `direct` sur les questions sans réponse | Gain sur le cosinus seul, faux `direct` |
 | ANA | Analyse documentaire | Pièce du dossier, dépôt direct PDF et texte, flux `start` / `section` / `review` / `end`, citations localisées, couverture | Précision des constats directs, rappel des constats, citations rejetées |
@@ -86,7 +86,9 @@ Chaque enregistrement contient : `id`, `bloc`, `fonctionnalite`, `type` (`contra
 | GES | Gestion | Créer, renommer, archiver (imports et recherches refusés), restaurer, déplacer, supprimer avec confirmation ; effets sur le carnet | Contrats |
 | SVC | Services | `health`, `health/services`, recherche rapide sans Qwen | Contrats |
 
-Les tests qui archivent, déplacent ou suppriment utilisent un dossier jetable `BENCH jetable <date>` alimenté par les pièces auxiliaires. La panne de Qwen n’est simulée que si l’utilisateur ferme lui-même le tunnel ; sinon le test de repli est `non_teste`.
+Les tests qui archivent, déplacent ou suppriment utilisent un dossier jetable `BENCH jetable <date>` alimenté par les pièces auxiliaires. Le test du document resté inachevé (`IMP-08`) cherche ce document dans le dossier du banc, puis dans les dossiers jetables. La panne de Qwen n’est simulée que si l’utilisateur ferme lui-même le tunnel ; sinon le test de repli est `non_teste`.
+
+Avant chaque test qui dépend de Qwen, `run.py` interroge `GET /api/health/services` : si l’analyse n’est pas disponible, il s’arrête sans écrire d’enregistrement faussé et demande de relancer avec `--reprendre`, qui saute les verdicts définitifs.
 
 ### 5. Évaluation
 
@@ -122,6 +124,8 @@ Analyse documentaire : la précision se juge sur les constats restés « directs
 ### 6. Rapport
 
 `report.py <banc>` génère le PDF depuis `results.json` et la référence, sans saisie manuelle : résumé et tableau des verdicts, méthode, environnement gelé, corpus, résultats par bloc (question ou action, attendu, observé, verdict), durées, limites, puis en annexe le catalogue complet des questions avec leurs réponses de référence. Le rapport est rédigé en français ; les questions et citations restent dans leur langue.
+
+`report.py <banc> --passe NOM` décrit une passe rejouée (`results-NOM.json`, `runs-NOM/`) et la compare à la passe d’origine : section « Avant / après » (tests, verdicts, mesures, recherche, verdicts qui ont changé, état des défauts), état des pièces avant et après. Les textes rédigés à la main se lisent dans `runs-NOM/verifications/` : `changements.json` (`conditions`, `changements`, `lecture_des_mesures`, `ingestion`) et `defauts.json`, où chaque défaut peut porter `etat` et `apres`. Le PDF écrit porte le même nom : conserver d’abord une copie du rapport d’origine.
 
 Après le rapport, ajouter une ligne datée dans l’[index des sources](../../wiki/Sources.md#bancs-de-mesure).
 

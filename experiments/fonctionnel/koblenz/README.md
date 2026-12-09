@@ -23,7 +23,7 @@ Application du [protocole](../README.md) à un document public : les 58 rapports
 - Tests (`run.py`, puis `run.py --reprendre` de 20 h 25 à 21 h 40 ; questions générales rejouées à 21 h 41, Qwen au repos, la première passe en erreur 400 étant conservée dans `runs/premiere-passe/`) : 96 réussis, 13 partiels, 8 échecs, 12 non testés sur 129.
 - Verdicts : import non fonctionnel ; recherche, reranking, analyse documentaire, vue d'ensemble, chronologie, OCR et services avec réserves ; noms, carnet, langues et gestion fonctionnels. Recherche complète sur 29 questions mesurables : Hit@1 86 %, rappel@5 86 %, couverture@5 83 % (rapide seule : 62 %, 66 %, 55 %).
 - Notes et vérifications par lecture : `runs/jugements.json` et `runs/verifications/` (défauts, écarts de recherche, mentions et noms reclassés, erreurs OCR, constats d'analyse). Échantillon à relire par une personne : section 07 du rapport.
-- Rapport : `output/pdf/benchmark-fonctionnel-koblenz.pdf`, généré depuis `results.json`.
+- Rapport : généré depuis `results.json` par `report.py` sans option ; le fichier `output/pdf/benchmark-fonctionnel-koblenz.pdf` décrit désormais la passe du 9 décembre, et une copie du rapport du 7 décembre est gardée sous `output/pdf/benchmark-fonctionnel-koblenz-2026-12-07.pdf`.
 
 ## Passe du 8 décembre 2026 (après correctifs)
 
@@ -33,6 +33,17 @@ Application du [protocole](../README.md) à un document public : les 58 rapports
 - Analyse documentaire : rappel inchangé (28/31) ; 131 constats directs et 43 connexes sur 174, aucun constat attendu relégué. Précision des constats directs non jugée en entier.
 - Recherche : mode « Sens » inchangé ; « Sens + mot exact » mesuré hors banc sur les cinq questions en écart (un groupe de preuves gagné, aucun perdu).
 - Import : rapports 2, 15 et 29 réimportés ensuite, 10 pièces indexées. Les fenêtres en repli restantes viennent des points de reprise du 7 décembre (`IMP-reimport-suivi.json`).
+
+## Passe complète des 8 et 9 décembre 2026
+
+- Code : branche `amelioration-rag`, commit `8c6b9b8` ; analyses `ANA-AN01` à `AN04`, chaîne `OCR-01` à `OCR-04` et `GES-06` rejouées le 9 décembre sur `9338134`. Preuves dans `output/benchmarks/koblenz-2026-12-07/runs-complete-2026-12-08/`, agrégat `results-complete-2026-12-08.json`.
+- Corpus : 10 pièces indexées sur 10 ; le rapport 15 garde une fenêtre en extraits techniques. Réglage : 30 candidats.
+- Incident : le document entier, accepté depuis le relèvement des limites, a occupé la file des imports environ 11 heures, puis le tunnel est tombé. Les 74 enregistrements faussés sont conservés dans `runs-complete-2026-12-08/tunnel-coupe/` et ont été rejoués ; `IMP-01` n’envoie plus ce document.
+- Tests : 110 réussis, 14 partiels, 2 échecs, 3 non testés sur 129. Aucune fonctionnalité non fonctionnelle ; import, recherche, reranking, analyse documentaire, chronologie, OCR et services avec réserves.
+- Recherche complète sur 38 questions : Hit@1 84 %, rappel@5 89 %, couverture@5 84 % (rapide seule : 58 %, 68 %, 61 %). Échecs : `M03` et `L01`.
+- Analyse documentaire : précision des constats directs 0,80, rappel 30 sur 31 ; questions générales 1,5/2 ; chronologie 0,68 de précision et 0,96 de rappel ; noms 0,94 et 86 personnes sur 86.
+- Notes et vérifications : `runs-complete-2026-12-08/jugements.json` et `verifications/` (`changements.json`, `defauts.json`, jugements d’analyse, mesures de la relecture et des 50 candidats).
+- Rapport : `output/pdf/benchmark-fonctionnel-koblenz.pdf`, généré avec `report.py experiments/fonctionnel/koblenz --passe complete-2026-12-08` ; il compare cette passe à celle du 7 décembre.
 
 ## Rejeu
 

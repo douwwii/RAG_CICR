@@ -2,7 +2,10 @@
 
 Usage, depuis la racine du dépôt :
 
-    .venv/bin/python -B experiments/fonctionnel/report.py experiments/fonctionnel/<banc>
+    .venv/bin/python -B experiments/fonctionnel/report.py experiments/fonctionnel/<banc> [--passe NOM]
+
+Avec `--passe NOM`, le rapport décrit la passe rejouée (`results-NOM.json`, `runs-NOM/`) et la
+compare à la passe d'origine : section « Avant / après », verdicts et mesures côte à côte.
 
 Sources : `results.json` (écrit par run.py), `ingestion.json`, `gel/`, `backup/`, `diagnostic/`,
 `runs/captures/`, la référence figée du banc et son manifeste. Les blocs non exécutés apparaissent
@@ -145,21 +148,28 @@ class Arabe:
 
 
 class Rapport:
-    def __init__(self, bench_dir):
+    def __init__(self, bench_dir, passe=None):
         self.bench_dir = bench_dir
+        self.passe = passe
         self.config = json.loads((bench_dir / 'corpus.config.json').read_text(encoding='utf-8'))
         self.manifest = json.loads((bench_dir / 'corpus.json').read_text(encoding='utf-8'))
         ref = bench_dir / 'reference'
         self.questions = json.loads((ref / 'questions.json').read_text(encoding='utf-8'))['cases']
         self.freeze = json.loads((ref / 'FREEZE.json').read_text(encoding='utf-8'))
         self.out = ROOT / self.config['output_dir']
-        path = self.out / 'results.json'
-        if not path.exists():
-            raise SystemExit('results.json absent : lancer run.py (ou run.py --agreger) avant le rapport.')
+        origine = self.out / 'results.json'
+        path = self.out / f'results-{passe}.json' if passe else origine
+        for needed in {origine, path}:
+            if not needed.exists():
+                raise SystemExit(f'{needed.name} absent : lancer run.py (ou run.py --agreger) avant le rapport.')
         self.results = json.loads(path.read_text(encoding='utf-8'))
+        # Passe d'origine, pour la comparaison ; None quand le rapport porte sur elle.
+        self.avant = json.loads(origine.read_text(encoding='utf-8')) if passe else None
+        self.runs = self.out / (f'runs-{passe}' if passe else 'runs')
         self.ingestion = json.loads((self.out / 'ingestion.json').read_text(encoding='utf-8'))
         self.records = {e['id']: e for e in self.results['enregistrements']}
-        self.verif = self.out / 'runs' / 'verifications'
+        self.verif = self.runs / 'verifications'
+        self.changements = self.lire(self.verif / 'changements.json') or {}
         self.defauts_data = self.lire(self.verif / 'defauts.json') or {}
         self.dest = ROOT / 'output' / 'pdf' / f'benchmark-fonctionnel-{self.config["bench"]}.pdf'
         self.arabe = Arabe(self.out / 'rapport-images')
@@ -229,8 +239,15 @@ class Rapport:
         return json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
 
     def pieces_etat(self):
-        pieces = self.ingestion.get('pieces', {})
         files = [d['file'] for d in self.manifest['documents']]
+        if self.passe:
+            # État réel relevé par IMP-02 pendant la passe (GET documents), pas celui de l'ingestion d'origine.
+            rows = {r['piece']: r for r in ((self.lire(self.runs / 'IMP-02.json') or {}).get('reponse') or {}).get('pieces') or []}
+            done = [f for f in files if (rows.get(f) or {}).get('statut') == 'done']
+            tech = [f for f in done if 'Découpage thématique indisponible' in (rows[f].get('avertissement') or '')]
+            self.partiels = [f for f in done if 'Découpage thématique partiel' in (rows[f].get('avertissement') or '')]
+            return files, done, [f for f in files if f not in done], tech
+        pieces = self.ingestion.get('pieces', {})
         done = [f for f in files if (pieces.get(f) or {}).get('status') == 'complete']
         errors = [f for f in files if (pieces.get(f) or {}).get('status') == 'error']
         tech = [f for f in done if 'Découpage thématique indisponible' in (((pieces.get(f) or {}).get('import') or {}).get('warning') or '')]
@@ -248,8 +265,8 @@ class Rapport:
 
     # --- Sections ------------------------------------------------------------------------------
 
-    def counts(self):
-        recs = self.results['enregistrements']
+    def counts(self, results=None):
+        recs = (results or self.results)['enregistrements']
         return dict(total=len(recs), executes=sum(1 for r in recs if r.get('execute')),
                     **{v: sum(1 for r in recs if r['verdict'] == v) for v in ('reussi', 'partiel', 'echec', 'non_teste')})
 
@@ -258,18 +275,29 @@ class Rapport:
         env = (r['environnement'] or {}).get('dernier') or {}
         complete = c['executes'] == c['total'] and not r['jugements']['en_attente']
         files, done, errors, tech = self.pieces_etat()
+        partiels = getattr(self, 'partiels', [])
         self.add('SILLAGE / BANC FONCTIONNEL', 'Badge')
         self.add(f'Banc « {r["bench"]} » : quelles fonctionnalités marchent ?', 'Title')
         self.add(f'Dossier {r["dossier_banc"]["titre"]} · résultats agrégés le {paris(r["genere_le"])} (heure de Paris) · '
-                 f'commit {str(env.get("commit") or "—")[:7]}', 'Small')
+                 f'commit {str(env.get("commit") or "—")[:7]}' + (f' · passe {self.passe}' if self.passe else ''), 'Small')
+        en_erreur = f'{len(errors)} en erreur (rapports {self.court(errors)})' if errors else 'aucun en erreur'
         intro = (f'{len(files)} rapports d’audience en anglais tirés d’un document de {self.manifest["source"]["pages"]} pages ; '
-                 f'{len(done)} indexés sur {len(files)} ({len(done) - len(tech)} avec découpage thématique, {len(tech)} en extraits techniques), '
-                 f'{len(errors)} en erreur (rapports {self.court(errors)}). {c["executes"]} tests exécutés sur {c["total"]}.')
+                 f'{len(done)} indexés sur {len(files)} ({len(done) - len(tech)} avec découpage thématique'
+                 + (f' dont {len(partiels)} partiel (rapport {self.court(partiels)})' if partiels else '')
+                 + f', {len(tech)} en extraits techniques), '
+                 f'{en_erreur}. {c["executes"]} tests exécutés sur {c["total"]}.')
+        if self.avant:
+            intro = (f'<b>Passe « {self.passe} », rejouée après correctifs</b> et comparée à la passe d’origine '
+                     f'(section « Avant / après »). ') + intro
         if not complete:
             intro += (f' <b>Rapport intermédiaire</b> : {len(r["jugements"]["en_attente"])} jugement(s) de lecture en attente.')
         self.add(intro, 'Body', raw=True)
         tiles = [(c['total'], 'tests définis'), (c['executes'], 'exécutés'), (c['reussi'], 'réussis'),
                  (c['partiel'], 'partiels'), (c['echec'], 'échecs'), (c['non_teste'], 'non testés')]
+        if self.avant:
+            before = self.counts(self.avant)
+            tiles = [(v, f'{label} (avant : {before[key]})')
+                     for (v, label), key in zip(tiles, ('total', 'executes', 'reussi', 'partiel', 'echec', 'non_teste'))]
         t = Table([[self.p(str(v), 'Metric') for v, _ in tiles], [self.p(l, 'MetricLabel') for _, l in tiles]],
                   colWidths=[self.width / len(tiles)] * len(tiles))
         t.setStyle(TableStyle([('BACKGROUND', (0, 0), (-1, -1), PALE), ('TOPPADDING', (0, 0), (-1, 0), 6),
@@ -278,6 +306,8 @@ class Rapport:
         self.add('Verdict par fonctionnalité', 'H2')
         resumes = self.defauts_data.get('synthese_blocs') or {}
         rows = [['Fonctionnalité', 'Verdict', 'Tests', 'Mesures', 'Cause ou réserve']]
+        if self.avant:
+            rows[0][1:2] = ['Avant', 'Après']
         for bloc, f in r['fonctionnalites'].items():
             b = r['blocs'][bloc]
             motif = resumes.get(bloc) or ' ; '.join(self.compact(x) for x in f['raisons'] + f['reserves'])[:300]
@@ -288,15 +318,100 @@ class Rapport:
             rows.append([f'{bloc} · {f["fonctionnalite"]}', self.verdict(f['verdict']),
                          f'{b["executes"]}/{b["tests"]} · {b["reussi"]} R, {b["partiel"]} P, {b["echec"]} É',
                          self.p(mesures or '—', 'Cell', raw=True), motif])
-        self.table(rows, [78, 64, 62, 118, self.width - 322], cells='CellS')
+            if self.avant:
+                rows[-1].insert(1, self.verdict((self.avant['fonctionnalites'].get(bloc) or {}).get('verdict'), 'Cell'))
+        self.table(rows, [72, 58, 58, 60, 112, self.width - 360] if self.avant else [78, 64, 62, 118, self.width - 322],
+                   cells='CellS')
         self.add('Avec réserves : contrat secondaire en échec ou seuil manqué (en rouge ; en vert, atteint). Non fonctionnelle : contrat '
                  'cœur en échec. Tests : exécutés/définis, R réussis, P partiels, É échecs. Règles et seuils : section 01.', 'Small')
         defauts = self.defauts_data.get('defauts') or []
         if defauts:
             self.add('Défauts principaux (effets, preuves et défauts mineurs : section 06)', 'H2')
-            lines = [f'<b>{d["id"]}</b> {escape(d["titre"])} <font color="#536876">({d["gravite"]})</font>'
+            lines = [f'<b>{d["id"]}</b> {escape(d["titre"])} <font color="#536876">({d["gravite"]}'
+                     + (f' ; {escape(d["etat"])}' if d.get('etat') else '') + ')</font>'
                      for d in defauts if d['gravite'] in ('majeure', 'modérée')]
             self.add('<br/>'.join(lines), 'Body', raw=True)
+        self.story.append(PageBreak())
+
+    def colore(self, seuil):
+        """Valeur d'une mesure, en vert si le repère est atteint, en rouge sinon."""
+        if not seuil:
+            return self.p('—', 'Cell')
+        text = self.valeur(seuil['valeur'], seuil['mesure'])
+        if seuil.get('atteint') is None:
+            return self.p(text, 'Cell')
+        color = VERDICT_COLORS['reussi' if seuil['atteint'] else 'echec']
+        return self.p(f'<font color="{color}"><b>{text}</b></font>', 'Cell', raw=True)
+
+    def avant_apres(self):
+        a, b, ch = self.avant, self.results, self.changements
+        commit = lambda r: str((((r['environnement'] or {}).get('dernier') or {}).get('commit')) or '—')[:7]
+        self.add('Avant / après', 'H1')
+        self.add(f'Avant : passe d’origine, agrégée le {paris(a["genere_le"])}, commit {commit(a)}. Après : passe « {self.passe} », '
+                 f'agrégée le {paris(b["genere_le"])}, commit {commit(b)}. Même référence figée, mêmes tests, mêmes seuils ; '
+                 'les écarts de conditions sont listés ci-dessous.', 'Small')
+        for text in ch.get('conditions') or []:
+            self.add('• ' + text, 'Body')
+        if ch.get('changements'):
+            self.add('Ce qui a changé dans l’application', 'H2')
+            self.table([['Changement', 'Commit', 'Effet attendu']]
+                       + [[c['titre'], c.get('commit'), c['effet']] for c in ch['changements']], [150, 50, self.width - 200])
+        self.add('Tests', 'H2')
+        keys = ('total', 'executes', 'reussi', 'partiel', 'echec', 'non_teste')
+        self.table([['Passe', 'Définis', 'Exécutés', 'Réussis', 'Partiels', 'Échecs', 'Non testés']]
+                   + [[label] + [self.counts(r)[k] for k in keys] for label, r in (('Avant', a), ('Après', b))],
+                   [70, 60, 60, 60, 60, 60, 60])
+        self.add('Verdict et mesures par fonctionnalité', 'H2')
+        rows = [['Fonctionnalité', 'Verdict avant', 'Verdict après', 'Mesure', 'Avant', 'Après', 'Repère']]
+        for bloc, f in b['fonctionnalites'].items():
+            fa = a['fonctionnalites'].get(bloc) or {}
+            old = {s['mesure']: s for s in fa.get('seuils') or []}
+            seuils = [s for s in f['seuils'] if s['repere'] != 'information'] or [None]
+            for i, s in enumerate(seuils):
+                head = [f'{bloc} · {f["fonctionnalite"]}', self.verdict(fa.get('verdict'), 'Cell'), self.verdict(f['verdict'])] \
+                    if i == 0 else ['', '', '']
+                rows.append(head + ([s['mesure'], self.colore(old.get(s['mesure'])), self.colore(s), s['repere']] if s
+                                    else ['—', '—', '—', '—']))
+        self.table(rows, [88, 62, 62, 120, 50, 50, self.width - 432], cells='CellS')
+        for text in ch.get('lecture_des_mesures') or []:
+            self.add(text, 'Small')
+        self.add('Recherche sur les questions de référence', 'H2')
+        rows = [['Passe', 'Jeu', 'n', 'Hit@1', 'Rappel@5', 'Couverture@5']]
+        fleche = lambda x, y, f=pct: f'{f(x)} → {f(y)}'
+        for label, name in (('analyse', 'Analyse complète'), ('rapide', 'Recherche rapide')):
+            for key, jeu in (('mesurables', 'questions mesurables'), ('toutes_questions', 'toutes questions')):
+                x, y = a['recherche'][label][key], b['recherche'][label][key]
+                rows.append([name, jeu, fleche(x['n'], y['n'], str), fleche(x['hit1'], y['hit1']),
+                             fleche(x['rappel5'], y['rappel5']), fleche(x['couverture5'], y['couverture5'])])
+        self.table(rows, [95, 110, 60, 80, 80, 80])
+        self.add('« Toutes questions » compte comme échec une question dont la pièce n’était pas importée : c’est le jeu '
+                 'comparable d’une passe à l’autre quand le nombre de pièces indexées a changé.', 'Small')
+        rang = {'echec': 0, 'non_teste': 1, 'partiel': 2, 'reussi': 3}
+        old = {e['id']: e for e in a['enregistrements']}
+        # Un test non rejoué dans la passe n'a pas changé de verdict : il n'a pas de verdict.
+        rejoues = [e for e in b['enregistrements'] if e.get('execute') and (old.get(e['id']) or {}).get('execute')]
+        changed = [(e, old[e['id']]) for e in rejoues if e['verdict'] != old[e['id']]['verdict']]
+        self.story.append(CondPageBreak(120))
+        self.add(f'Tests dont le verdict a changé ({len(changed)} sur {len(rejoues)} rejoués)', 'H2')
+        if changed:
+            sens = lambda e, o: rang.get(e['verdict'], 1) - rang.get(o['verdict'], 1)
+            changed.sort(key=lambda pair: (sens(*pair) > 0, pair[0]['id']))
+            rows = [['Test', 'Avant', 'Après', 'Observé après']]
+            for e, o in changed:
+                obs = (e.get('observe') or '—').replace(' ; en attente de jugement', '')
+                rows.append([e['id'], self.verdict(o['verdict'], 'Cell'), self.verdict(e['verdict']), obs[:420]])
+            self.table(rows, [62, 55, 55, self.width - 172], cells='CellS')
+            worse = sum(1 for pair in changed if sens(*pair) < 0)
+            self.add(f'{len(changed) - worse} verdict(s) meilleur(s), {worse} moins bon(s) ; les moins bons sont listés en premier.', 'Small')
+        else:
+            self.add('Aucun verdict de test n’a changé.')
+        suivis = [d for d in self.defauts_data.get('defauts') or [] if d.get('etat')]
+        if suivis:
+            self.story.append(CondPageBreak(120))
+            self.add('Défauts : état après correctifs', 'H2')
+            self.table([['Défaut', 'Gravité', 'État', 'Constat après']]
+                       + [[f'{d["id"]} · {d["titre"]}', d['gravite'], d['etat'], d.get('apres') or '—'] for d in suivis],
+                       [150, 45, 60, self.width - 255], cells='CellS')
         self.story.append(PageBreak())
 
     @staticmethod
@@ -455,13 +570,16 @@ class Rapport:
     def ingestion_section(self):
         data = self.ingestion
         self.add('04 / Ingestion chronométrée', 'H1')
+        if self.passe:
+            self.ingestion_passe()
         self.add('Durées mesurées par ingest.py (sondage toutes les 10 s) ; synthèse, chronologie et relevé des noms sont chronométrés '
                  'sur les horodatages du serveur. Une pièce en erreur n’a pas de durée de traitement exploitable.', 'Small')
         files, done, errors, tech = self.pieces_etat()
-        self.add(f'<b>{len(done)} pièces indexées sur {len(files)}</b>, dont {len(done) - len(tech)} avec découpage thématique '
-                 f'(rapports {self.court([f for f in done if f not in tech])}) et {len(tech)} en extraits techniques (rapports {self.court(tech)}). '
-                 f'{len(errors)} pièces en erreur (rapports {self.court(errors)}) : ce sont les pièces qui contiennent un guillemet droit '
-                 '(défaut D1, section 06).', 'Body', raw=True)
+        if not self.passe:
+            self.add(f'<b>{len(done)} pièces indexées sur {len(files)}</b>, dont {len(done) - len(tech)} avec découpage thématique '
+                     f'(rapports {self.court([f for f in done if f not in tech])}) et {len(tech)} en extraits techniques (rapports {self.court(tech)}). '
+                     f'{len(errors)} pièces en erreur (rapports {self.court(errors)}) : ce sont les pièces qui contiennent un guillemet droit '
+                     '(défaut D1, section 06).', 'Body', raw=True)
         rows = [['Pièce', 'Statut', 'Passages', 'Import', 'Découp.', 'Embed.', 'Synthèse', 'Chrono.', 'Noms', 'Essais en erreur']]
         statuts = {'complete': 'indexée', 'error': 'erreur', 'imported': 'importée'}
         for name in [d['file'] for d in self.manifest['documents']]:
@@ -528,6 +646,26 @@ class Rapport:
                 rows.append([a.get('piece') or a.get('label') or '—', text])
             self.table(rows, [130, self.width - 130])
         self.story.append(PageBreak())
+
+    def ingestion_passe(self):
+        """État des pièces avant et après, d'après le test IMP-02 de chaque passe (GET documents)."""
+        etats = []
+        for runs in (self.out / 'runs', self.runs):
+            record = self.lire(runs / 'IMP-02.json') or {}
+            etats.append({r['piece']: r for r in (record.get('reponse') or {}).get('pieces') or []})
+        statuts = {'done': 'indexée', 'error': 'erreur'}
+        rows = [['Pièce', 'Avant', 'Passages', 'Après', 'Passages', 'Avertissement après']]
+        for name in [d['file'] for d in self.manifest['documents']]:
+            x, y = etats[0].get(name) or {}, etats[1].get(name) or {}
+            rows.append([name.replace('koblenz-', ''), statuts.get(x.get('statut'), x.get('statut')), x.get('passages'),
+                         statuts.get(y.get('statut'), y.get('statut')), y.get('passages'), y.get('avertissement') or 'aucun'])
+        self.add('État des pièces, avant et après', 'H2')
+        self.table(rows, [78, 48, 48, 48, 48, self.width - 270])
+        for text in self.changements.get('ingestion') or []:
+            self.add(text, 'Body')
+        self.add('Chronométrage de la passe d’origine', 'H2')
+        self.add('L’ingestion complète n’a pas été rechronométrée : les durées et débits ci-dessous sont ceux de la passe '
+                 'd’origine, avec ses pièces en erreur.', 'Small')
 
     def recherche_metrics(self):
         rec = self.results['recherche']
@@ -636,7 +774,7 @@ class Rapport:
             r = d['replis_rer02']
             self.add(f'<b>Replis du reranking</b> ({", ".join(r["questions"])}) : {escape(r["cause"])}', 'Small', raw=True)
         if bloc == 'ANA':
-            rows = [['Tâche', 'Renvoyés', 'Attendus', 'Hors liste justes', 'Redondants', 'Hors question', 'Faux', 'Justes']]
+            rows = [['Tâche', 'Directs relus' if self.passe else 'Renvoyés', 'Attendus', 'Hors liste justes', 'Redondants', 'Hors question', 'Faux', 'Justes']]
             for t in ('AN01', 'AN02', 'AN03', 'AN04'):
                 d = self.lire(v / f'{t}-jugement.json')
                 if not d:
@@ -651,7 +789,7 @@ class Rapport:
                 self.table(rows, [50, 55, 55, 70, 60, 65, 40, 60])
                 self.add('« Attendus » : constats qui couvrent un constat de la référence (un constat attendu peut être couvert par deux '
                          'constats complémentaires). AN02 : un constat remplacé en cours de flux (même identifiant) n’est compté qu’une fois.', 'Small')
-        if bloc == 'GEN':
+        if bloc == 'GEN' and not self.passe:
             first = sorted((self.out / 'runs' / 'premiere-passe').glob('GEN-Q-*.json'))
             if first:
                 rows = [['Question', 'Première passe (juste après les analyses)', 'Seconde passe (Qwen au repos)']]
@@ -800,6 +938,8 @@ class Rapport:
 
     def build(self):
         self.synthese()
+        if self.avant:
+            self.avant_apres()
         self.methode()
         self.environnement()
         self.corpus()
@@ -816,7 +956,8 @@ class Rapport:
             canvas.rect(0, A4[1] - 8, A4[0], 8, fill=1, stroke=0)
             canvas.setFont('Noto', 7.5)
             canvas.setFillColor(MUTED)
-            canvas.drawString(45, 24, f'Sillage · banc fonctionnel {bench} · {paris(self.results["genere_le"])}')
+            canvas.drawString(45, 24, f'Sillage · banc fonctionnel {bench} · {paris(self.results["genere_le"])}'
+                              + (f' · passe {self.passe}' if self.passe else ''))
             canvas.drawRightString(A4[0] - 45, 24, str(doc.page))
             canvas.restoreState()
 
@@ -828,9 +969,17 @@ class Rapport:
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    passe = None
+    if '--passe' in args:
+        at = args.index('--passe')
+        if at + 1 >= len(args):
+            raise SystemExit(__doc__)
+        passe = args[at + 1]
+        del args[at:at + 2]
+    if len(args) != 1:
         raise SystemExit(__doc__)
-    print(Rapport(Path(sys.argv[1]).resolve()).build())
+    print(Rapport(Path(args[0]).resolve(), passe).build())
 
 
 if __name__ == '__main__':
