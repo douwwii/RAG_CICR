@@ -13,6 +13,8 @@ Options :
   --agreger          ne lance aucun test : relit runs/ et runs/jugements.json, écrit results.json
   --passe NOM        nouvelle passe sur le même corpus : écrit dans runs-NOM/ et results-NOM.json,
                      sans toucher aux preuves de la passe d'origine
+  --reference NOM    avec --passe : lit questions, analyses et questions générales dans <banc>/NOM/
+                     au lieu de <banc>/reference/ (jeu de questions inédit, hors réglage)
 
 Chaque test écrit `runs/<id>.json` (champs du protocole et réponse brute de l'application) ;
 `results.json` agrège enregistrements, métriques et verdicts par fonctionnalité. Les jugements
@@ -287,7 +289,7 @@ def multipart(fields=(), files=()):
 # --- Contexte du banc -------------------------------------------------------------------------
 
 class Contexte:
-    def __init__(self, bench_dir, api, sans_qwen, passe=None):
+    def __init__(self, bench_dir, api, sans_qwen, passe=None, reference=None):
         self.bench_dir = bench_dir
         self.config = json.loads((bench_dir / 'corpus.config.json').read_text(encoding='utf-8'))
         self.manifest = json.loads((bench_dir / 'corpus.json').read_text(encoding='utf-8'))
@@ -305,9 +307,10 @@ class Contexte:
         self.api = api
         self.sans_qwen = sans_qwen
         ref = bench_dir / 'reference'
-        self.questions = json.loads((ref / 'questions.json').read_text(encoding='utf-8'))['cases']
-        self.analyses = json.loads((ref / 'analyses.json').read_text(encoding='utf-8'))['tasks']
-        self.general = json.loads((ref / 'general.json').read_text(encoding='utf-8'))['questions']
+        jeu = bench_dir / (reference or 'reference')  # questions d'un autre jeu, annotations du jeu figé
+        self.questions = json.loads((jeu / 'questions.json').read_text(encoding='utf-8'))['cases']
+        self.analyses = json.loads((jeu / 'analyses.json').read_text(encoding='utf-8'))['tasks']
+        self.general = json.loads((jeu / 'general.json').read_text(encoding='utf-8'))['questions']
         self.chronologie = json.loads((ref / 'chronologie.json').read_text(encoding='utf-8'))
         self.noms = json.loads((ref / 'noms.json').read_text(encoding='utf-8'))
         self.etat_path = self.runs / 'etat.json'
@@ -2471,6 +2474,7 @@ def main():
     parser.add_argument('--liste', action='store_true')
     parser.add_argument('--agreger', action='store_true')
     parser.add_argument('--passe')
+    parser.add_argument('--reference', help='sous-dossier du banc qui porte un autre jeu de questions (avec --passe)')
     parser.add_argument('--api', default='http://127.0.0.1:8000')
     args = parser.parse_args()
     if args.passe and not re.fullmatch(r'[a-z0-9][a-z0-9-]*', args.passe):
@@ -2486,7 +2490,9 @@ def main():
         raise SystemExit('Référence modifiée depuis le gel (validate.py --check) : exécution refusée.')
 
     api = Api(args.api, sans_qwen=args.sans_qwen)
-    ctx = Contexte(bench, api, args.sans_qwen, args.passe)
+    if args.reference and (not args.passe or not (bench / args.reference / 'questions.json').exists()):
+        parser.error('--reference : sous-dossier du banc avec questions.json, analyses.json et general.json, et --passe obligatoire.')
+    ctx = Contexte(bench, api, args.sans_qwen, args.passe, args.reference)
     construire_registre(ctx)
     if args.liste:
         for t in REGISTRE:

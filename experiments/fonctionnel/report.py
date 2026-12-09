@@ -2,10 +2,13 @@
 
 Usage, depuis la racine du dépôt :
 
-    .venv/bin/python -B experiments/fonctionnel/report.py experiments/fonctionnel/<banc> [--passe NOM]
+    .venv/bin/python -B experiments/fonctionnel/report.py experiments/fonctionnel/<banc> [--passe NOM] [--inedit NOM]
 
 Avec `--passe NOM`, le rapport décrit la passe rejouée (`results-NOM.json`, `runs-NOM/`) et la
 compare à la passe d'origine : section « Avant / après », verdicts et mesures côte à côte.
+Avec `--inedit NOM`, il ajoute les résultats d'un jeu de questions inédit (`results-NOM.json`,
+`runs-NOM/`, référence dans `<banc>/reference-inedite/`) et les liste en annexe avec ceux du banc.
+Les textes rédigés (changements, défauts, avis d'aptitude) sont lus dans `runs-NOM/verifications/`.
 
 Sources : `results.json` (écrit par run.py), `ingestion.json`, `gel/`, `backup/`, `diagnostic/`,
 `runs/captures/`, la référence figée du banc et son manifeste. Les blocs non exécutés apparaissent
@@ -148,13 +151,15 @@ class Arabe:
 
 
 class Rapport:
-    def __init__(self, bench_dir, passe=None):
+    def __init__(self, bench_dir, passe=None, inedit=None):
         self.bench_dir = bench_dir
         self.passe = passe
         self.config = json.loads((bench_dir / 'corpus.config.json').read_text(encoding='utf-8'))
         self.manifest = json.loads((bench_dir / 'corpus.json').read_text(encoding='utf-8'))
         ref = bench_dir / 'reference'
         self.questions = json.loads((ref / 'questions.json').read_text(encoding='utf-8'))['cases']
+        self.analyses = json.loads((ref / 'analyses.json').read_text(encoding='utf-8'))['tasks']
+        self.general = json.loads((ref / 'general.json').read_text(encoding='utf-8'))['questions']
         self.freeze = json.loads((ref / 'FREEZE.json').read_text(encoding='utf-8'))
         self.out = ROOT / self.config['output_dir']
         origine = self.out / 'results.json'
@@ -171,6 +176,16 @@ class Rapport:
         self.verif = self.runs / 'verifications'
         self.changements = self.lire(self.verif / 'changements.json') or {}
         self.defauts_data = self.lire(self.verif / 'defauts.json') or {}
+        # Jeu inédit : seconde passe sur des questions absentes de la référence figée (run.py --reference).
+        self.inedit = None
+        if inedit:
+            jeu, runs = bench_dir / 'reference-inedite', self.out / f'runs-{inedit}'
+            res = json.loads((self.out / f'results-{inedit}.json').read_text(encoding='utf-8'))
+            self.inedit = dict(nom=inedit, runs=runs, results=res, records={e['id']: e for e in res['enregistrements']},
+                               questions=json.loads((jeu / 'questions.json').read_text(encoding='utf-8'))['cases'],
+                               analyses=json.loads((jeu / 'analyses.json').read_text(encoding='utf-8'))['tasks'],
+                               general=json.loads((jeu / 'general.json').read_text(encoding='utf-8'))['questions'],
+                               modes=self.lire(runs / 'verifications' / 'modes-recents.json') or {})
         self.dest = ROOT / 'output' / 'pdf' / f'benchmark-fonctionnel-{self.config["bench"]}.pdf'
         self.arabe = Arabe(self.out / 'rapport-images')
         self.width = A4[0] - 90
@@ -190,7 +205,7 @@ class Rapport:
         s = {}
         s['Title'] = ParagraphStyle('Title', fontName='NotoBold', fontSize=21, leading=26, textColor=NAVY, spaceAfter=10)
         s['H1'] = ParagraphStyle('H1', fontName='NotoBold', fontSize=16, leading=21, textColor=NAVY, spaceAfter=10)
-        s['H2'] = ParagraphStyle('H2', fontName='NotoBold', fontSize=11.5, leading=15, textColor=TEAL, spaceBefore=10, spaceAfter=6)
+        s['H2'] = ParagraphStyle('H2', fontName='NotoBold', fontSize=11.5, leading=15, textColor=TEAL, spaceBefore=10, spaceAfter=6, keepWithNext=True)
         s['Body'] = ParagraphStyle('Body', fontName='Noto', fontSize=9.2, leading=13.2, textColor=NAVY, spaceAfter=6)
         s['Small'] = ParagraphStyle('Small', fontName='Noto', fontSize=8, leading=10.8, textColor=MUTED, spaceAfter=4)
         s['Cell'] = ParagraphStyle('Cell', fontName='Noto', fontSize=7.4, leading=9.4, textColor=NAVY)
@@ -331,6 +346,105 @@ class Rapport:
                      + (f' ; {escape(d["etat"])}' if d.get('etat') else '') + ')</font>'
                      for d in defauts if d['gravite'] in ('majeure', 'modérée')]
             self.add('<br/>'.join(lines), 'Body', raw=True)
+        self.story.append(PageBreak())
+
+    def aptitude(self):
+        """Avis d'aptitude rédigé à la main (defauts.json, clé « aptitude ») : ce qu'un enquêteur peut confier à l'outil."""
+        a = self.defauts_data.get('aptitude')
+        if not a:
+            return
+        self.add('Aptitude à l’usage par un enquêteur', 'H1')
+        self.add(f'<b>{escape(a["avis"])}</b>', 'Body', raw=True)
+        for text in a.get('resume') or []:
+            self.add(text, 'Body')
+        if a.get('usages'):
+            self.add('Usage par usage', 'H2')
+            rows = [['Usage', 'Avis', 'Ce que montrent les mesures', 'Précaution pour l’enquêteur']]
+            colors = {'utilisable': VERDICT_COLORS['reussi'], 'utilisable avec vérification': VERDICT_COLORS['partiel'],
+                      'à ne pas utiliser seul': VERDICT_COLORS['echec']}
+            for u in a['usages']:
+                rows.append([u['usage'], self.p(f'<font color="{colors.get(u["avis"], "#536876")}"><b>{escape(u["avis"])}</b></font>', 'CellS', raw=True),
+                             u['mesures'], u['precaution']])
+            self.table(rows, [88, 70, (self.width - 158) / 2, (self.width - 158) / 2], cells='CellS')
+        for title, key in (('Conditions d’emploi', 'conditions'), ('Ce que ce banc ne permet pas d’affirmer', 'reserves')):
+            if a.get(key):
+                self.add(title, 'H2')
+                for text in a[key]:
+                    self.add('• ' + text, 'Body')
+        self.story.append(PageBreak())
+
+    @staticmethod
+    def tronque(text, limit):
+        """Texte coupé au dernier mot avant la limite, avec des points de suspension."""
+        return text if len(text) <= limit else text[:limit].rsplit(' ', 1)[0] + ' […]'
+
+    @staticmethod
+    def moyennes(rows):
+        """Hit@1, rappel@5 et couverture@5 moyens d'une liste de métriques par question."""
+        n = len(rows)
+        if not n:
+            return None
+        return dict(n=n, hit1=sum(bool(m['hit1']) for m in rows) / n, rappel5=sum(m['rappel5'] for m in rows) / n,
+                    couverture5=sum(bool(m['couverture5']) for m in rows) / n)
+
+    def inedit_section(self):
+        x = self.inedit
+        if not x:
+            return
+        pct = lambda v: '—' if v is None else f'{v * 100:.0f} %'
+        self.add('Jeu inédit : questions jamais vues par l’outil', 'H1')
+        for text in self.changements.get('inedit') or []:
+            self.add(text, 'Body')
+        rec, ref = x['results']['recherche'], self.results['recherche']
+        self.add('Recherche', 'H2')
+        rows = [['Jeu', 'Mode', 'n', 'Hit@1', 'Rappel@5', 'Couverture@5']]
+        for label, source in (('Référence', ref), ('Inédit', rec)):
+            for mode, key in (('Sens, analyse complète', 'analyse'), ('Sens, recherche rapide', 'rapide')):
+                m = source[key]['mesurables']
+                rows.append([label, mode, m['n'], pct(m['hit1']), pct(m['rappel5']), pct(m['couverture5'])])
+        combine = self.moyennes([r['metriques'] for r in x['modes'].get('combine') or [] if r.get('metriques')])
+        if combine:
+            rows.append(['Inédit', 'Sens + mot exact, analyse complète', combine['n'], pct(combine['hit1']), pct(combine['rappel5']), pct(combine['couverture5'])])
+        self.table(rows, [70, 190, 30, 60, 70, 80])
+        sr = rec['analyse'].get('sans_reponse') or {}
+        sans = [r for r in x['modes'].get('combine') or [] if 'directs' in r]
+        self.add(f'Questions sans réponse du jeu inédit : {sr.get("sans_direct")} sur {sr.get("executees")} sans passage « direct » en mode Sens'
+                 + (f' ; {sum(r["directs"] == 0 for r in sans)} sur {len(sans)} en mode Sens + mot exact.' if sans else '.'), 'Small')
+        self.add('Analyse documentaire', 'H2')
+        rows = [['Tâche', 'Pièce', 'Attendus retrouvés', 'Parmi les directs', 'Constats directs', 'Justes (lecture)', 'Durée']]
+        for t in x['analyses']:
+            e = x['records'].get(f'ANA-{t["id"]}') or {}
+            m, j = e.get('metriques') or {}, e.get('jugement') or {}
+            rows.append([t['id'], t['file'].replace('koblenz-', ''), f'{m.get("constats_retrouves")} / {m.get("constats_attendus")}',
+                         m.get('attendus_parmi_les_directs'), m.get('constats_directs'),
+                         f'{j["constats_justes"]} / {j["constats_total"]}' if 'constats_justes' in j else '—', f'{m.get("duree_s") or 0:.0f} s'])
+        self.table(rows, [45, 80, 80, 70, 70, 80, 50])
+        quick = x['modes'].get('rapide') or []
+        if quick:
+            self.add('Analyse rapide (les sections les plus proches de la question seulement)', 'H2')
+            rows = [['Tâche', 'Sections lues', 'Attendus retrouvés', 'Parmi les directs', 'Constats directs', 'Durée']]
+            for r in quick:
+                rows.append([r['tache'], f'{r["sections_lues"]} / {r["sections_total"]}', f'{r["retrouves"]} / {r["attendus"]}',
+                             r['retrouves_parmi_directs'], r['directs'], f'{r["duree_s"]:.0f} s'])
+            self.table(rows, [45, 80, 90, 80, 80, 50])
+        self.add('Questions générales', 'H2')
+        rows = [['Question', 'Note', 'Erreur critique', 'Lecture']]
+        for q in x['general']:
+            e = x['records'].get(f'GEN-Q-{q["id"]}') or {}
+            j = e.get('jugement') or {}
+            rows.append([f'{q["id"]} · {q["question"]}', f'{j["note"]} / 2' if 'note' in j else '—',
+                         '—' if 'erreur_critique' not in j else 'oui' if j['erreur_critique'] else 'non', self.tronque(j.get('justification') or '—', 420)])
+        self.table(rows, [150, 35, 50, self.width - 235], cells='CellS')
+        exact = x['modes'].get('exact') or []
+        if exact:
+            self.add('Recherche par mot exact', 'H2')
+            self.add('Total renvoyé par l’application, comparé à un comptage de contrôle sur le texte extrait des dix pièces (mot entier, '
+                     'casse ignorée, espace ou tiret entre les éléments).', 'Small')
+            rows = [['Terme', 'Application', 'Contrôle', 'Passages', 'Durée', 'Écarts par pièce (application, contrôle)']]
+            for r in exact:
+                gaps = ' ; '.join(f'{n.replace("koblenz-rapport-", "").replace(".pdf", "")} : {a}, {b}' for n, (a, b) in r['ecarts'].items()) or 'aucun'
+                rows.append([r['terme'], r['total_application'], r['total_controle'], r['passages'], f'{(r["duree_s"] or 0) * 1000:.0f} ms', gaps])
+            self.table(rows, [90, 55, 50, 50, 45, self.width - 290], cells='CellS')
         self.story.append(PageBreak())
 
     def colore(self, seuil):
@@ -910,12 +1024,21 @@ class Rapport:
         self.story.append(PageBreak())
 
     def annexe(self):
-        self.add('Annexe / Questions et réponses de référence', 'H1')
-        self.add('Réponses rédigées en lisant les pièces, avant toute exécution. Les questions et citations restent dans leur langue ; '
-                 'le texte arabe est rendu en image. La référence ne fournit pas de traduction française des questions : la réponse '
-                 'attendue, rédigée en français, en tient lieu.', 'Small')
-        for case in self.questions:
-            rec = self.records.get(f'REC-Q-{case["id"]}') or {}
+        self.add('Annexe / Toutes les questions posées et leurs résultats', 'H1')
+        self.add('Réponses attendues rédigées en lisant les pièces, avant toute exécution. Les questions et citations restent dans leur '
+                 'langue ; le texte arabe est rendu en image. Pour chaque question : ce qui était attendu, puis ce que l’outil a rendu.', 'Small')
+        self.annexe_jeu('Jeu de référence', self.questions, self.analyses, self.general, self.records, self.runs)
+        if self.inedit:
+            x = self.inedit
+            self.story.append(PageBreak())
+            self.annexe_jeu('Jeu inédit', x['questions'], x['analyses'], x['general'], x['records'], x['runs'], x['modes'])
+
+    def annexe_jeu(self, titre, questions, analyses, general, records, runs, modes=None):
+        short = lambda name: name.replace('koblenz-', '').replace('.pdf', '')
+        combine = {r['cas']: r for r in (modes or {}).get('combine') or []}
+        self.add(f'{titre} — recherche ({len(questions)} questions)', 'H2')
+        for case in questions:
+            rec = records.get(f'REC-Q-{case["id"]}') or {}
             pages = []
             for g in case['evidence_groups']:
                 pages.append(' ou '.join(f'{a["file"].replace("koblenz-", "")} p. {a["page"]}' for a in g['alternatives'])
@@ -931,15 +1054,76 @@ class Rapport:
                 block.append(self.p('<b>Absence.</b> ' + self.arabe.markup(case['absence_note_fr'], 8), 'Small', raw=True))
             if pages:
                 block.append(self.p('<b>Preuves.</b> ' + escape(' ; '.join(pages)), 'Small', raw=True))
-            block.append(self.p(f'<b>Observé.</b> {escape(VERDICT_LABELS.get(rec.get("verdict"), "non exécuté"))} — '
+            block.append(self.p(f'<b>Résultat.</b> {escape(VERDICT_LABELS.get(rec.get("verdict"), "non exécuté"))} — '
                                 f'{escape(rec.get("observe") or "non exécuté")}', 'Small', raw=True))
+            hits = ((((rec.get('metriques') or {}).get('passes') or {}).get('analyse') or {}).get('resultats')) or []
+            if hits:
+                block.append(self.p('<b>Extraits renvoyés (analyse complète).</b> ' + escape(' ; '.join(
+                    f'{h["rang"]}. {short(h.get("piece") or "?")} p. {h["pages"][0]}'
+                    + (f'-{h["pages"][1]}' if h["pages"][1] and h["pages"][1] != h["pages"][0] else '')
+                    + (f' ({h["relevance"]})' if h.get('relevance') else '') for h in hits)), 'Small', raw=True))
+            c = combine.get(case['id'])
+            if c and c.get('http') == 200:
+                res = f'rangs {c["metriques"]["rangs"]}' if c.get('metriques') else f'{c.get("directs")} passage(s) « direct »'
+                block.append(self.p(f'<b>Sens + mot exact.</b> {escape(res)}, en {c["duree_s"]:.0f} s', 'Small', raw=True))
             block.append(HRFlowable(width='100%', thickness=.4, color=RULE, spaceBefore=3, spaceAfter=8))
             self.story.append(KeepTogether(block))
+        self.add(f'{titre} — analyse documentaire ({len(analyses)} questions)', 'H2')
+        for task in analyses:
+            rec = records.get(f'ANA-{task["id"]}') or {}
+            m, j = rec.get('metriques') or {}, rec.get('jugement') or {}
+            missing = set(m.get('manquants') or [])
+            block = [self.p(f'{task["id"]} · {task["file"].replace("koblenz-", "")} · {task["mode"]}', 'Badge'),
+                     self.p(task['question'], 'Question')]
+            if task['expected_findings']:
+                lines = [('<font color="%s"><b>%s</b></font> %s' % (
+                    VERDICT_COLORS['echec' if e['label_fr'] in missing else 'reussi'],
+                    'manqué' if e['label_fr'] in missing else 'retrouvé', escape(e['label_fr']))) for e in task['expected_findings']]
+                block.append(self.p('<b>Constats attendus.</b><br/>' + '<br/>'.join(lines), 'Small', raw=True) if rec
+                             else self.p('<b>Constats attendus.</b> ' + escape(' ; '.join(e['label_fr'] for e in task['expected_findings'])), 'Small', raw=True))
+            else:
+                block.append(self.p('<b>Attendu.</b> Aucun constat : la pièce ne contient pas la réponse.', 'Small', raw=True))
+            block.append(self.p(f'<b>Résultat.</b> {escape(VERDICT_LABELS.get(rec.get("verdict"), "non exécuté"))} — '
+                                f'{escape((rec.get("observe") or "non exécuté").replace(" ; en attente de jugement", ""))}', 'Small', raw=True))
+            if 'constats_justes' in j:
+                block.append(self.p(f'<b>Lecture des constats directs.</b> {j["constats_justes"]} justes sur {j["constats_total"]}. '
+                                    + escape(j.get('justification') or ''), 'Small', raw=True))
+            block.append(HRFlowable(width='100%', thickness=.4, color=RULE, spaceBefore=3, spaceAfter=8))
+            self.story.append(KeepTogether(block[:3]))
+            self.story += block[3:]
+        self.add(f'{titre} — questions générales sur le dossier ({len(general)} questions)', 'H2')
+        for q in general:
+            rec = records.get(f'GEN-Q-{q["id"]}') or {}
+            j = rec.get('jugement') or {}
+            full = self.lire(runs / f'GEN-Q-{q["id"]}.json') or {}
+            body = (((full.get('reponse') or {}).get('reponse') or {}).get('corps')) or {}
+            names = {k: v.get('name', '') for k, v in (body.get('sources') or {}).items()}
+            block = [self.p(q['id'], 'Badge'), self.p(q['question'], 'Question')]
+            points = (rec.get('metriques') or {}).get('points') or [dict(point=k['point_fr']) for k in q['key_points_fr']]
+            block.append(self.p('<b>Points attendus.</b><br/>' + '<br/>'.join('• ' + escape(k['point']) for k in points), 'Small', raw=True))
+            self.story.append(KeepTogether(block))
+            claims = body.get('claims') or []
+            if claims:
+                self.add('<b>Réponse de l’outil.</b>', 'Small', raw=True)
+                for claim in claims:
+                    src = sorted({short(names.get(i, '?')) for i in claim.get('source_ids') or []})
+                    self.story.append(self.p('• ' + self.arabe.markup(claim['text'], 8) + f' <font color="#536876">[{escape(", ".join(src) or "sans source")}]</font>',
+                                             'Small', raw=True))
+            if body.get('limits'):
+                self.story.append(self.p('<b>Limites annoncées par l’outil.</b> ' + self.arabe.markup(body['limits'], 8), 'Small', raw=True))
+            if not body:
+                self.add(f'<b>Réponse de l’outil.</b> {escape(rec.get("observe") or "non exécuté")}', 'Small', raw=True)
+            if 'note' in j:
+                self.story.append(self.p(f'<b>Note {j["note"]} / 2</b>' + (' · ERREUR CRITIQUE' if j.get('erreur_critique') else '')
+                                         + ' — ' + escape(j.get('justification') or ''), 'Small', raw=True))
+            self.story.append(HRFlowable(width='100%', thickness=.4, color=RULE, spaceBefore=3, spaceAfter=8))
 
     def build(self):
         self.synthese()
+        self.aptitude()
         if self.avant:
             self.avant_apres()
+        self.inedit_section()
         self.methode()
         self.environnement()
         self.corpus()
@@ -977,9 +1161,14 @@ def main():
             raise SystemExit(__doc__)
         passe = args[at + 1]
         del args[at:at + 2]
+    inedit = None
+    if '--inedit' in args:
+        at = args.index('--inedit')
+        inedit = args[at + 1]
+        del args[at:at + 2]
     if len(args) != 1:
         raise SystemExit(__doc__)
-    print(Rapport(Path(args[0]).resolve(), passe).build())
+    print(Rapport(Path(args[0]).resolve(), passe, inedit).build())
 
 
 if __name__ == '__main__':

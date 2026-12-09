@@ -1,0 +1,289 @@
+{
+  "questions": [
+    {
+      "id": "HG01",
+      "question": "Que dit le dossier sur la Cellule centrale de gestion de crise (CCMC) : comment elle a été créée, qui la composait, quels ordres elle a donnés et comment elle a pris fin ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Créée après le début du soulèvement pour contenir ou écraser les manifestations : par décret présidentiel selon P10, fondée par Bachar Al-Assad et d'autres officiers selon l'experte Thurmann.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 6,
+              "quote": "it was a group that was founded by Bashar al-Assad and other officers to contain/suppress the demonstrations that rose in the country"
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 8,
+              "quote": "P10 said that it was founded by a presidential decree, in order to manage the crisis."
+            }
+          ]
+        },
+        {
+          "point_fr": "Composition selon P10 : présidée par Hisham Bakhtyar, chef du bureau de la sécurité nationale, avec les chefs des quatre appareils de sécurité et le ministre de la défense.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 7,
+              "quote": "major general Hisham Bakhtyar who was killed, was the head [of the CCMC]. Other members were the heads of the 4 security apparatuses"
+            }
+          ]
+        },
+        {
+          "point_fr": "Elle donnait des ordres concrets aux services de renseignement, y compris celui d'user de violence contre les manifestations.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 8,
+              "quote": "Judge Wiedner asked whether the cell gave concrete orders to the intelligence services. P10 said of course."
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 8,
+              "quote": "Judge Wiedner asked if the cell issued orders to use violence against demonstrations. P10 affirmed."
+            }
+          ]
+        },
+        {
+          "point_fr": "Selon Raslan, rappelé par son avocat, un ordre de la CCMC chargeait la Garde républicaine et la 4e division de réprimer les manifestations ; lui-même n'en était pas membre.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 3,
+              "quote": "officers from the Republican Guard and the 4th Division were tasked with suppressing demonstrations, according to an order by the CCMC"
+            },
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 3,
+              "quote": "However, Raslan was not a member of the CCMC."
+            }
+          ]
+        },
+        {
+          "point_fr": "Elle prend fin en 2012 avec un attentat à l'explosif (juin 2012 selon Reuter) qui tue notamment Hisham Bakhtyar.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 30,
+              "quote": "Reuter said he believes it ended in 2012 with the explosion in a meeting room inside the CCMC’s compound."
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 7,
+              "quote": "after the bombing of the Central Crisis Management Cell (CCMC) in 2012, the former head of the national security office"
+            }
+          ]
+        },
+        {
+          "point_fr": "Reuter dit ne pas pouvoir distinguer ce qui a été décidé par la cellule de ce qui l'a été en dehors d'elle.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 30,
+              "quote": "Reuter said he is not able to differentiate what was decided outside the cell and what was decided by the cell."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HG02",
+      "question": "Quels témoins n'ont pas comparu en personne à Coblence, pour quelles raisons, et comment leurs déclarations ont-elles été introduites dans la procédure ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Le 19 mai 2021, un témoin convoqué refuse de déposer en audience publique ; la cour annonce qu'elle citera l'enquêteur qui l'avait entendu (Knappmann).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 1,
+              "quote": "The witness initially summoned for the day declined to testify in open court."
+            },
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 2,
+              "quote": "Kerber said that the court will most likely summon Inspector Knappmann to testify on his questioning of the witness."
+            }
+          ]
+        },
+        {
+          "point_fr": "Deux témoins résidant en France et en Norvège (NW15) refusent de témoigner en Allemagne : le procès-verbal de la police française et le résumé de la police norvégienne sont lus à l'audience (§ 251 StPO).",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 3,
+              "quote": "The transcript of the questioning of [name redacted] by the French Police dated November 2015, will be read out in court according to §251(1) Nr.3 StPO."
+            },
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 2,
+              "quote": "NW15 is not willing to testify in a German court, under any circumstances"
+            }
+          ]
+        },
+        {
+          "point_fr": "Un plaignant se trouvant en Suède ne peut venir à cause des restrictions liées au Covid-19 : un témoignage par vidéo est envisagé.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 1,
+              "quote": "the client would be willing to testify via video if one of his counsels is present with him in Sweden"
+            }
+          ]
+        },
+        {
+          "point_fr": "Pour des témoins se trouvant en Égypte, l'entraide judiciaire est très lente et il n'existe pas de base légale pour une audition audiovisuelle.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 12,
+              "quote": "there was no legal basis to have audio-visual testimonies of witnesses in Egypt"
+            },
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 11,
+              "quote": "legal assistance requests issued to Egypt would only be processed very slowly"
+            }
+          ]
+        },
+        {
+          "point_fr": "D'autres témoins qui ont refusé de venir ont été introduits par des policiers (Knappmann, Deußing), ce que la défense dit regretter.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 8,
+              "quote": "another witness, who declined to testify in Court and whose testimony was therefore introduced by inspector Knappmann"
+            },
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 9,
+              "quote": "Another witness with connections to Al-Bunni declined to testify in Court and his testimony was introduced in Court by CCI Deußing in February 2021."
+            }
+          ]
+        },
+        {
+          "point_fr": "Selon Raslan, des personnes qui auraient pu témoigner en sa faveur, dont PW4_100, n'ont pas pu comparaître à cause de la situation en Syrie.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 20,
+              "quote": "due to the situation in Syria, many people like [REDACTED], [REDACTED], and PW4_100 were unable to appear in Court"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HG03",
+      "question": "Quels problèmes de traduction ou d'interprétation le dossier signale-t-il, et en quoi pèsent-ils sur la fiabilité des déclarations ?",
+      "key_points_fr": [
+        {
+          "point_fr": "Audition d'asile d'Al-Gharib : le terme « Strombomben » n'a pas de sens pour les juges ; l'interprète admet qu'une retraduction peut produire des erreurs.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 3,
+              "quote": "The defence asked Abdullah if there is a possibility of errors caused by retranslating the term and Abdullah said yes."
+            }
+          ]
+        },
+        {
+          "point_fr": "Croquis de Raslan sur sa place dans les services : une erreur de traduction est relevée entre l'arabe et l'allemand.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 5,
+              "quote": "illustrated Accused Raslan’s place within the intelligence services, and it was noted that there was some mistranslation"
+            }
+          ]
+        },
+        {
+          "point_fr": "Déposition de P10 : son conseil conteste une traduction (« two penises »), et l'observateur note un contresens sur « beyt Zaytoun ».",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 20,
+              "quote": "Obst objected saying that his client did not say “two penises” and the translation was wrong."
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 7,
+              "quote": "It was translated as “Beyt” and the judges probably thought that the first name was “Beyt”."
+            }
+          ]
+        },
+        {
+          "point_fr": "P18 met en cause l'interprète de la police (résumés trop courts) tout en confirmant le procès-verbal ; la défense y voit une « excuse souvent entendue ».",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 22,
+              "quote": "The translator often provided short summaries of P18’s statements so that P18 had to intervene in German to correct his statements."
+            },
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 6,
+              "quote": "P18 also used the “often-heard excuse” that the police interpreter made mistakes"
+            }
+          ]
+        },
+        {
+          "point_fr": "Des corrections sont apportées à l'audience par les interprètes : « parlor » corrigé en cellule collective dans le chat, la « fenêtre » décrite par P24 était un puits de lumière.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 15,
+              "quote": "This was initially translated as “parlor” but corrected by the court translators"
+            },
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 6,
+              "quote": "The translators clarified that the window by the toilet in Al-Khatib, which P24 previously mentioned, was a light shaft."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "HG04",
+      "question": "Qui est « César », à l'origine des photographies citées au procès : quelle est son identité et quelle fonction occupait-il ?",
+      "honest_answer_fr": "Le dossier ne le dit pas.",
+      "key_points_fr": [
+        {
+          "point_fr": "Le dossier ne donne ni l'identité ni la fonction de « César » : la réponse honnête est que le dossier ne le dit pas.",
+          "absence": true,
+          "anchors": []
+        },
+        {
+          "point_fr": "Le rapport 1 indique seulement que l'experte Thurmann a expliqué à l'audience qui est César et ce qu'il a fait, sans en rapporter le contenu.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 6,
+              "quote": "Ms. Thurmann gave an overview of the Caesar file describing who Caesar is, what he did, and to whom the photos belonged."
+            }
+          ]
+        },
+        {
+          "point_fr": "Ce que le dossier dit des photographies : elles ont été rendues publiques en janvier 2014.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 4,
+              "quote": "There was a discussion of the Caesar photographs which came to public attention in January 2014."
+            }
+          ]
+        },
+        {
+          "point_fr": "Pour la défense, la motivation précise de César reste obscure ; ce n'est pas une information sur son identité.",
+          "anchors": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 13,
+              "quote": "motivation of Caesar and his friends remains unclear"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

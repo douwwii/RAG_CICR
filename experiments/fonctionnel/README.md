@@ -123,9 +123,11 @@ Analyse documentaire : la précision se juge sur les constats restés « directs
 
 ### 6. Rapport
 
-`report.py <banc>` génère le PDF depuis `results.json` et la référence, sans saisie manuelle : résumé et tableau des verdicts, méthode, environnement gelé, corpus, résultats par bloc (question ou action, attendu, observé, verdict), durées, limites, puis en annexe le catalogue complet des questions avec leurs réponses de référence. Le rapport est rédigé en français ; les questions et citations restent dans leur langue.
+`report.py <banc>` génère le PDF depuis `results.json` et la référence, sans saisie manuelle : résumé et tableau des verdicts, méthode, environnement gelé, corpus, résultats par bloc (question ou action, attendu, observé, verdict), durées, limites, puis en annexe toutes les questions posées, avec l’attendu de la référence et le résultat rendu par l’outil (extraits, constats, réponses générales et leur note). Le rapport est rédigé en français ; les questions et citations restent dans leur langue.
 
 `report.py <banc> --passe NOM` décrit une passe rejouée (`results-NOM.json`, `runs-NOM/`) et la compare à la passe d’origine : section « Avant / après » (tests, verdicts, mesures, recherche, verdicts qui ont changé, état des défauts), état des pièces avant et après. Les textes rédigés à la main se lisent dans `runs-NOM/verifications/` : `changements.json` (`conditions`, `changements`, `lecture_des_mesures`, `ingestion`) et `defauts.json`, où chaque défaut peut porter `etat` et `apres`. Le PDF écrit porte le même nom : conserver d’abord une copie du rapport d’origine.
+
+Un **jeu inédit** sert à vérifier que les mesures ne tiennent pas aux questions qui ont servi au réglage : des questions, analyses et questions générales rédigées sans voir les sorties de l’outil, dans `<banc>/reference-inedite/` (mêmes fichiers que `reference/`). `run.py <banc> --passe NOM --reference reference-inedite --id …` les exécute sur le même corpus, et `report.py <banc> --passe FINALE --inedit NOM` les ajoute au rapport (section dédiée et annexe). `validate.py` ne contrôle que la référence figée : les quotas ne s’appliquent pas au jeu inédit. La clé `aptitude` de `defauts.json` (`avis`, `resume`, `usages`, `conditions`, `reserves`) porte l’avis d’aptitude à l’usage, et la clé `inedit` de `changements.json` le commentaire du jeu inédit.
 
 Après le rapport, ajouter une ligne datée dans l’[index des sources](../../wiki/Sources.md#bancs-de-mesure).
 

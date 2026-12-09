@@ -1,0 +1,428 @@
+{
+  "tasks": [
+    {
+      "id": "HA01",
+      "mode": "dossier",
+      "file": "koblenz-rapport-08.pdf",
+      "language": "fr",
+      "question": "D'après la déposition de P10, qui donnait les ordres de torturer au sein des branches 251 et 285, par quelle voie hiérarchique et sous quelle forme étaient-ils transmis, et qu'est-ce qui a changé après le début du soulèvement ?",
+      "expected_findings": [
+        {
+          "label_fr": "P10 affirme qu'il existait bel et bien des ordres de torturer",
+          "alternatives": [
+            {
+              "page": 4,
+              "quote": "Judge Kerber repeated her question. P10 said there certainly were orders."
+            }
+          ]
+        },
+        {
+          "label_fr": "Les gardiens reçoivent leurs ordres du chef de la section des interrogatoires, qui reçoit les siens du chef de la branche",
+          "alternatives": [
+            {
+              "page": 4,
+              "quote": "prison guards receive their orders from the head of the interrogation division, who in turn receives his orders from the head of his branch"
+            },
+            {
+              "page": 5,
+              "quote": "Judge Kerber asked who gave orders to use torture during interrogations. P10 said the head of the interrogation division, according to the established hierarchy."
+            }
+          ]
+        },
+        {
+          "label_fr": "Hiérarchie complète : chef de la branche, puis chef des interrogatoires, puis interrogateurs militaires et civils, puis gardiens",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "the head of the branch is at the top, superior to the head of the interrogation branch, who is superior to military and civilian interrogators, who are in turn superior to the guards"
+            }
+          ]
+        },
+        {
+          "label_fr": "Ordres transmis oralement, en personne ou par téléphone, ou par signes",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "Judge Kerber asked if the orders were given verbally or by using signs. P10 said verbally."
+            },
+            {
+              "page": 5,
+              "quote": "Judge Kerber continued recalling that the orders were either given verbally in person or by phone. P10 affirmed."
+            },
+            {
+              "page": 5,
+              "quote": "the guards received orders from the head of the interrogation either directly [verbally] or using signs"
+            }
+          ]
+        },
+        {
+          "label_fr": "Formule codée « do whatever is necessary » : l'officier interrogateur a carte blanche pour atteindre son but",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "the interrogating officer had a free hand to use any possible means to achieve the goal, which was coded as ‘do whatever is necessary’"
+            }
+          ]
+        },
+        {
+          "label_fr": "Le chef de la branche et son adjoint étaient informés et donnaient le feu vert par des phrases ou codes connus",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "the head and his vice were informed. They gave green light through known phrases/codes."
+            },
+            {
+              "page": 9,
+              "quote": "Judge Wiedner asked if they gave orders. P10 said the orders are, of course, from the head of the Branch."
+            }
+          ]
+        },
+        {
+          "label_fr": "Après le début du soulèvement, les officiers ont eu plus de liberté et pouvaient en partie torturer sans ordre",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "After the beginning of the riots, officers had more freedom and could partially torture without orders, because the situation was chaotic"
+            },
+            {
+              "page": 5,
+              "quote": "every division’s commander and the ranks below began to act on their own consideration"
+            }
+          ]
+        },
+        {
+          "label_fr": "Des termes comme « méthodes dures » ou « interrogatoire strict » signifient employer tout moyen, jusqu'à causer la mort",
+          "alternatives": [
+            {
+              "page": 20,
+              "quote": "available means to cause death [of the interrogated person]"
+            }
+          ]
+        }
+      ],
+      "closed_list": false,
+      "distractors_fr": "Les ordres venus du sommet de l'État pour réprimer les manifestations (cellule de crise, circulaires, loi martiale, Maher Al-Assad, p. 5, 7-8 et 18-19) ne décrivent pas la chaîne d'ordres à l'intérieur des branches : acceptés, non exigés. Ce que risquait un officier sunnite refusant d'obéir (p. 15-16 et 22-23) et le rôle propre de la Division 40 (p. 10) ne répondent pas à la question. La précision de P10 selon laquelle il n'a pas dit que tout « petit » employé faisait ce qu'il voulait (p. 18) est acceptée. Présenter Raslan comme l'auteur désigné de ces ordres irait au-delà de la pièce : P10 dit seulement qu'il dirigeait la section des interrogatoires."
+    },
+    {
+      "id": "HA02",
+      "mode": "dossier",
+      "file": "koblenz-rapport-15.pdf",
+      "language": "fr",
+      "question": "Selon le journaliste Christoph Reuter, pourquoi Raslan a-t-il fait défection, et pourquoi si tard ? Précisez pour chaque élément s'il vient de Raslan lui-même, d'autres personnes ou d'une conclusion de Reuter.",
+      "expected_findings": [
+        {
+          "label_fr": "Raslan n'approuvait pas l'arrestation arbitraire de centaines de personnes qu'il devait en plus torturer, ni les tueries et la torture à grande échelle (propos de Raslan rapportés par Reuter)",
+          "alternatives": [
+            {
+              "page": 32,
+              "quote": "Raslan did not support the fact that hundreds of people were arrested and that he on top was supposed to torture them. Reuter said that Raslan felt like his professionalism would be trivialized by this."
+            },
+            {
+              "page": 31,
+              "quote": "Raslan did not support these grounds of arbitrary arrests (people being arrested and detained solely to scare them) and felt like his work being trivialized"
+            },
+            {
+              "page": 31,
+              "quote": "Reuter said that Raslan did not support mass killings and large-scale torture."
+            }
+          ]
+        },
+        {
+          "label_fr": "Ce qui le gênait était la dévalorisation de son métier d'enquêteur plutôt que le traitement des détenus",
+          "alternatives": [
+            {
+              "page": 31,
+              "quote": "Wiedner wanted to know if Raslan was bothered by the treatment of detainees or the fact that his profession as an investigator was trivialized. Reuter affirmed the latter."
+            }
+          ]
+        },
+        {
+          "label_fr": "Officier de carrière sunnite sous pression (« donner 150 % ou partir ») : Reuter le tient d'autres personnes, pas de Raslan",
+          "alternatives": [
+            {
+              "page": 32,
+              "quote": "Wiedner asked whether Raslan said that [give 150% as Sunni or leave]. Reuter denied, explaining that he knew that from other people"
+            }
+          ]
+        },
+        {
+          "label_fr": "Départ tardif : il faut d'abord mettre sa famille en sécurité ; Reuter pense que cela a joué pour Raslan (avis de Reuter)",
+          "alternatives": [
+            {
+              "page": 32,
+              "quote": "Reuter said it is common practice to ensure that one’s family is safe before deserting, to not take any risks. Reuter thinks that this was an issue in Raslan’s case."
+            }
+          ]
+        },
+        {
+          "label_fr": "D'autres exilés le jugeaient opportuniste, le régime semblant près de s'effondrer fin 2012",
+          "alternatives": [
+            {
+              "page": 32,
+              "quote": "other people in exile thought that Raslan was an opportunist as at the end of 2012 the regime was about to collapse anyway"
+            }
+          ]
+        },
+        {
+          "label_fr": "Surveillance qui rendait le départ difficile : des mois de préparatifs plutôt que des semaines, sans tentative de fuite manquée",
+          "alternatives": [
+            {
+              "page": 33,
+              "quote": "Reuter said Raslan only told him about alleged observation which made it hard for him to leave."
+            },
+            {
+              "page": 33,
+              "quote": "Reuter affirmed, adding that it rather took months than weeks."
+            },
+            {
+              "page": 32,
+              "quote": "Raslan was being observed as to why his preparations for escaping took some time but he did not have an unsuccessful attempt to escape"
+            }
+          ]
+        },
+        {
+          "label_fr": "Tensions avec ses supérieurs : Ali Mamlouk refuse l'enquête demandée après l'attentat de Kafar Souseh ; tensions avec Hafez Makhlouf après la libération d'un groupe de détenus",
+          "alternatives": [
+            {
+              "page": 32,
+              "quote": "Raslan wanted investigations after the Kafar Souseh attack but Ali Mamlouk declined"
+            },
+            {
+              "page": 32,
+              "quote": "there were tensions between Raslan and Hafez Makhlouf due to a group of people who were arrested and beaten in early 2012 and whom Raslan allegedly released"
+            }
+          ]
+        },
+        {
+          "label_fr": "Aucun conflit de loyauté avant 2012 ; l'idée qu'il est resté loyal jusqu'à la révolution est une conclusion de Reuter, pas une citation",
+          "alternatives": [
+            {
+              "page": 38,
+              "quote": "Raslan told him that he did not have any loyalty conflicts before 2012 when things started happening which eventually led him to leave"
+            },
+            {
+              "page": 39,
+              "quote": "Scharmer asked whether this is a direct citation to a statement made by Raslan or Reuter’s own conclusion. Reuter said it was a conclusion he made."
+            }
+          ]
+        }
+      ],
+      "closed_list": false,
+      "distractors_fr": "Ce que Raslan a raconté à Reuter sur les attentats djihadistes mis en scène, sur Ali Mamlouk ou sur la cellule de crise, et le récit du massacre de Houla, ne répondent pas à la question. Les dépositions de P17 et de P18 et la déclaration de Raslan lue la veille (jours 35 et 36 du même rapport) ne sont pas des propos de Reuter. L'espoir de Raslan de jouer un rôle dans un nouvel État syrien, sa « mémoire photographique » et le fait qu'il n'avait emporté aucun document sont acceptés, non exigés. Attribuer à Raslan lui-même la formule « 150 % ou partir » est une erreur."
+    },
+    {
+      "id": "HA03",
+      "mode": "dossier",
+      "file": "koblenz-rapport-36.pdf",
+      "language": "fr",
+      "question": "Reconstituez dans l'ordre les arrestations et détentions successives de FR17 jusqu'à son départ de Syrie : pour chacune, qui l'a arrêté, où il a été détenu, combien de temps, et comment il en est sorti.",
+      "expected_findings": [
+        {
+          "label_fr": "Première arrestation : de retour de Turquie (où il était parti en juin 2011), il est arrêté dans sa boutique deux semaines après son retour par une vingtaine d'agents de la Division 40 de Hafez Makhlouf",
+          "alternatives": [
+            {
+              "page": 4,
+              "quote": "Back in Syria, he was arrested in his shop two weeks after his return."
+            },
+            {
+              "page": 4,
+              "quote": "FR17 described how twenty members of the security forces entered his shop. He said they were members of Division 40, the division led by Hafez Makhlouf."
+            }
+          ]
+        },
+        {
+          "label_fr": "Transféré le lendemain à Al-Khatib : interrogé et battu au sous-sol pendant une semaine, dans une cellule minuscule avec 50 détenus",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "FR17 went on to describe that he and the other detainees were taken to Al-Khatib Branch the following day."
+            },
+            {
+              "page": 5,
+              "quote": "FR17 said he was interrogated and beaten in the basement again and again for one week."
+            }
+          ]
+        },
+        {
+          "label_fr": "Première sortie : sa famille paie l'interrogateur, il signe l'engagement de ne plus manifester et est libéré après cinq jours à Kafar Souseh",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "his family paid the interrogator. He had to sign documents to assure that he would not demonstrate again. He was then released after five days in Kafar Souseh."
+            }
+          ]
+        },
+        {
+          "label_fr": "Deuxième arrestation deux semaines plus tard, fin 2011, sur dénonciation d'un cousin de sa femme (liens supposés avec l'Armée syrienne libre)",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "He was arrested again two weeks later, at the end of 2011. According to FR17, a cousin of his wife denounced him, claiming he was collaborating with the Free Syrian Army (FSA)"
+            }
+          ]
+        },
+        {
+          "label_fr": "Sa famille verse 20 000 dollars à un général ; interrogé deux jours, puis 25 jours à Kafar Souseh sans violence",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "They paid $20,000 to a General who was sympathizing with the rebels."
+            },
+            {
+              "page": 5,
+              "quote": "He had to stay there for another twenty-five days but did not experience violence or interrogations."
+            }
+          ]
+        },
+        {
+          "label_fr": "Troisième arrestation en janvier 2012, à son domicile, par deux officiers munis d'un mandat ; deux jours à Al-Khatib (battu le premier jour, interrogé le second)",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "In January 2012 he was again arrested, this time in his flat."
+            },
+            {
+              "page": 5,
+              "quote": "FR17 was again taken to Hafez Makhlouf’s division and transferred to Al-Khatib Branch where he had to stay for two days."
+            }
+          ]
+        },
+        {
+          "label_fr": "Nouveau versement de 20 000 dollars ; 32 jours à Kafar Souseh sans violence ; libéré en mars ou avril 2012",
+          "alternatives": [
+            {
+              "page": 5,
+              "quote": "After two days [in Al-Khatib Branch] FR17 was transferred to Kafar Souseh where he had to stay for thirty-two days without having to endure violence."
+            },
+            {
+              "page": 5,
+              "quote": "His family again bribed someone, paying $20,000."
+            },
+            {
+              "page": 5,
+              "quote": "FR17 was released in March or April 2012."
+            }
+          ]
+        },
+        {
+          "label_fr": "Départ de Syrie pour la Jordanie sept jours après sa libération",
+          "alternatives": [
+            {
+              "page": 6,
+              "quote": "He went home and seven days later, he went to Jordan."
+            },
+            {
+              "page": 3,
+              "quote": "He said he left Syria in March or April 2012 together with his wife and son after he was released."
+            }
+          ]
+        }
+      ],
+      "closed_list": false,
+      "distractors_fr": "Le résumé de l'audition de NW15 (arrestation à la frontière en avril 2012, Division 40, Al-Khatib, Branche 248, Al-Qaboun, Adra) et le chat Facebook lus le même jour concernent d'autres personnes : les attribuer à FR17 est une erreur. Le passage sur la « deuxième arrestation de 2012 » (cellule collective au sous-sol avec vingt détenus en attente de libération, p. 5) et la mention de trois détentions « entre 2011 et 2013 » devant l'OFPRA (p. 3) sont ambigus : acceptés, non exigés. Le séjour de trois ans à Irbid et l'arrivée en France en février 2015 sont postérieurs au départ de Syrie : acceptés, non exigés. FR17 dit n'avoir jamais été jugé et ne connaître aucun nom d'officier."
+    },
+    {
+      "id": "HA04",
+      "mode": "dossier",
+      "file": "koblenz-rapport-57.pdf",
+      "language": "fr",
+      "question": "Dans sa plaidoirie, quelles contradictions, incertitudes ou influences l'avocat Fratzky relève-t-il, témoin par témoin, pour écarter les déclarations défavorables à Raslan ?",
+      "expected_findings": [
+        {
+          "label_fr": "Eyad Al-Gharib : absent d'Al-Khatib depuis juin ou juillet 2011 et déserteur en janvier 2012, il ne peut pas savoir ce qui s'y passait jusqu'en août 2012",
+          "alternatives": [
+            {
+              "page": 4,
+              "quote": "Al-Gharib had not been to Al-Khatib Branch since June or July 2011. Al-Gharib can therefore not know what happened at the Branch after that."
+            },
+            {
+              "page": 4,
+              "quote": "Fratzky said Al-Gharib’s statement on Al-Khatib Branch during the time from March until May 2011 and up to August 2012 is therefore not credible."
+            }
+          ]
+        },
+        {
+          "label_fr": "P18 : premier étage puis rez-de-chaussée, aucun bruit puis des bruits, salles d'interrogatoire apparues « soudain » ; contradictions avec ses déclarations à la police, mises sur le compte de l'interprète",
+          "alternatives": [
+            {
+              "page": 6,
+              "quote": "He said the scene happened on the first floor, then he spoke about the ground floor. He first said he did not hear noises, then he described noises."
+            },
+            {
+              "page": 6,
+              "quote": "P18’s in-court testimony was not stringent and when he was confronted with his previous statements to the police, he provided contradictions."
+            }
+          ]
+        },
+        {
+          "label_fr": "P11 : n'a pas reconnu la photo de Raslan et dit reconnaître sa voix, « sans accent » alors que Raslan a l'accent de Homs",
+          "alternatives": [
+            {
+              "page": 7,
+              "quote": "P11 did not recognize Raslan’s picture and claimed to be able to recognize his voice."
+            },
+            {
+              "page": 7,
+              "quote": "P11 claimed that the voice that he said was Raslan’s, had no accent, while Raslan is from Homs and has the relevant accent"
+            }
+          ]
+        },
+        {
+          "label_fr": "P41 : n'a désigné une photo qu'après hésitation, n'a parlé que de « la personne responsable » sans nommer Raslan, puis l'a aussitôt désigné à l'audience",
+          "alternatives": [
+            {
+              "page": 7,
+              "quote": "P41 only identified a person after he hesitated for some time, and that the BKA had to ask several times about how he identified this person"
+            },
+            {
+              "page": 7,
+              "quote": "P41 did not mention the name Anwar Raslan but merely spoke about the “responsible person;” even during his police interview"
+            }
+          ]
+        },
+        {
+          "label_fr": "P46 : selon le policier Schmidt, Al-Bunni lui a montré des photos de Raslan ; Fratzky en conclut que P46 a menti à l'audience",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "Schmidt told the Court that P46 told him that Al-Bunni collects witness statements and showed pictures of Anwar Raslan to P46. Fratzky concluded that P46 lied in Court."
+            }
+          ]
+        },
+        {
+          "label_fr": "Anwar Al-Bunni : battu en 2006 selon sa déclaration à la police, non battu selon l'audience, puis « violences physiques » le second jour",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "Al-Bunni told the police that he was beaten in 2006. In Court he said he was not beaten."
+            },
+            {
+              "page": 9,
+              "quote": "On his second day of testimony, he said he “endured physical violence” recalled Fratzky."
+            }
+          ]
+        },
+        {
+          "label_fr": "P57 : le document établi par Al-Bunni à partir de son témoignage contredit ce qu'il a dit à l'audience",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "the information in the document that Al-Bunni created and sent to the court was contradictory to P57’s in-court testimony"
+            }
+          ]
+        },
+        {
+          "label_fr": "P48 : dit ne pas avoir vu Raslan en détention mais refuse de regarder l'accusé pour l'identifier ; lié à Al-Bunni",
+          "alternatives": [
+            {
+              "page": 9,
+              "quote": "P48 told the Court that he did not see Anwar Raslan in detention but refused to look right to identify the Defendant."
+            }
+          ]
+        }
+      ],
+      "closed_list": false,
+      "distractors_fr": "Les témoins que Fratzky cite comme favorables à Raslan (P49, P16, P33, P56, Al-Labwani, la témoin entendue par l'intermédiaire de l'inspecteur Knappmann) ne sont pas des déclarations écartées. Les critiques formulées ensuite par Böcker (P4, P1, P31, P20, P17, P32, P21) appartiennent à l'autre plaidoirie : acceptées si elles sont attribuées à Böcker, non exigées. P47 (pas sûr d'avoir vu Raslan, photo vue sur internet), P32 (empressement à incriminer), P22 (ne connaît pas personnellement Raslan) et la mise en cause de Reuter sur la libération obtenue à Deir ez-Zor sont acceptés, non exigés. Le reproche général fait à Al-Bunni d'avoir orienté les témoins est un argument d'ensemble, pas une contradiction propre à un témoin. Ces critiques sont celles de la défense, non des constatations du tribunal."
+    }
+  ]
+}

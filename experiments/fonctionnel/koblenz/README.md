@@ -43,7 +43,19 @@ Application du [protocole](../README.md) à un document public : les 58 rapports
 - Recherche complète sur 38 questions : Hit@1 84 %, rappel@5 89 %, couverture@5 84 % (rapide seule : 58 %, 68 %, 61 %). Échecs : `M03` et `L01`.
 - Analyse documentaire : précision des constats directs 0,80, rappel 30 sur 31 ; questions générales 1,5/2 ; chronologie 0,68 de précision et 0,96 de rappel ; noms 0,94 et 86 personnes sur 86.
 - Notes et vérifications : `runs-complete-2026-12-08/jugements.json` et `verifications/` (`changements.json`, `defauts.json`, jugements d’analyse, mesures de la relecture et des 50 candidats).
-- Rapport : `output/pdf/benchmark-fonctionnel-koblenz.pdf`, généré avec `report.py experiments/fonctionnel/koblenz --passe complete-2026-12-08` ; il compare cette passe à celle du 7 décembre.
+- Rapport : `report.py experiments/fonctionnel/koblenz --passe complete-2026-12-08` le régénère ; le PDF versionné décrit désormais la passe finale ci-dessous.
+
+## Passe finale et jeu inédit du 9 décembre 2026
+
+But : dire si l’outil est assez fiable pour un enquêteur, sans s’appuyer sur les seules questions qui ont servi au réglage.
+
+- Passe finale : les 129 tests rejoués d’un seul tenant sur le commit `50d4cf7`. Preuves dans `runs-finale-2026-12-09/`, agrégat `results-finale-2026-12-09.json`. 109 réussis, 14 partiels, 3 échecs (`M03`, `L01`, `G02`), 3 non testés.
+- Stabilité : les 43 questions de recherche retrouvent leurs preuves aux mêmes rangs qu’à la passe complète. Les analyses et les réponses générales changent d’une exécution à l’autre : précision des constats directs 0,81 (84 sur 104), questions générales 1,33/2 avec une erreur critique sur `G02`.
+- Jeu inédit : [`reference-inedite/`](reference-inedite/) contient 14 questions de recherche (`H01` à `H14`), 4 analyses (`HA01` à `HA04`) et 4 questions générales (`HG01` à `HG04`), rédigées sans voir les sorties de l’outil. Preuves dans `runs-inedit-2026-12-09/`, agrégat `results-inedit-2026-12-09.json`.
+- Résultats du jeu inédit : recherche avec analyse Hit@1 12 sur 12, rappel@5 97 % ; analyse documentaire 27 constats attendus sur 32 mais 76 constats directs justes sur 134 (0,57), dont 31 sur 78 pour `HA04` ; questions générales 1,5/2.
+- Modes récents (`runs-inedit-2026-12-09/verifications/modes-recents.py` et `.json`) : mot exact conforme au comptage de contrôle sur 12 termes ; sens + mot exact Hit@1 11 sur 12 ; analyse rapide 13 constats attendus sur 32.
+- Avis d’aptitude, défauts `D15` à `D18` et limites : `runs-finale-2026-12-09/verifications/defauts.json`. Outil de recherche et de repérage avec vérification à la source ; pas de synthèse autonome.
+- Rapport : `output/pdf/benchmark-fonctionnel-koblenz.pdf`, généré avec `report.py experiments/fonctionnel/koblenz --passe finale-2026-12-09 --inedit inedit-2026-12-09`. Il contient l’avis d’aptitude, l’avant et l’après, le jeu inédit et, en annexe, toutes les questions posées avec leurs résultats.
 
 ## Rejeu
 
@@ -55,4 +67,4 @@ Application du [protocole](../README.md) à un document public : les 58 rapports
 .venv/bin/python -B experiments/fonctionnel/report.py experiments/fonctionnel/koblenz
 ```
 
-Une nouvelle passe sur le même corpus s'écrit à part : ajouter `--passe NOM` à `run.py` (preuves dans `runs-NOM/`, agrégat dans `results-NOM.json`).
+Une nouvelle passe sur le même corpus s'écrit à part : ajouter `--passe NOM` à `run.py` (preuves dans `runs-NOM/`, agrégat dans `results-NOM.json`). Le jeu inédit se rejoue avec `--passe NOM --reference reference-inedite` et les identifiants `REC-Q-H…`, `ANA-HA…`, `GEN-Q-HG…`.

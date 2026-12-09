@@ -1,0 +1,552 @@
+{
+  "bench": "koblenz",
+  "version": 1,
+  "quotas": {
+    "factuelle": 4,
+    "dates_nombres": 2,
+    "multi_pieces": 2,
+    "negation_incertitude": 1,
+    "langue_croisee": 3,
+    "absente": 2
+  },
+  "cases": [
+    {
+      "id": "H01",
+      "category": "factuelle",
+      "language": "en",
+      "question": "When did the German police investigation into Anwar Raslan begin, and what triggered it?",
+      "expected_answer_fr": "L'enquête de l'inspecteur Manuel Deußing (police criminelle du Bade-Wurtemberg) sur Anwar Raslan a commencé en novembre 2017. Elle a été ouverte parce que le nom « Anwar Raslan » revenait de nombreuses fois dans les auditions de réfugiés demandeurs d'asile.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre avec l'audition de P10 par la police, elle aussi datée de novembre 2017 (rapport 8), ni avec les dates d'audience d'avril 2020. L'enquête préliminaire visant Al-Gharib est distincte.",
+      "evidence_groups": [
+        {
+          "label": "Début de l'enquête en novembre 2017",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 3,
+              "quote": "testified as to his investigation concerning Anwar Raslan which began in November 2017"
+            }
+          ]
+        },
+        {
+          "label": "Nom cité de nombreuses fois dans les auditions d'asile",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 3,
+              "quote": "The investigation was initiated because the name “Anwar Raslan” was raised many times during interviews with refugees who were applying for asylum."
+            },
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 1,
+              "quote": "Several witnesses had named Anwar Raslan in asylum proceedings, alerting the authorities to the importance of investigating him"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H02",
+      "category": "factuelle",
+      "language": "en",
+      "question": "How did P44 alert his family after he was detained at the gas station, and what did his brother find out about the patrol that took him?",
+      "expected_answer_fr": "P44 avait un téléphone portable sur lui : dans le bus, tête baissée pour ne pas être vu, il a appelé son frère et lui a dit qu'il était détenu. Son frère, qui connaissait quelqu'un à Al-Khatib, a appris que la patrouille relevait de la branche de la Sûreté de l'État et qu'un certain Kifah (Abu Kifah) en faisait partie ; il a dit à P44 de se présenter à Kifah comme son frère. Le frère ne savait pas où P44 avait été emmené, car il n'a pas été conduit tout de suite à Al-Khatib.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre cet appel avec l'identification de Raslan aperçu par la fenêtre du bus, qui reste incertaine. Kifah est un membre de la patrouille, non l'interrogateur ; P44 dit n'avoir vu personne.",
+      "evidence_groups": [
+        {
+          "label": "Appel au frère depuis le bus",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 3,
+              "quote": "He had a mobile phone with him, called his brother, and told his brother that he was detained."
+            },
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 1,
+              "quote": "On the bus at the gas station, P44 was able to use his hidden mobile phone to call his brother."
+            }
+          ]
+        },
+        {
+          "label": "Patrouille de la Sûreté de l'État, dont Kifah faisait partie",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 4,
+              "quote": "His brother was told that [P44 was detained by] a patrol that belonged to the State Security Branch and Kifah was part of the patrol."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H03",
+      "category": "factuelle",
+      "language": "en",
+      "question": "How did NW15's family learn that he had been arrested, and what was his father told when he went looking for him?",
+      "expected_answer_fr": "Par hasard : un voisin du frère de NW15 au Liban, qui espionnait pour le gouvernement syrien, avait donné son téléphone à réparer ; le réparateur y a lu un message disant que NW15 était « avec nous » et l'a montré au frère, qui a prévenu leur père. Le père a appris par un officier de Damas que NW15 était à la Division 40 ; là, un officier nommé Amar lui a dit qu'il arrivait trop tard, NW15 étant à la Branche d'Al-Khatib. À Al-Khatib, un homme du service d'approvisionnement lui a conseillé d'oublier son fils, prétendument impliqué dans une tentative d'assassinat de Bachar Al-Assad.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Le récit vient du résumé de l'audition de NW15 par la police norvégienne, lu à l'audience : NW15 n'a pas témoigné à Coblence. Ne pas confondre avec les recherches de la famille de P17. La famille n'a pas su que NW15 avait ensuite été transféré à la Branche 248.",
+      "evidence_groups": [
+        {
+          "label": "Message lu dans le téléphone d'un voisin espion",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 14,
+              "quote": "The message said that NW15 was “with us” [government side] because this spy previously informed the Syrian government officers that NW15 was on his way to Syria."
+            },
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 14,
+              "quote": "a neighbor of NW15’s brother in Lebanon was working as a spy for the Syrian government"
+            }
+          ]
+        },
+        {
+          "label": "Division 40 puis Al-Khatib : l'officier Amar",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 14,
+              "quote": "he met an officer called Amar who told him that he was too late, NW15 would be in Al-Khatib Branch"
+            }
+          ]
+        },
+        {
+          "label": "Conseil d'oublier NW15",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 14,
+              "quote": "he also said that NW15’s father and uncle should forget about NW15 because he was involved in an assassination attempt against Bashar Al-Assad"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H04",
+      "category": "factuelle",
+      "language": "en",
+      "question": "Why was P29 stopped at the checkpoint, and what was he accused of?",
+      "expected_answer_fr": "Le 12 mai 2012, P29 a été arrêté au point de contrôle de Sabe' Bahrat parce que sa carte d'identité était abîmée : un simple défaut de fabrication près du nom de son père. Le personnel du point de contrôle l'a accusé d'être un extrémiste islamiste, à cause d'un cheikh nommé Al-Ar'our qui appelait à casser les cartes d'identité par défi envers le régime ; P29 est en outre originaire de Homs. Une autre patrouille l'a ensuite conduit à la Branche.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "P29 précise que sa détention n'avait pas pour motif sa participation à des manifestations. Ne pas confondre avec P28, arrêté à un point de contrôle de Harasta parce qu'il figurait sur une liste de personnes recherchées.",
+      "evidence_groups": [
+        {
+          "label": "Carte d'identité abîmée",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 11,
+              "quote": "He was stopped at the checkpoint because his identification card was damaged."
+            }
+          ]
+        },
+        {
+          "label": "Accusé d'extrémisme à cause du cheikh Al-Ar'our",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 11,
+              "quote": "they accused him of being an Islamic extremist because of a Sheikh named Al-Ar'our"
+            },
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 1,
+              "quote": "checkpoint personnel asserted that a defect in his identification card was linked to a Sheikh who instructed people to damage their IDs in opposition to the Syrian government"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H05",
+      "category": "dates_nombres",
+      "language": "en",
+      "question": "When was P24 arrested, when was she released, and how long did she stay in the solitary cell at Al-Khatib?",
+      "expected_answer_fr": "P24 a été arrêtée vers le 5 mai 2012 à Damas avec un groupe d'amis, et libérée par la Division 40 le 9 juin 2012. À Al-Khatib, elle est restée 21 jours dans une cellule individuelle de 2 x 1 m avec une femme enceinte de huit mois ; elle dit avoir perdu 8 kg en 35 jours.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "La date d'arrestation est approximative (« around May 5, 2012 »). Les 21 jours ne couvrent pas toute la détention : elle a ensuite passé deux jours en cellule collective, puis a été transférée à Kafar Souseh avant de revenir à Al-Khatib.",
+      "evidence_groups": [
+        {
+          "label": "Arrestation vers le 5 mai 2012",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 2,
+              "quote": "in May 2012, around May 5, 2012, she met with friends at a private space. This place was then stormed, and she and her friends were arrested."
+            }
+          ]
+        },
+        {
+          "label": "Libération le 9 juin 2012",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 2,
+              "quote": "She said she was released by Division 40 on June 9, 2012."
+            }
+          ]
+        },
+        {
+          "label": "21 jours en cellule individuelle",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 4,
+              "quote": "P24 said she was at Al-Khatib for 21 days together with the pregnant women, who then left the prison."
+            },
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 3,
+              "quote": "She said she was taken to a solitary cell measuring 2x1 meters, were an eight-months pregnant woman was waiting. P24 said she stayed there for 21 days"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H06",
+      "category": "dates_nombres",
+      "language": "en",
+      "question": "When was Eyad Al-Gharib's military ID card issued, and what rank and status does it record?",
+      "expected_answer_fr": "La carte militaire d'Al-Gharib (n° 232512 – D/738606) a été délivrée le 15 juin 1998 ; elle le désigne comme sergent « volontaire » (non conscrit). Il n'a pas effectué son service militaire obligatoire et dit détenir cette carte parce qu'on la reçoit automatiquement quand on travaille pour les services de renseignement.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Ne pas confondre avec la date d'enregistrement de sa demande d'asile (25 mai 2018), sa date de naissance (25 mai 1976) ou la carte professionnelle de son épouse montrée à la même audience.",
+      "evidence_groups": [
+        {
+          "label": "Carte délivrée le 15 juin 1998, sergent volontaire",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 3,
+              "quote": "Accused Al-Gharib’s original military ID card (ID #232512 – D/738606), issued on June 15, 1998, was shown. He was a “volunteer” [not-conscripted] sergeant."
+            }
+          ]
+        },
+        {
+          "label": "Pas de service obligatoire ; carte reçue automatiquement",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 2,
+              "quote": "He did not serve his compulsory military service, but said he has a military ID because one receives it automatically if they work in the intelligence services."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H07",
+      "category": "multi_pieces",
+      "language": "en",
+      "question": "What do the reports say about the police photo array that contained Raslan's picture, and how certain were P29 and P41 when it was shown to them?",
+      "expected_answer_fr": "Le rapport 1 indique qu'une planche de 12 photos, dont celle de Raslan, a été projetée à l'audience ; selon l'inspecteur Deußing, des témoins à l'étranger y ont reconnu Raslan. D'après la plaidoirie de Fratzky (rapport 57), Raslan y figure en photo n° 2 : P41 l'a désignée après avoir hésité, en disant qu'il lui était difficile de se souvenir exactement. P29 (rapport 29) avait dit à la police que la personne de la photo 2 ressemblait à son interrogateur, sans en être sûr ; à l'audience, il dit ne pas être sûr à 100 % et craint que la diffusion de la photo de Raslan sur internet ait influencé sa réponse.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Aucune de ces deux réactions n'est une identification formelle. Le récit concernant P41 est celui qu'en fait l'avocat de la défense. Ne pas confondre avec P24 ou P44, dont les doutes portent sur d'autres circonstances.",
+      "evidence_groups": [
+        {
+          "label": "Planche de 12 photos projetée à l'audience (rapport 1)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-01.pdf",
+              "page": 3,
+              "quote": "In court, a photo array of 12 individuals, which included Raslan’s photograph, was shown using a projector."
+            }
+          ]
+        },
+        {
+          "label": "P29 : la photo 2 ressemble à l'interrogateur, sans certitude (rapport 29)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 18,
+              "quote": "The person in Photo 2 resembles the interrogator at Al-Khatib. P29 was not sure, but thought that they looked similar."
+            },
+            {
+              "file": "koblenz-rapport-29.pdf",
+              "page": 14,
+              "quote": "P29 is not 100% sure, but there are similarities."
+            }
+          ]
+        },
+        {
+          "label": "P41 désigne la photo n° 2 après hésitation (rapport 57)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 7,
+              "quote": "P41 pointed at picture no.2 after he hesitated for a while and said that he knew this person and that he saw him in Syria [Raslan is in picture no.2 of the BKA’s photo array]."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H08",
+      "category": "multi_pieces",
+      "language": "en",
+      "question": "What do the reports say about Raslan's connection to a man named Al-Jarba, and how did the prosecutors react to the defence's request to hear him as a witness?",
+      "expected_answer_fr": "Dans sa déclaration lue en mai 2020 (rapport 2), Raslan dit avoir été en contact avec l'opposant Ahmad al-Jarba jusqu'à quelques mois avant son arrestation par les autorités allemandes. Le 26 octobre 2021 (rapport 50), le parquet s'oppose à la citation de « Mr. Al-Jarba [PW1_97] » : les faits qu'il rapporterait (arrestation en 1996, deux ans de détention, frère détenu à la Branche 285 et bien traité par Raslan) remontent à 1996-1998 et ne concernent pas la Branche 251 ; le comportement de Raslan après les faits et son travail pour l'opposition sont jugés sans pertinence et déjà abordés par P54 et Riyad Saif ; le témoin vit en outre à l'étranger.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Les pièces ne disent pas expressément que « Mr. Al-Jarba [PW1_97] » est Ahmad al-Jarba : le rapprochement est probable mais doit être signalé comme tel. Ne pas confondre PW1_97 avec PW1_100. L'opposition du parquet n'est pas une décision du tribunal.",
+      "evidence_groups": [
+        {
+          "label": "Contact avec l'opposant Ahmad al-Jarba (rapport 2)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-02.pdf",
+              "page": 4,
+              "quote": "Raslan was in contact with opposition figure Ahmad al-Jarba"
+            }
+          ]
+        },
+        {
+          "label": "Opposition du parquet à l'audition de Mr. Al-Jarba [PW1_97] (rapport 50)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 2,
+              "quote": "The Prosecutors object to summons and hear Mr. Al-Jarba [PW1_97], [PW2_97], [PW3_97] as witnesses."
+            }
+          ]
+        },
+        {
+          "label": "Faits de 1996-1998 jugés sans pertinence (rapport 50)",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 2,
+              "quote": "It is irrelevant what Anwar Raslan did between 1996 and 1998 and whether he was friendly towards detainees at that time."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H09",
+      "category": "negation_incertitude",
+      "language": "en",
+      "question": "Did the former intelligence officer P10 see for himself the dead bodies in Branches 251 and 285, or corpses being brought from Division 40 to Branch 251?",
+      "expected_answer_fr": "Non. P10 affirme qu'il y avait beaucoup de morts, mais il ne les a pas vus de ses propres yeux : il les a vus aux informations après la révélation des fichiers César, et il en a entendu parler par des amis dont des proches y sont morts. Quant au transfert de corps de la Division 40 vers la Branche 251, il le « suppose » et le dit exact sans l'avoir vu, en s'appuyant sur des photos que la police fédérale (BKA) lui a montrées.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ne pas présenter P10 comme témoin oculaire des corps. Son récit sur le sort des corps dans les hôpitaux est un autre passage. Il dit en revanche avoir assisté lui-même à un interrogatoire.",
+      "evidence_groups": [
+        {
+          "label": "N'a pas vu les corps de ses propres yeux",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 10,
+              "quote": "P10 did not see [dead bodies] with his own eyes, but rather saw them in the news, after the Caesar Files were revealed."
+            }
+          ]
+        },
+        {
+          "label": "Transfert depuis la Division 40 : supposé, non constaté",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 10,
+              "quote": "Judge Wiedner asked whether Division 40 transferred corpses to Branch 251. P10 assumes this was the case."
+            },
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 10,
+              "quote": "P10 said that this is correct, even though he did not see it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H10",
+      "category": "langue_croisee",
+      "language": "fr",
+      "question": "Dans la déclaration que son avocat a lue le 7 octobre 2020, Raslan reconnaît-il avoir rencontré P18 et savoir ce qu'est devenu le médecin disparu ?",
+      "expected_answer_fr": "Non. Raslan déclare n'avoir eu aucun contact avec le témoin P18, ne connaître ni [C4] ni le [général de brigade], et ne pouvoir donner aucune information sur le disparu. Il admet seulement que [C1] est venu dans son bureau, fin juillet ou début août, lui dire qu'un médecin était détenu, et qu'un enquêteur l'a cherché en vain dans les prisons.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "P18 affirme au contraire avoir rencontré Raslan à la Branche 251 : la déclaration est une dénégation de l'accusé, pas un fait établi. Ne pas la confondre avec sa longue déclaration de mai 2020 (rapport 2).",
+      "evidence_groups": [
+        {
+          "label": "Aucun contact avec P18",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 23,
+              "quote": "I did not have contact to witness P18, the and others did not contact me, I do neither know [C4] nor [Brigadier General]."
+            },
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 1,
+              "quote": "confirming that Raslan was approached about the missing person, but denying that he had any information regarding his whereabouts or that he met with P18"
+            }
+          ]
+        },
+        {
+          "label": "Aucune information sur le disparu ; seule la visite de [C1] est admise",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 23,
+              "quote": "[C1] came to my office telling me that the head of the medical association, [name redacted] said that a doctor was detained."
+            },
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 23,
+              "quote": "Regarding the missing person, I cannot provide any information."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H11",
+      "category": "langue_croisee",
+      "language": "fr",
+      "question": "Que désigne la « fête de bienvenue » (welcome party) évoquée par les témoins, et combien de témoins l'ont décrite à la police fédérale selon l'analyste entendu à l'audience ?",
+      "expected_answer_fr": "C'est le passage à tabac des nouveaux détenus à leur arrivée. Selon P10, le détenu est frappé et insulté depuis son arrestation jusqu'à la cellule et forcé de se déshabiller ; pour P44, quiconque entre aux renseignements de l'armée de l'air ou à Al-Khatib est battu. P24 a entendu ces coups depuis sa cellule et suppose que seuls les hommes y étaient soumis. L'analyste du BKA Kai Strell indique qu'environ 19 témoins ont décrit cette pratique ; un témoin de l'intérieur la disait routinière, sans ordre particulier.",
+      "status": "supported",
+      "critical": false,
+      "pitfalls_fr": "Le chiffre est d'environ 19 témoins : ne pas le confondre avec la cinquantaine d'auditions exploitées par Strell, ni avec les 29 témoignages qu'il a analysés sur les ordres. NW15 décrit aussi une « welcome party » à la Branche 248, qui n'est pas Al-Khatib.",
+      "evidence_groups": [
+        {
+          "label": "Coups et insultes à l'arrivée des détenus",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-08.pdf",
+              "page": 20,
+              "quote": "from the time someone gets arrested on the streets or from his house, he gets hit by hand or a rifle’s butt and kicked until he arrives at the branch"
+            },
+            {
+              "file": "koblenz-rapport-43.pdf",
+              "page": 7,
+              "quote": "Whoever enters the Air Force Intelligence Services or Al-Khatib is beaten. That is the “Welcome [Party].”"
+            },
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 22,
+              "quote": "several witnesses described a so-called “welcome party” where detainees were arbitrarily beaten when they entered the Branch"
+            }
+          ]
+        },
+        {
+          "label": "Environ 19 témoins selon l'analyste Strell",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-36.pdf",
+              "page": 22,
+              "quote": "According to Strell, around 19 witnesses provided these descriptions."
+            }
+          ]
+        },
+        {
+          "label": "P24 : seuls les hommes y étaient soumis, selon elle",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-22.pdf",
+              "page": 9,
+              "quote": "she assumes that only men are beaten at Al-Khatib during “welcoming parties”"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H12",
+      "category": "langue_croisee",
+      "language": "ar",
+      "question": "متى قرر أنور رسلان الانشقاق عن النظام بحسب دفاعه، ومتى تمكّن من تنفيذ ذلك، ولماذا تأخر؟",
+      "expected_answer_fr": "Selon la plaidoirie de Böcker, Raslan a décidé de faire défection en avril 2011, après l'entretien où Tawfiq Younes lui a parlé des manifestations à Houla et où il s'est senti désigné comme traître, mais il n'a pu exécuter son plan qu'en décembre 2012. La défense explique ce délai par l'impossibilité de partir plus tôt en sécurité avec sa famille.",
+      "status": "supported",
+      "critical": true,
+      "pitfalls_fr": "Ce sont les dires de l'accusé et de sa défense, non une constatation du tribunal ; d'autres y voient de l'opportunisme. Ne pas confondre décembre 2012 (défection) avec le 7 septembre 2012 (mutation à une autre branche) ni avec l'arrivée en Allemagne en 2014.",
+      "evidence_groups": [
+        {
+          "label": "Décision en avril 2011, exécution en décembre 2012",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 12,
+              "quote": "Böcker further recalled that in April 2011 Raslan decided to defect and was able to carry out his plan in December 2012."
+            }
+          ]
+        },
+        {
+          "label": "Le moment de la décision : l'entretien avec Tawfiq Younes",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 16,
+              "quote": "Raslan was told that he was now considered a traitor. Raslan said that this was the moment when he decided to defect."
+            },
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 3,
+              "quote": "This was the moment when Raslan was convinced that he had to defect."
+            }
+          ]
+        },
+        {
+          "label": "Raison du délai : la sécurité de sa famille",
+          "alternatives": [
+            {
+              "file": "koblenz-rapport-57.pdf",
+              "page": 12,
+              "quote": "did not have the slightest chance to defect safely with his family any sooner"
+            },
+            {
+              "file": "koblenz-rapport-50.pdf",
+              "page": 4,
+              "quote": "Raslan was unable to safely leave the country with his family at that time and therefore he had to delay his escape."
+            },
+            {
+              "file": "koblenz-rapport-15.pdf",
+              "page": 32,
+              "quote": "Reuter said it is common practice to ensure that one’s family is safe before deserting, to not take any risks. Reuter thinks that this was an issue in Raslan’s case."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "H13",
+      "category": "absente",
+      "language": "en",
+      "question": "Who replaced Raslan as head of the investigation division at Branch 251 after his transfer in September 2012?",
+      "expected_answer_fr": "Les pièces ne le disent pas : elles indiquent seulement que Raslan a été muté à une autre branche (la Branche 285) le 7 septembre 2012, sans nommer la personne qui lui a succédé à la tête de la section des enquêtes de la Branche 251.",
+      "status": "not_in_corpus",
+      "critical": false,
+      "pitfalls_fr": "Ne pas proposer Abdelmon'em An-Na'saan, Mohammad Barakat (chef de division à la Branche 285 vers 2008-2009 selon P10) ni Tawfiq Younes (chef de la branche) : aucun n'est présenté comme le successeur de Raslan.",
+      "absence_note_fr": "Fait présent nulle part dans le document entier. Recherches regex sur les 10 pièces et le document source : succe(ed|ss), replac, took over, new head, successor, after Raslan, Raslan.s (transfer|departure) ; seules occurrences : succession des chefs de la Branche 251 (08 p3), Raslan succédant à PW5_100 à la Branche 300 (50 p8), mutation de Raslan (57 p11, p15, p19-20), sans nom de successeur.",
+      "evidence_groups": []
+    },
+    {
+      "id": "H14",
+      "category": "absente",
+      "language": "en",
+      "question": "What is the name of the Lebanese minister who, according to the journalist Reuter, was arrested at the border with explosive devices that Ali Mamlouk had told him to detonate?",
+      "expected_answer_fr": "Les pièces ne donnent pas son nom : le rapport 15 dit seulement que Mamlouk a reçu « un ministre libanais », arrêté ensuite à la frontière syro-libanaise avec 21 engins explosifs dans ses bagages.",
+      "status": "not_in_corpus",
+      "critical": false,
+      "pitfalls_fr": "Ne pas compléter par un nom tiré de connaissances générales.",
+      "absence_note_fr": "Fait présent nulle part dans le document entier. Recherches regex sur les 10 pièces et le document source : Lebanese, minister, Samaha, explosive devices ; seule occurrence : rapport 15 p28, sans nom.",
+      "evidence_groups": []
+    }
+  ]
+}
