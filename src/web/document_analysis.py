@@ -85,6 +85,15 @@ visé, auteur du propos, cadre, période, lieu, nature de l'élément demandé. 
 que la question demande en complément (« avec l'explication donnée », « et que dit-elle
 de chacun ») n'est pas une condition : un constat qui porte sur l'élément demandé reste
 "direct" même s'il n'apporte pas cette précision.
+Quand la question vise plusieurs personnes ou plusieurs éléments (« le témoin A et le
+témoin B », « son départ et son retour »), ils forment une seule condition, remplie dès
+que le constat porte sur l'un d'eux : n'exige jamais qu'un constat les couvre tous.
+
+Tous les constats viennent de la pièce que l'utilisateur a choisie, et la lecture qui les
+a relevés disposait du contexte. Une condition de cadre (date ou jour d'audience, procès,
+témoin entendu, partie qui agit) est donc remplie par défaut : un constat qui ne la répète
+pas la remplit. Elle n'est manquante que si le constat montre le contraire : une autre
+personne, un autre auteur, une autre date, un autre cadre.
 
 Juge ensuite chaque constat d'après sa description et sa citation uniquement. Indique dans
 "missing" la condition qu'il ne remplit pas, ou une chaîne vide s'il les remplit toutes.

@@ -224,7 +224,10 @@ le texte lu (« le texte ne contient aucune information sur… ») est classée
 Après la lecture, une relecture finale soumet les constats `direct` à Qwen par lots
 de `VERIFY_BATCH` (12), avec la question, leur description et leur citation : le
 modèle énumère les conditions de la question, puis rend un verdict par constat. Ceux
-qui n’en remplissent pas toutes les conditions passent en `related`. La relecture ne
+qui n’en remplissent pas toutes les conditions passent en `related`. Une condition de
+cadre que le constat ne répète pas (jour d’audience, témoin entendu) est tenue pour
+remplie, sauf indication contraire dans le constat ; plusieurs personnes ou éléments
+visés par la question forment une seule condition, remplie par l’un d’eux. La relecture ne
 promeut ni ne supprime rien ; un lot refusé ou un constat sans verdict reste `direct`,
 et une panne de transport l’arrête. Elle n’a pas lieu si la lecture s’est interrompue
 sur une panne. Lors d’une reprise, elle porte aussi sur les constats directs renvoyés
