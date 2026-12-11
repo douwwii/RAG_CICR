@@ -62,7 +62,7 @@ Variables facultatives, à définir **avant** le démarrage :
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `SPOC_OLLAMA_URL` | URL locale du tunnel | `http://127.0.0.1:11435` |
-| `SPOC_OLLAMA_MODEL` | Modèle Qwen | `qwen3.8:27b-mlx` |
+| `SPOC_OLLAMA_MODEL` | Modèle Qwen | `qwen4:35b-a3b-nvfp4` |
 | `SPOC_OCR_URL`, `SPOC_OCR_MODEL` | Serveur et modèle vision Inkling | même tunnel, `inkling-2-mini:26b-a5b-nvfp4` |
 | `SPOC_RERANK_CANDIDATES` | Candidats par défaut côté serveur (1 à 100) | 50 |
 | `SPOC_SEGMENTATION` | Découpage des PDF : `copy` (Qwen recopie le texte, points de coupe en secours) ou `cuts` (points de coupe d’emblée, sans recopie) | `copy` |
@@ -82,7 +82,7 @@ Régénérer ces PDF : `.venv/bin/python scripts/create_demo_pdfs.py`.
 
 ## Imports
 
-- **PDF numériques** : jusqu’à 100 000 pages et 50 millions de caractères extraits (pypdf), plafonds de sécurité mémoire fixés dans [config.py](src/config.py). Un PDF protégé, illisible ou trop long en pages est refusé dès l’envoi ; une page sans texte ou un excès de caractères n’apparaît qu’à l’extraction, après la mise en file : passer par l’[OCR](#ocr-inkling) pour un scan. Qwen propose le découpage ; les frontières sont ancrées sur le texte source, qui est conservé en entier. Si la proposition est invalide ou tronquée (limite de génération atteinte), la partie concernée est indexée en extraits techniques avec un avertissement ; seule une panne réseau donne une erreur à réessayer.
+- **PDF numériques** : jusqu’à 100 000 pages et 50 millions de caractères extraits (pypdf), plafonds de sécurité mémoire fixés dans [config.py](src/config.py). Un PDF protégé, illisible ou trop long en pages est refusé dès l’envoi ; un excès de caractères n’apparaît qu’à l’extraction, après la mise en file. Une page sans texte numérique (page scannée d’un PDF partiellement océrisé) n’empêche pas l’import : les autres pages sont indexées et la tâche se termine avec un avertissement qui liste les pages absentes, dont le contenu n’est ni recherchable ni lu par les analyses. Un PDF sans aucune page de texte est refusé à l’extraction : passer par l’[OCR](#ocr-inkling) pour un scan. Qwen propose le découpage ; les frontières sont ancrées sur le texte source, qui est conservé en entier. Si la proposition est invalide ou tronquée (limite de génération atteinte), la partie concernée est indexée en extraits techniques avec un avertissement ; seule une panne réseau donne une erreur à réessayer.
 - **Fichiers texte** (toute extension, UTF-8 ou UTF-16/32 avec BOM, 50 millions de caractères) : découpage local par paragraphes et phrases autour de 1 400 caractères, sans Qwen et sans pages. Markdown et HTML restent du texte brut. Word, Excel, ODT et archives ne sont pas extraits.
 - **Documents longs** : au-delà de 8 000 caractères, le découpage Qwen procède par fenêtres de 6 000 caractères avec contexte. Chaque fenêtre terminée, y compris en repli, est sauvegardée ; après une panne, réimporter le même fichier dans le même dossier reprend les fenêtres compatibles. Une fenêtre en repli ne retire pas les titres des autres. Quand la recopie d’une fenêtre est refusée deux fois ou tronquée, Qwen reçoit le texte en phrases numérotées et n’indique plus que le numéro où commence chaque passage : le repli technique ne subsiste que si cette réponse est elle-même inutilisable. Une fenêtre restée en repli lors d’un import antérieur est ainsi retentée quand la pièce est redécoupée. Un PDF de 4 millions de caractères représente plus de 700 fenêtres, donc plusieurs heures de découpage ; la synthèse, puis la chronologie et le relevé des noms (un appel Qwen par tranche de 4 500 caractères chacun) s’y ajoutent.
 - **Transcription avec PDF original** : importer le fichier Markdown et joindre son PDF dans « PDF original de la transcription ». Les titres `## Page N` doivent suivre les pages physiques. Pour une transcription déjà importée : `POST /api/dossiers/<dossier>/documents/<document>/original-pdf` avec un champ `file`.
@@ -136,19 +136,21 @@ La réponse ajoute `exact` (reformulation utilisée, termes obligatoires, mots r
 
 | Étape | Consignes par défaut | Sélection dans le code |
 |---|---|---|
-| Reformulation | [V5 multilingue](prompts/query_rewriting/v5-multilingual.txt) | [query_rewriting.py](src/query_rewriting.py) |
-| Segmentation PDF | [V4 multilingue](prompts/segmentation/v4-multilingual.txt) | [ingestion.py](src/ingestion.py) |
-| Reranking | [V3 multilingue](prompts/reranking/v3-multilingual.txt) | [reranking.py](src/reranking.py) |
-| OCR | [V3](prompts/ocr/v3.txt) | [ocr.py](src/ocr.py) |
-| Synthèses, analyse documentaire, traduction | Intégrées au code | [summaries.py](src/summaries.py), [document_analysis.py](src/web/document_analysis.py), [excerpt_translation.py](src/excerpt_translation.py) |
+| Reformulation | [V6 anglais](prompts/query_rewriting/v6-english.txt) | [query_rewriting.py](src/query_rewriting.py) |
+| Segmentation PDF | [V5 anglais](prompts/segmentation/v5-english.txt), [points de coupe V2](prompts/segmentation/cuts-v2-english.txt) | [ingestion.py](src/ingestion.py) |
+| Reranking | [V4 anglais](prompts/reranking/v4-english.txt) | [reranking.py](src/reranking.py) |
+| OCR | [V4 anglais](prompts/ocr/v4-english.txt) | [ocr.py](src/ocr.py) |
+| Synthèse, chronologie, noms, analyse documentaire, traduction | Intégrées au code | [summaries.py](src/summaries.py), [chronology.py](src/web/chronology.py), [names.py](src/web/names.py), [document_analysis.py](src/web/document_analysis.py), [excerpt_translation.py](src/excerpt_translation.py) |
 
-Le prompt [V2 exemples](prompts/segmentation/v2-exemples.txt) ne sert qu’au profil de compatibilité sans manifeste. Modifier un prompt ne redécoupe pas les documents déjà indexés.
+Toutes les consignes sont rédigées en anglais ; chacune nomme la langue attendue en sortie (règle commune dans [prompt_languages.py](src/prompt_languages.py)). Les réponses obtenues depuis l’interface (questions générales, analyse documentaire, traduction) sont dans la langue de l’interface ; un appel API sans langue répond en anglais. La synthèse, les libellés de la chronologie et des noms suivent la langue du dossier, anglais si elle n’est pas définie. L’OCR décrit les images dans la langue du dossier. L’interface démarre en anglais tant qu’aucune langue n’a été choisie.
+
+Les versions précédentes (reformulation V5, segmentation V4, points de coupe V1, reranking V3, OCR V3 et jeux `prompts/case_languages/v1/`), celles des mesures indexées dans les [sources](wiki/Sources.md), ont été retirées du dépôt ; elles restent dans l’historique git (commit `5401dc4`). Le passage à l’anglais n’a pas été mesuré. Le prompt [V2 exemples](prompts/segmentation/v2-exemples.txt) ne sert qu’au profil de compatibilité sans manifeste. Modifier un prompt ne redécoupe pas les documents déjà indexés ; il fait recalculer la synthèse, la chronologie et les noms à la prochaine préparation, et reprend depuis le début une numérisation OCR en cours (la précédente reste consultable).
 
 ### Langue majoritaire du dossier
 
 À la création d’un dossier, ou dans **Gérer le dossier**, choisir la langue majoritaire de ses documents : `fr`, `en`, `es`, `ar` ou non définie. Ce réglage est indépendant de la langue de l’interface.
 
-Une langue définie remplace les trois premiers prompts du tableau par le jeu `prompts/case_languages/v1/<langue>.json` : la question est reformulée dans cette langue, et les futurs découpages PDF utilisent ses consignes. L’index existant n’est pas modifié. Sans langue définie, les prompts multilingues par défaut s’appliquent.
+Une langue définie est insérée dans les consignes du jeu `prompts/case_languages/v2/case.json` : la question est reformulée dans cette langue, les futurs découpages PDF et le reranking emploient ces consignes, et la synthèse, la chronologie et les noms sont rédigés dans cette langue. L’index existant n’est pas modifié. Sans langue définie, les prompts par défaut du tableau s’appliquent.
 
 L’API expose `document_language` dans `POST /api/dossiers` et `PATCH /api/dossiers/{id}` ; l’omettre dans un PATCH conserve le réglage, `null` le réinitialise.
 
@@ -158,7 +160,7 @@ L’interface existe en français, anglais, espagnol et arabe (lecture de droite
 
 ## Analyse documentaire
 
-Sous **Rechercher → Analyser des pièces une à une**, sélectionner des pièces du dossier ou déposer directement des PDF numériques et des fichiers texte, puis poser une question en précisant les éléments à relever. Les dépôts directs ne sont ni conservés ni indexés ; pour un scan, publier d’abord sa transcription OCR.
+Sous **Rechercher → Analyser des pièces une à une**, sélectionner des pièces du dossier ou déposer directement des PDF numériques et des fichiers texte, puis poser une question en précisant les éléments à relever. Les dépôts directs ne sont ni conservés ni indexés ; seules les pages qui ont un texte numérique sont lues, sans avertissement pour les autres. Pour un scan, publier d’abord sa transcription OCR.
 
 Deux modes de lecture sont proposés :
 
@@ -174,7 +176,7 @@ Les constats qui répondent directement à la question s’affichent d’abord. 
 L’onglet **Vue d’ensemble** affiche une synthèse du dossier, développable par thème, document et section, avec liens vers les sources. Elle est préparée après chaque import dans une file indépendante ; pour un dossier existant ou après une erreur, cliquer sur **Préparer la synthèse**. Consulter une synthèse disponible ne demande pas Qwen ; en préparer une ou poser une question inédite, si.
 
 - La couverture indique les documents inclus et exclus : une synthèse peut être partielle.
-- Les résumés suivent la langue du dossier (français si non définie), les réponses celle de l’interface.
+- Les résumés suivent la langue du dossier (anglais si non définie), les réponses celle de l’interface.
 - Une question lance la même recherche que l’onglet Recherche (une vingtaine de passages, répartis entre les pièces), puis Qwen répond à partir de ces extraits et de la synthèse. Chaque proposition cite des extraits ouvrables. La réponse indique combien d’extraits et de pièces elle a consultés : une information qu’elle ne mentionne pas peut figurer ailleurs. Pour un examen exhaustif, utiliser **Chercher les passages précis**.
 - Qwen traite une demande à la fois. Une question attend au plus environ 2 min 30 qu’il se libère, puis affiche « Qwen est occupé… Réessayez » ; une question déjà posée est resservie sans appel à Qwen tant que le dossier et l’index n’ont pas changé et que le serveur n’a pas redémarré.
 - Le bloc **Protagonistes et noms du dossier** réunit, par type, les fiches du carnet (surlignées) et les [noms relevés](#noms-relevés-et-profils) avec le nombre de pièces qui les citent. Un clic ouvre le profil dans le carnet. Les noms relevés dans une seule section, le plus souvent du bruit, sont masqués tant qu’on ne demande pas à les voir. Il n’apparaît pas pour un dossier archivé.
@@ -243,6 +245,8 @@ Limites : les oublis de Qwen sont invisibles et une erreur de type reste possibl
 API : `GET` et `POST /api/dossiers/{id}/names` (relevé, préparation), `GET /api/dossiers/{id}/names/{name_id}` (profil d’un nom), `POST /api/dossiers/{id}/names/occurrences` (corps `{forms, per_document}`), `GET /api/dossiers/{id}/workspace/entities/{entity_id}/profile` (profil d’un protagoniste).
 
 ## Gestion des dossiers et des documents
+
+Le dossier actif se choisit dans la palette des dossiers : bouton du dossier dans la barre haute, ou `Ctrl K`. Elle retrouve, ouvre, crée et gère les dossiers en cours ou archivés. L’onglet **Pièces** liste les documents du dossier, avec leur état et leur nombre de pages, l’import, le déplacement et la suppression.
 
 - **Dossiers** : créer, renommer, archiver et restaurer. Un dossier archivé reste lisible mais refuse imports et recherches.
 - **Déplacer** un document transfère ses passages, son journal d’import et ses associations vers un autre dossier actif. Un import en cours ou un doublon dans la destination est refusé. Les passages épinglés dans le [carnet](#carnet-de-lenquêteur) restent dans le dossier d’origine, signalés « Pièce déplacée vers un autre dossier ».

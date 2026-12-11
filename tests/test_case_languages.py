@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from ingestion import ingest_pdf
 from long_segmentation import segment_long_document
-from prompt_languages import LANGUAGES, prompts_for
+from prompt_languages import LANGUAGES, output_rule, prompts_for
 from query_rewriting import rewrite_question, validate_rewrite
 from reranking import cache_key, rerank
 from schemas import DocumentMetadata
@@ -44,6 +44,19 @@ class CaseLanguageTests(unittest.TestCase):
             self.assertIsNone(reopened.language('A'))
             with self.assertRaises(ValueError):
                 reopened.set_language('A', '../../other')
+
+    def test_instructions_are_in_english_and_name_the_case_language(self):
+        names = dict(fr='French', en='English', es='Spanish', ar='Arabic')
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                bundle = prompts_for(language)
+                self.assertTrue(bundle['query_rewriting'].startswith('You prepare a semantic document search'))
+                self.assertIn(f'Rephrase the question in {names[language]}', bundle['query_rewriting'])
+                self.assertNotIn('{language}', json.dumps(bundle))
+                # La consigne de reprise garde son champ, rempli au moment de l'échec.
+                self.assertIn('{kind}', bundle['segmentation_retry'])
+        self.assertEqual(output_rule(None, 'every label')[:48], '\nOutput language: English. Write every label in ')
+        self.assertIn('Write every label in Arabic', output_rule('ar', 'every label'))
 
     def test_question_is_rewritten_in_each_selected_language(self):
         source = 'Où Lina a-t-elle été vue le 8 mai ?'
@@ -135,7 +148,7 @@ class CaseLanguageTests(unittest.TestCase):
                     self.assertEqual(segment.call_args.kwargs['retry_prompt'], prompts_for(language)['segmentation_retry'])
                     self.assertEqual(segment.call_args.kwargs['cut_prompt'], prompts_for(language)['segmentation_cuts'])
                     self.assertEqual(segment.call_args.kwargs['method'], 'copy')
-                    self.assertEqual(segment.call_args.kwargs['prompt_version'], f'case-v1-{language}')
+                    self.assertEqual(segment.call_args.kwargs['prompt_version'], f'case-v2-{language}')
 
     def test_localized_segmentation_repair_keeps_exact_source(self):
         source = DocumentMetadata(document_id='DOC', dossier_id='A', source_kind='pdf', source_path='source.pdf')
@@ -164,7 +177,7 @@ class CaseLanguageTests(unittest.TestCase):
                 client = Mock(spec=['generate'])
                 client.generate.side_effect = generate
                 run = segment_long_document(text, source, client, prompt=bundle['segmentation'],
-                    prompt_version=f'case-v1-{language}', retry_prompt=bundle['segmentation_retry'],
+                    prompt_version=f'case-v2-{language}', retry_prompt=bundle['segmentation_retry'],
                     checkpoint_dir=Path(directory), progress=lambda _: None, coherent=True)
                 self.assertEqual(''.join(p.text for p in run.document.passages), text)
                 if cached:

@@ -52,7 +52,7 @@ def build_index(data_path, catalog_path, *, embedder=None, llm=None):
     encoder = embedder or create_embedder(config.embedding)
     llm = llm or OllamaClient(OllamaConfig(
         base_url=os.environ.get('SPOC_OLLAMA_URL', 'http://127.0.0.1:11435'),
-        model_name=os.environ.get('SPOC_OLLAMA_MODEL', 'qwen3.8:27b-mlx'),
+        model_name=os.environ.get('SPOC_OLLAMA_MODEL', 'qwen4:35b-a3b-nvfp4'),
         timeout_seconds=180.0, num_predict=16384,
     ))
     with Catalog(catalog_path, read_only=True) as catalog:

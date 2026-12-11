@@ -57,7 +57,7 @@ class WebService(Management):
         self.embedder = embedder
         self.llm = llm or OllamaClient(OllamaConfig(
             base_url=os.environ.get('SPOC_OLLAMA_URL', 'http://127.0.0.1:11435'),
-            model_name=os.environ.get('SPOC_OLLAMA_MODEL', 'qwen3.8:27b-mlx'),
+            model_name=os.environ.get('SPOC_OLLAMA_MODEL', 'qwen4:35b-a3b-nvfp4'),
             timeout_seconds=180.0, num_predict=16384,
         ))
         self.client = qdrant or QdrantClient(path=str(vector_path or self.index_config.fields.path))
@@ -206,7 +206,8 @@ class WebService(Management):
         from ocr import transcribe
         try:
             state = transcribe(Path(source.source_path), lambda stage:
-                self.jobs.update(job_id, status='running', stage=stage))
+                self.jobs.update(job_id, status='running', stage=stage),
+                language=self.jobs.language(source.dossier_id))
             self.jobs.update(job_id, status='review', stage='OCR à vérifier',
                              page_count=state['page_count'], error=None)
         except Exception:

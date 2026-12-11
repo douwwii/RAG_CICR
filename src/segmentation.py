@@ -134,8 +134,8 @@ def segment_document(
                 system_prompt = f'{prompt}\n\n{retry_prompt.format(kind=exc.kind)}'
             else:
                 system_prompt = (
-                    f'{prompt}\n\nLa proposition précédente a échoué au contrôle {exc.kind}. {exc} '
-                    'Repars du document complet et recopie tous les caractères, séparateurs compris.'
+                    f'{prompt}\n\nThe previous proposal failed the {exc.kind} check. {exc} '
+                    'Start again from the entire document and copy every character, including separators.'
                 )
         else:
             attempts.append(SegmentationAttempt(elapsed_seconds=elapsed, generation=generation))

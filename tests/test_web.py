@@ -20,7 +20,7 @@ from segmentation_schemas import Generation, GenerationError
 from unittest.mock import patch
 from segmentation_validation import validate_source_alignment, SegmentationValidationError
 from web.app import create_app
-from web.document_analysis import (QUICK_SECTIONS, VERIFY_BATCH, VERIFY_PROMPT, AnalysisSource, all_sections,
+from web.document_analysis import (FIDELITY_PROMPT, QUICK_SECTIONS, VERIFY_BATCH, VERIFY_PROMPT, AnalysisSource, all_sections,
                                    window_absence)
 from web.service import WebService
 from test_embeddings import FakeModel, make_embedder
@@ -37,8 +37,15 @@ def pdf_bytes(*pages):
 
 
 def reading(generate, related=(), submitted=None):
-    """Lecture simulée par `generate` ; la relecture finale relègue seulement les numéros `related`."""
+    """Lecture simulée par `generate` ; la relecture finale relègue seulement les numéros `related`.
+
+    Le contrôle de fidélité juge chaque description fidèle.
+    """
     def answer(prompt, payload, schema):
+        if prompt.startswith(FIDELITY_PROMPT):
+            return Generation(content=json.dumps({'verdicts': [
+                dict(candidate=item['candidate'], error='', verdict='faithful', description='')
+                for item in json.loads(payload)['findings']]}))
         if prompt != VERIFY_PROMPT:
             return generate(prompt, payload, schema)
         data = json.loads(payload)
@@ -142,7 +149,7 @@ class WebTests(unittest.TestCase):
             if 'candidates' in data:
                 self.assertEqual(data['candidates'], {'0': 'Citation inventée'})
                 return Generation(content='{"findings": []}')
-            self.assertIn("Applique l'ensemble des conditions formulées dans la question", prompt)
+            self.assertIn('Apply all the conditions stated in the question', prompt)
             calls.append(data['text'])
             if len(calls) == 1:
                 findings = [
@@ -282,9 +289,10 @@ class WebTests(unittest.TestCase):
             mixed = self.client.post('/api/document-analysis',
                 data=dict(request, dossier_id='A', document_id=job['document_id']),
                 files={'file': ('rapport.pdf', content)})
-        reads = [call.args[0] for call in generate.call_args_list if call.args[0] != VERIFY_PROMPT]
-        self.assertEqual((len(reads), generate.call_count), (2, 4))
-        self.assertTrue(all(prompt.endswith('en') for prompt in reads))
+        reads = [call.args[0] for call in generate.call_args_list
+                 if call.args[0] != VERIFY_PROMPT and not call.args[0].startswith(FIDELITY_PROMPT)]
+        self.assertEqual((len(reads), generate.call_count), (2, 6))  # lecture, contrôle de fidélité et relecture finale par pièce
+        self.assertTrue(all('Output language: English.' in prompt for prompt in reads))
         self.assertEqual(wrong_scope.status_code, 404)
         self.assertEqual(mixed.status_code, 422)
         for response in (direct, registered):
@@ -422,7 +430,9 @@ class WebTests(unittest.TestCase):
         prompt, _, schema = generate.call_args_list[0].args
         self.assertIn('relevance', schema['$defs']['Finding']['required'])
         self.assertEqual(schema['$defs']['Finding']['properties']['relevance']['enum'], ['direct', 'related'])
-        self.assertIn('ne signale jamais qu\'une information y\nest absente', prompt)
+        self.assertIn('never report that a piece of information\nis absent from it', prompt)
+        # Sans langue d'interface transmise, les constats sont rédigés en anglais.
+        self.assertIn('Output language: English. Write every finding description in English', prompt)
         start, section, _ = flow(response)
         self.assertEqual((start['mode'], start['total'], start['document_sections']), ('full', 1, 1))
         self.assertEqual([item['relevance'] for item in section['findings']], ['direct', 'direct', 'related', 'related'])
@@ -616,7 +626,7 @@ class WebTests(unittest.TestCase):
             job = self.wait(self.upload().json()['job'])
             self.assertEqual(job['status'], 'done', job)
             artifact = self.service.artifact('A', job['document_id'])
-            self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v1-en')
+            self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v2-en')
             with patch.object(self.encoder, 'embed_query', wraps=self.encoder.embed_query) as encode:
                 response = self.client.post('/api/dossiers/A/search', json={'question': question})
                 self.assertEqual(response.status_code, 200, response.text)
@@ -1154,6 +1164,19 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': '  '}).status_code, 422)
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': 'x'}, headers={'Origin': 'https://example.org'}).status_code, 403)
         self.assertEqual(self.client.get('/api/dossiers/A/documents/..%2F..%2Fetc%2Fpasswd/file').status_code, 404)
+
+    def test_pdf_with_a_page_without_text_is_indexed_with_a_warning(self):
+        content = pdf_bytes('Lina a ete vue pres du hangar.', '', 'Elle portait un sac rouge.')
+        extracted = extract_pdf(BytesIO(content))
+        self.assertEqual(extracted.empty_pages, [2])
+        start = extracted.text.index('Elle portait')
+        self.assertEqual(extracted.page_range(start, start + 10), (3, 3))
+        self.assertEqual([p.start == p.end for p in extracted.pages], [False, True, False])
+        job = self.wait(self.upload(content=content).json()['job'])
+        self.assertEqual(job['status'], 'done', job)
+        self.assertEqual(job['page_count'], 3)
+        self.assertIn('1 page(s) sans texte numérique (2)', job['warning'])
+        self.assertIn('onglet OCR', job['warning'])
 
     def test_pdf_over_the_page_limit_is_refused_before_queueing(self):
         with patch('text_extraction.MAX_DOCUMENT_PAGES', 1):

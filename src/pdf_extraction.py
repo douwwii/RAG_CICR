@@ -1,4 +1,8 @@
-"""Extraction numérique uniquement ; positions dans un texte conservé intégralement."""
+"""Extraction numérique uniquement ; positions dans un texte conservé intégralement.
+
+Une page sans texte numérique (scan non transcrit) garde sa place avec une plage vide : les autres
+pages sont indexées et `empty_pages` la signale. Un PDF sans aucune page de texte est refusé.
+"""
 from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
@@ -30,6 +34,11 @@ class ExtractedPDF:
             raise ValueError('Extrait sans page source.')
         return pages[0], pages[-1]
 
+    @property
+    def empty_pages(self) -> list[int]:
+        """Pages physiques sans texte extrait : leur contenu n'est pas dans `text`."""
+        return [p.page for p in self.pages if p.start == p.end]
+
 
 def extract_pdf(path: Path | BinaryIO, *, max_pages: int = MAX_DOCUMENT_PAGES,
                 max_characters: int = MAX_DOCUMENT_CHARACTERS) -> ExtractedPDF:
@@ -48,13 +57,23 @@ def extract_pdf(path: Path | BinaryIO, *, max_pages: int = MAX_DOCUMENT_PAGES,
         if stream is not None and len(stream.get_data()) > 10_000_000:
             raise ValueError('Page trop complexe pour cette version locale.')
         text = page.extract_text() or ''
-        # Une page vide ou numérisée n'est jamais présentée comme ingérée avec succès.
-        if not text.strip():
-            raise ValueError(f'Page {number} sans texte numérique exploitable. Transcrivez le PDF depuis l’onglet OCR.')
-        part = text + ('\n\n' if number < len(reader.pages) else '')
+        # Page vide ou numérisée : plage vide, signalée par `empty_pages`, jamais présentée comme lue.
+        part = '' if not text.strip() else text + ('\n\n' if number < len(reader.pages) else '')
         parts.append(part)
         spans.append(PageSpan(number, cursor, cursor + len(part)))
         cursor += len(part)
         if cursor > max_characters:
             raise ValueError(f'Document trop long ({max_characters} caractères maximum).')
+    if not any(span.end > span.start for span in spans):
+        raise ValueError('PDF sans texte numérique exploitable sur aucune page : il semble numérisé. '
+                         'Transcrivez-le depuis l’onglet OCR.')
     return ExtractedPDF(''.join(parts), spans)
+
+
+def empty_pages_warning(pages: list[int]) -> str | None:
+    """Avertissement d'import pour les pages sans texte numérique, ou None."""
+    if not pages:
+        return None
+    shown = ', '.join(map(str, pages[:20])) + (f' et {len(pages) - 20} autres' if len(pages) > 20 else '')
+    return (f'{len(pages)} page(s) sans texte numérique ({shown}) : leur contenu n’est ni indexé ni recherchable. '
+            'Transcrivez le PDF depuis l’onglet OCR pour l’inclure.')

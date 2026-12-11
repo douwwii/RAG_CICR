@@ -27,7 +27,7 @@ class FakeInkling:
         page = payload['messages'][1]['content']
         return dict(done=True, done_reason='stop', message=dict(content=json.dumps(dict(
             transcription='Lina au hangar. ' + page, observations='Photo floue dans la marge.',
-            image_description='Un utilitaire blanc.' if page == 'Page physique 2.' else ''))))
+            image_description='Un utilitaire blanc.' if page == 'Physical page 2.' else ''))))
 
 class OCRTests(unittest.TestCase):
     def test_unlimited_generation_reaches_the_transport(self):
@@ -38,7 +38,7 @@ class OCRTests(unittest.TestCase):
             pdf = Path(directory) / 'scan.pdf'
             pdf.write_bytes(pdf_bytes('one'))
             save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
-            raw = '## Transcription\n\nTexte complet.\n\n## Observations\n\n## Descriptions d’image\n'
+            raw = '## Transcription\n\nTexte complet.\n\n## Observations\n\n## Image descriptions\n'
             response = dict(done=True, done_reason='stop', message=dict(content=raw))
             with patch.object(llm, 'installed_models', return_value={llm.config.model_name: 'digest'}), \
                     patch.object(llm, '_request', return_value=response) as request:
@@ -49,6 +49,13 @@ class OCRTests(unittest.TestCase):
             self.assertEqual(state['pages'][0]['observations'], '')
             self.assertEqual(state['pages'][0]['image_description'], '')
             self.assertEqual(state['pages'][0]['raw'], raw)
+            # Consigne en anglais ; les descriptions d'image suivent la langue du dossier, anglais par défaut.
+            system = request.call_args.args[1]['messages'][0]['content']
+            self.assertIn('briefly describe in English', system)
+            with patch.object(llm, 'installed_models', return_value={llm.config.model_name: 'digest'}), \
+                    patch.object(llm, '_request', return_value=response) as request:
+                transcribe(pdf, lambda _: None, transport=llm, renderer=lambda *_: b'image', language='es')
+            self.assertIn('briefly describe in Spanish', request.call_args.args[1]['messages'][0]['content'])
 
     def test_sections_keep_observations_out_of_indexed_text(self):
         raw = '## Transcription\r\n\r\nLigne 1\r\nLigne 2\r\n\r\n## Observations\r\n\r\nPhoto floue.'
@@ -57,9 +64,12 @@ class OCRTests(unittest.TestCase):
         self.assertEqual(page.observations, 'Photo floue.')
         with self.assertRaises(ValueError):
             parse_page(raw, require_description=True)
-        described = parse_page(raw + "\r\n## Descriptions d'image\r\nUn utilitaire blanc.",
+        described = parse_page(raw + "\r\n## Image descriptions\r\nUn utilitaire blanc.",
                                require_description=True)
         self.assertEqual(described.image_description, 'Un utilitaire blanc.')
+        # L'intitulé français des transcriptions antérieures reste lu.
+        legacy = parse_page(raw + "\r\n## Descriptions d'image\r\nUn utilitaire blanc.", require_description=True)
+        self.assertEqual(legacy.image_description, 'Un utilitaire blanc.')
         for invalid in ('## Transcription\nTexte sans observations.',
                         'Préambule\n' + raw,
                         raw + '\n## Transcription\nSection répétée.',
@@ -86,7 +96,7 @@ class OCRTests(unittest.TestCase):
     def test_prompt_change_preserves_the_previous_run(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            prompt = root / 'prompts/ocr/v3.txt'
+            prompt = root / 'prompts/ocr/v4-english.txt'
             prompt.parent.mkdir(parents=True)
             prompt.write_text('Anciennes consignes.')
             pdf = root / 'scan.pdf'
@@ -162,8 +172,8 @@ class OCRWebTests(unittest.TestCase):
     wait = test_web.WebTests.wait
     def test_review_edit_publish_and_scope(self):
         real = transcribe
-        def fake(pdf, progress):
-            return real(pdf, progress, transport=FakeInkling(), renderer=lambda *_: b'image')
+        def fake(pdf, progress, **options):
+            return real(pdf, progress, transport=FakeInkling(), renderer=lambda *_: b'image', **options)
         with patch('ocr.transcribe', fake):
             refused=self.client.post('/api/dossiers/A/ocr-imports',files={'file':('scan.pdf',pdf_bytes('one'),'application/pdf')})
             self.assertEqual(refused.status_code,400)
@@ -226,8 +236,8 @@ class OCRWebTests(unittest.TestCase):
         with patch.object(FakeInkling, '_request', return_value=dict(
             done=True, message=dict(content='## Transcription\n\n## Observations\n\n'
                                     '## Descriptions d’image\nUn utilitaire blanc.'),
-        )), patch('ocr.transcribe', wraps=lambda path, progress: transcribe(
-            path, progress, transport=FakeInkling(), renderer=lambda *_: b'image',
+        )), patch('ocr.transcribe', wraps=lambda path, progress, **options: transcribe(
+            path, progress, transport=FakeInkling(), renderer=lambda *_: b'image', **options,
         )):
             response = self.client.post('/api/dossiers/__ocr_workspace__/ocr-imports',
                                         files={'file': ('photo.pdf', pdf, 'application/pdf')})

@@ -5,10 +5,10 @@ import json
 import os
 from pathlib import Path
 
-from pdf_extraction import extract_pdf
+from pdf_extraction import empty_pages_warning, extract_pdf
 from passage_index import IndexedPassage, passage_id
 from segmentation import segment_document
-from prompt_languages import prompts_for, validate_language
+from prompt_languages import PROMPT_SET, prompts_for, validate_language
 
 
 def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progress, *, model_lock=None, coherent=False,
@@ -34,22 +34,22 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     elif extracted.text.strip():
         progress('Découpage thématique par Qwen')
         root = Path(__file__).resolve().parents[1]
-        prompt_version = 'v4-multilingual' if coherent else 'v2-exemples'
+        prompt_version = 'v5-english' if coherent else 'v2-exemples'
         prompt = (root / f'prompts/segmentation/{prompt_version}.txt').read_text(encoding='utf-8')
         retry_prompt = None
-        cut_prompt = (root / 'prompts/segmentation/cuts-v1.txt').read_text(encoding='utf-8')
+        cut_prompt = (root / 'prompts/segmentation/cuts-v2-english.txt').read_text(encoding='utf-8')
         if document_language is not None:
             bundle = prompts_for(document_language)
             prompt = bundle['segmentation']
             retry_prompt = bundle['segmentation_retry']
             cut_prompt = bundle['segmentation_cuts']
-            prompt_version = f'case-v1-{document_language}'
+            prompt_version = f'case-{PROMPT_SET}-{document_language}'
         # « copy » : Qwen recopie le texte, les points de coupe servent de secours. « cuts » : points de coupe d'emblée.
         method = os.environ.get('SPOC_SEGMENTATION', 'copy')
         if method not in ('copy', 'cuts'):
             raise ValueError('SPOC_SEGMENTATION doit valoir « copy » ou « cuts ».')
         if method == 'cuts':
-            prompt_version += '+cuts-v1'
+            prompt_version += '+cuts-v2'
         if windowed:
             from long_segmentation import segment_long_document
             run = segment_long_document(
@@ -104,7 +104,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     pipeline = ('local_text_v1' if is_text else
                 ('context_coherent_v1' if coherent else 'strict_v1') +
                 ('+windows-v1' if windowed else '') +
-                ('+cuts-v1' if run and any(a.method == 'cuts' for a in run.attempts) else ''))
+                ('+cuts-v2' if run and any(a.method == 'cuts' for a in run.attempts) else ''))
     artifact = dict(pipeline=pipeline,
                     extraction_kind='text' if is_text else 'ocr' if is_ocr else 'digital',
                     text=extracted.text, pages=[asdict(p) for p in extracted.pages],
@@ -134,4 +134,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
                        'en extraits techniques du texte original.')
         else:
             warning = 'Découpage thématique indisponible : extraits techniques du texte original.'
+    if not is_text and not is_ocr:
+        empty = empty_pages_warning(extracted.empty_pages)
+        warning = ' '.join(filter(None, (empty, warning))) or None
     return len(extracted.pages), len(passages), warning

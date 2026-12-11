@@ -15,9 +15,11 @@ from config import MAX_DOCUMENT_CHARACTERS, MAX_DOCUMENT_PAGES, ROOT, OllamaConf
 from file_storage import sha256_stream
 from ollama_client import OllamaClient
 from pdf_extraction import ExtractedPDF, PageSpan
+from prompt_languages import language_name
 
 
 MAX_IMAGE_DESCRIPTION_LENGTH = 2000
+PROMPT_FILE = 'prompts/ocr/v4-english.txt'
 
 
 class OCRPage(BaseModel):
@@ -40,12 +42,14 @@ def parse_page(raw, *, require_description=False):
         page = OCRPage.model_validate_json(raw)
     else:
         sections = re.split(
-            r"^##[ \t]+(Transcription|Observations|Descriptions d[’']image)[ \t]*\r?$",
+            r"^##[ \t]+(Transcription|Observations|Image descriptions|Descriptions d[’']image)[ \t]*\r?$",
             raw, flags=re.MULTILINE,
         )
-        headings = [heading.replace("'", '’') for heading in sections[1::2]]
+        # Intitulé anglais du prompt actuel ; l'intitulé français des transcriptions antérieures reste lu.
+        headings = ['Image descriptions' if heading.startswith('Descriptions') else heading
+                    for heading in sections[1::2]]
         expected = ['Transcription', 'Observations']
-        if sections[0].strip() or headings not in (expected, expected + ['Descriptions d’image']):
+        if sections[0].strip() or headings not in (expected, expected + ['Image descriptions']):
             raise ValueError('Réponse OCR invalide : sections absentes ou dans le mauvais ordre.')
         fields = dict(zip(
             ('transcription', 'observations', 'image_description'),
@@ -53,7 +57,7 @@ def parse_page(raw, *, require_description=False):
         ))
         page = OCRPage.model_validate(fields)
     if require_description and 'image_description' not in page.model_fields_set:
-        raise ValueError('Réponse OCR incomplète : section Descriptions d’image absente.')
+        raise ValueError('Réponse OCR incomplète : section des descriptions d’image absente.')
     return page
 
 
@@ -74,7 +78,9 @@ def client():
         timeout_seconds=None, num_predict=-1, think=False))
 
 
-def transcribe(pdf, progress, *, transport=None, renderer=None):
+def transcribe(pdf, progress, *, transport=None, renderer=None, language=None):
+    """Transcrit le PDF page par page ; les descriptions d'image sont rédigées dans `language`
+    (langue du dossier), en anglais si elle n'est pas définie."""
     pdf = Path(pdf)
     path = sidecar(pdf)
     state = json.loads(path.read_text(encoding='utf-8'))
@@ -83,7 +89,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
     digest = models.get(llm.config.model_name)
     if not digest:
         raise ValueError('Modèle Inkling absent. Vérifiez le tunnel et SPOC_OCR_MODEL.')
-    prompt = (ROOT / 'prompts/ocr/v3.txt').read_text(encoding='utf-8')
+    prompt = (ROOT / PROMPT_FILE).read_text(encoding='utf-8').replace('{language}', language_name(language))
     with pdf.open('rb') as stream:
         reader = PdfReader(stream)
         if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_DOCUMENT_PAGES:
@@ -134,7 +140,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None):
                 stream=False, think=False,
                 options=dict(temperature=0, num_predict=llm.config.num_predict), messages=[
                     dict(role='system', content=prompt),
-                    dict(role='user', content=f'Page physique {number}.',
+                    dict(role='user', content=f'Physical page {number}.',
                          images=[base64.b64encode(image).decode()])]))
         if response.get('done') is not True or response.get('done_reason') == 'length':
             raise ValueError('Réponse OCR incomplète. Réessayez cette page.')

@@ -17,9 +17,9 @@ class Model:
     def generate(self, prompt, text, schema):
         self.calls += 1
         payload = json.loads(text)
-        if 'extraits' in payload:
+        if 'excerpts' in payload:
             # Question générale : citer le premier extrait, sinon la première référence de synthèse.
-            ids = [e['id'] for e in payload['extraits']] or [r for s in payload['synthese'] for r in s['sources']]
+            ids = [e['id'] for e in payload['excerpts']] or [r for s in payload['summary'] for r in s['sources']]
             return SimpleNamespace(content=json.dumps(dict(
                 claims=[dict(text='Réponse attribuée à une pièce.', source_ids=ids[:1])], limits='Extraits partiels.')))
         items = payload['items']
@@ -49,11 +49,29 @@ class SummaryTests(unittest.TestCase):
             self.assertGreater(model.calls, calls)
 
     def test_unknown_reference_rejected(self):
+        seen = {}
+
         class Invented(Model):
-            def generate(self, *args):
-                return SimpleNamespace(content=json.dumps(dict(claims=[dict(text='Affirmation', source_ids=['invented'])], limits='')))
-        with self.assertRaisesRegex(ValueError, 'inconnue'):
-            generate(Invented(), [dict(text='Source', source_ids=['known'])], 'fr')
+            def generate(self, prompt, text, schema):
+                seen.update(payload=json.loads(text), schema=schema)
+                return SimpleNamespace(content=json.dumps(dict(claims=[
+                    dict(text='Affirmation sourcée', source_ids=['R1']),
+                    dict(text='Affirmation', source_ids=['invented'])], limits='')))
+        result = generate(Invented(), [dict(text='Source', source_ids=['known'])], 'fr')
+        # Le modèle ne voit que des alias courts contraints par le schéma ; un alias inconnu est écarté.
+        self.assertEqual(seen['payload']['items'][0]['source_ids'], ['R1'])
+        self.assertEqual(seen['schema']['$defs']['Claim']['properties']['source_ids']['items']['enum'], ['R1'])
+        self.assertEqual(result['claims'], [dict(text='Affirmation sourcée', source_ids=['known'])])
+
+    def test_theme_with_an_unknown_reference_keeps_the_other_claims(self):
+        class Invented(Model):
+            def generate(self, prompt, text, schema):
+                return SimpleNamespace(content=json.dumps(dict(themes=[dict(title='Thème', limits='', claims=[
+                    dict(text='Sourcée', source_ids=['1']), dict(text='Inventée', source_ids=['9'])])])))
+        with tempfile.TemporaryDirectory() as directory:
+            store = SummaryStore(Path(directory) / 'summary.sqlite')
+            themes = build_themes(store, Invented(), [dict(text='Élément', source_ids=['original-a'])], 'fr', 'v1')
+        self.assertEqual(themes[0]['claims'], [dict(text='Sourcée', source_ids=['original-a'])])
 
     def test_oversized_context_rejected(self):
         with self.assertRaisesRegex(ValueError, 'volumineux'):
@@ -77,14 +95,25 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual(result['claims'], [dict(text='Selon le témoin, la cellule était surpeuplée.',
                                                  source_ids=['ref-b', 'window-1'])])
         self.assertEqual(result['rejected'], 1)
-        self.assertEqual([e['id'] for e in seen['payload']['extraits']], ['E1', 'E2'])
-        self.assertEqual(seen['payload']['extraits'][1]['texte'], 'Second extrait.')
-        self.assertEqual(seen['payload']['synthese'][0]['sources'], ['S1'])
+        self.assertEqual([e['id'] for e in seen['payload']['excerpts']], ['E1', 'E2'])
+        self.assertEqual(seen['payload']['excerpts'][1]['text'], 'Second extrait.')
+        self.assertEqual(seen['payload']['summary'][0]['sources'], ['S1'])
         enum = seen['schema']['$defs']['AnswerClaim']['properties']['source_ids']['items']['enum']
         self.assertEqual(enum, ['E1', 'E2', 'S1'])
-        # Le prompt des questions interdit de conclure à une absence dans le dossier.
-        self.assertIn('N\'écris jamais qu\'une information est absente', seen['prompt'])
-        self.assertNotIn('Maximum 3 propositions', seen['prompt'])
+        # Le prompt, en anglais, interdit de conclure à une absence dans le dossier.
+        self.assertIn('Never write that a piece of information is absent', seen['prompt'])
+        self.assertNotIn('At most 3 short claims', seen['prompt'])
+        # La langue de réponse (celle de l'interface) est nommée et s'impose aux extraits d'une autre langue.
+        self.assertIn('Output language: French. Write every claim and the limits in French', seen['prompt'])
+        # Elle est rappelée en dernier dans le message, après les extraits.
+        self.assertEqual(list(seen['payload'])[-1], 'answer_language')
+        self.assertEqual(seen['payload']['answer_language'], 'French')
+        answer_question(Reader(), 'What do the witnesses say?', extracts, synthesis, 'es')
+        self.assertIn('Output language: Spanish.', seen['prompt'])
+        self.assertEqual(seen['payload']['answer_language'], 'Spanish')
+        # Sans langue connue, la réponse est en anglais.
+        answer_question(Reader(), 'Que disent les témoins ?', extracts, synthesis, None)
+        self.assertEqual(seen['payload']['answer_language'], 'English')
 
     def test_theme_can_cite_multiple_pieces_with_original_references(self):
         with tempfile.TemporaryDirectory() as directory:

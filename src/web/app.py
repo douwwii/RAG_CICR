@@ -119,7 +119,7 @@ class SearchRequest(BaseModel):
 
 class GeneralQuestion(BaseModel):
     question: str = Field(min_length=1, max_length=2000)
-    language: DocumentLanguage = 'fr'
+    language: DocumentLanguage = 'en'
 
 
 class ExcerptTranslationRequest(BaseModel):
@@ -278,7 +278,7 @@ def create_app(factory=WebService):
     async def document_analysis(
         request: Request,
         question: str = Form(min_length=1, max_length=2000),
-        language: DocumentLanguage = Form('fr'),
+        language: DocumentLanguage = Form('en'),
         dossier_id: str | None = Form(None),
         document_id: str | None = Form(None),
         file: UploadFile | None = File(None),

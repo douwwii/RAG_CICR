@@ -91,6 +91,32 @@ class OllamaClientTests(unittest.TestCase):
         self.assertEqual(request.call_args.kwargs['timeout'], 5.0)
         self.assertEqual((result.server_seconds, result.generation_seconds, result.output_tokens), (2, 1, 12))
 
+    def test_length_limits_get_a_grammar_margin_then_cut_at_a_boundary(self):
+        schema = {'type': 'object', 'properties': {
+            'claims': {'type': 'array', 'items': {'$ref': '#/$defs/Claim'}},
+            'note': {'anyOf': [{'type': 'string', 'maxLength': 10}, {'type': 'null'}]}},
+            '$defs': {'Claim': {'type': 'object', 'properties': {'text': {'type': 'string', 'maxLength': 40}}}}}
+        long_claim = 'Premier fait bien établi ici. Second fait qui dépasse la limite'
+        content = json.dumps({'claims': [{'text': long_claim}, {'text': 'court'}], 'note': 'un mot de trop'})
+        response = io.BytesIO(json.dumps({'message': {'content': content}, 'done': True}).encode())
+        with patch('ollama_client.urlopen', return_value=response) as request:
+            result = OllamaClient(OllamaConfig()).generate('Consigne', TEXT, schema)
+        sent = json.loads(request.call_args.args[0].data)['format']
+        self.assertEqual(sent['$defs']['Claim']['properties']['text']['maxLength'], 60)
+        self.assertEqual(schema['$defs']['Claim']['properties']['text']['maxLength'], 40)
+        value = json.loads(result.content)
+        self.assertEqual(value['claims'], [{'text': 'Premier fait bien établi ici.'}, {'text': 'court'}])
+        self.assertEqual(value['note'], 'un mot de')
+        self.assertTrue(long_claim.startswith(value['claims'][0]['text']))
+
+    def test_content_within_limits_is_kept_verbatim(self):
+        schema = {'type': 'object', 'properties': {'text': {'type': 'string', 'maxLength': 40}}}
+        content = '{ "text" :  "court" }'
+        response = io.BytesIO(json.dumps({'message': {'content': content}, 'done': True}).encode())
+        with patch('ollama_client.urlopen', return_value=response):
+            result = OllamaClient(OllamaConfig()).generate('Consigne', TEXT, schema)
+        self.assertEqual(result.content, content)
+
     def test_truncated_attempt_keeps_partial_model_response(self):
         client = OllamaClient(OllamaConfig())
         with patch.object(client, '_request', return_value={

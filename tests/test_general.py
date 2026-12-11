@@ -102,10 +102,10 @@ class GeneralTests(unittest.TestCase):
         class Reader(Model):
             def generate(self, prompt, text, schema):
                 payload = json.loads(text)
-                if 'extraits' not in payload:
+                if 'excerpts' not in payload:
                     return super().generate(prompt, text, schema)
                 seen.append((prompt, payload))
-                alias = next(e['id'] for e in payload['extraits'] if 'acquittement' in e['texte'])
+                alias = next(e['id'] for e in payload['excerpts'] if 'acquittement' in e['text'])
                 return SimpleNamespace(content=json.dumps(dict(claims=[
                     dict(text='La défense demande l’acquittement.', source_ids=[alias])], limits='')))
 
@@ -117,9 +117,9 @@ class GeneralTests(unittest.TestCase):
         search.assert_called_once()
         self.assertNotIn('mode', search.call_args.kwargs)
         prompt, payload = seen[0]
-        self.assertEqual({e['texte'] for e in payload['extraits']}, {defense, witness})
-        self.assertTrue(payload['synthese'])
-        self.assertIn('Ne prête jamais à une partie', prompt)
+        self.assertEqual({e['text'] for e in payload['excerpts']}, {defense, witness})
+        self.assertTrue(payload['summary'])
+        self.assertIn('Never ascribe to one party what another says', prompt)
         # Citation : une plage exacte de la pièce, résolue par la route des sources de l'instantané.
         body = response.json()
         ref = body['claims'][0]['source_ids'][0]

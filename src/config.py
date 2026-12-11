@@ -42,7 +42,7 @@ class OllamaConfig(BaseModel):
     model_config = ConfigDict(strict=True, extra='forbid', frozen=True)
 
     base_url: str = Field(default='http://127.0.0.1:11435', pattern=r'^https?://[^\s]+$')
-    model_name: NonBlankText = 'qwen3.8:27b-mlx'
+    model_name: NonBlankText = 'qwen4:35b-a3b-nvfp4'
     timeout_seconds: float | None = Field(default=90.0, gt=0, allow_inf_nan=False)
     temperature: float = Field(default=0.0, ge=0, allow_inf_nan=False)
     num_predict: Literal[-1] | Annotated[int, Field(ge=1)] = 4096

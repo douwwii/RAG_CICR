@@ -9,9 +9,10 @@ import time
 from urllib.request import urlopen
 
 from ollama_client import OllamaClient
+from prompt_languages import output_rule
 from segmentation_schemas import GenerationError
 from summaries import (PROMPT, QUESTION_PROMPT, SummaryStore, answer_question, build_node, fingerprint,
-                       summary_items, build_themes, THEME_PROMPT)
+                       summary_items, build_themes, THEME_PROMPT, ANSWER_SUBJECT)
 
 # Questions générales : passages trouvés par la recherche du mode Recherche, puis synthèse.
 QUESTION_CANDIDATES = 20
@@ -207,7 +208,8 @@ class GeneralService:
     def build(self, snapshot, cancel):
         revision = snapshot['revision']
         try:
-            client = self.client(background=True)
+            # Les thèmes peuvent dépasser 1 800 jetons (Qwen 4 sur le banc Mancha, 10 décembre 2026).
+            client = self.client(background=True, timeout=180.0, num_predict=4096)
             store = self.scoped(snapshot['dossier'])
             args = (store, client)
             language, profile = snapshot['language'], snapshot['profile']
@@ -240,7 +242,7 @@ class GeneralService:
                 self.states.pop(revision, None)
         except Exception as exc:
             reason = exc.kind if isinstance(exc, GenerationError) else type(exc).__name__
-            logging.getLogger(__name__).warning('Préparation de synthèse interrompue (%s)', reason)
+            logging.getLogger(__name__).warning('Préparation de synthèse interrompue (%s) : %s', reason, exc)
             with self.lock:
                 error = 'qwen_unreachable' if reason in {'connection', 'timeout'} else None
                 self.states[revision] = ('error', error)
@@ -263,7 +265,7 @@ class GeneralService:
             raise GeneralQuestionError(SUMMARY_MISSING, 409)
         # La réponse dépend de la synthèse, des passages indexés et du prompt : la clé couvre les trois,
         # et une question répétée ne relance ni la recherche ni le modèle.
-        key = fingerprint([revision, snapshot['index_revision'], QUESTION_PROMPT, QUESTION_CANDIDATES,
+        key = fingerprint([revision, snapshot['index_revision'], QUESTION_PROMPT, output_rule(language, ANSWER_SUBJECT), QUESTION_CANDIDATES,
                            PASSAGE_BUDGET, SYNTHESIS_BUDGET, question, language])
         with self.lock:
             cached = self.answers.get(key)

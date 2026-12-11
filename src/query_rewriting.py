@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from segmentation_schemas import GenerationError
 from prompt_languages import prompts_for, validate_language
 
-PROMPT = (Path(__file__).resolve().parents[1] / 'prompts/query_rewriting/v5-multilingual.txt').read_text(encoding='utf-8')
+PROMPT = (Path(__file__).resolve().parents[1] / 'prompts/query_rewriting/v6-english.txt').read_text(encoding='utf-8')
 _COMMON_CAPITALS = set('Qui Que Quel Quelle Quels Quelles Où Quand Pourquoi Comment Dans Le La Les Un Une Est Qu Je Il Elle Ce Ces Peut À A Y On Et Bonjour Salut Pouvez Peux Pourriez J L Personne Lieu Date Déclarations Témoignage Raisons Informations Éléments Origine Confirmation Vérification Source Identité'.split())
 _COMMON_CAPITALS.update('What Where When Who Which Why How Is Are Was Were Did Does Do Can Could The A An Has Have Qué Cuál Cuáles Quién Quiénes Dónde Cuándo Cómo Por El Los Las Se Puede Está Hay'.split())
 _NEGATION = r"\b(?:ne|pas|sans|jamais|aucun|aucune|ni|not|no|never|without|neither|nunca|sin|ningún|ninguna|لا|لم|لن|ليس|بدون)\b|\bn[’']"
