@@ -2,7 +2,7 @@
 
 Protocole pour déterminer, sur un document réel, quelles fonctionnalités de Sillage sont fonctionnelles. Il passe par l’application en marche (API locale puis interface), avec les vrais modèles. Il complète les [tests unitaires](../../README.md#vérifications), qui vérifient les contrats avec des modèles simulés.
 
-Un banc = un sous-dossier (`<banc>/`) pour un document. Bancs : [koblenz](koblenz/README.md), [mancha](mancha/README.md).
+Un banc = un sous-dossier (`<banc>/`) pour un document. Bancs : [koblenz](koblenz/README.md) ; `mancha/` (pièces réelles) reste local, hors dépôt.
 
 ## Principes
 
@@ -36,7 +36,7 @@ Relever dans `gel/` : commit Git et état de l’arbre, `GET /api/health`, `GET 
 - un fichier texte, pour l’import sans Qwen et le dépôt direct en analyse ;
 - un scan sans couche de texte (pages rastérisées), avec le texte pypdf des mêmes pages comme vérité terrain de l’OCR.
 
-Le manifeste `corpus.json` donne pour chaque pièce ses pages dans le document source, son nombre de caractères et son empreinte. Pour une source déjà découpée en plusieurs PDF, `source_dir`, `source_glob` et `source_number_pattern` désignent les fichiers et leur numéro ; `allow_empty_pages` accepte les pièces qui contiennent des pages sans texte (comptées dans `pages_without_text`). `question_languages` et `cross_languages` fixent les langues admises dans la référence et les quotas de questions dans une autre langue que celle du dossier (exemple : [mancha](mancha/corpus.config.json)).
+Le manifeste `corpus.json` donne pour chaque pièce ses pages dans le document source, son nombre de caractères et son empreinte. Pour une source déjà découpée en plusieurs PDF, `source_dir`, `source_glob` et `source_number_pattern` désignent les fichiers et leur numéro ; `allow_empty_pages` accepte les pièces qui contiennent des pages sans texte (comptées dans `pages_without_text`). `question_languages` et `cross_languages` fixent les langues admises dans la référence et les quotas de questions dans une autre langue que celle du dossier (exemple : `mancha/corpus.config.json` (local)).
 
 ### 2. Référence
 
