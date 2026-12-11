@@ -22,7 +22,7 @@ Sillage permet d’importer des PDF et des fichiers texte dans un dossier, d’y
 
 Lire seulement le document correspondant à la tâche.
 
-Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modèles dans `prompts/` et les tests automatisés dans `tests/`. Les protocoles de mesure sont dans `experiments/`. Les stockages locaux du catalogue et des index sont décrits dans l’[architecture](wiki/Architecture.md#autorités-et-persistance).
+Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modèles dans `prompts/` et les tests automatisés dans `tests/`. Le banc fonctionnel (protocole, références Coblence et Mancha) est dans `experiments/fonctionnel/`. Les stockages locaux du catalogue et des index sont décrits dans l’[architecture](wiki/Architecture.md#autorités-et-persistance).
 
 ## Version de référence
 
@@ -30,7 +30,7 @@ Le code applicatif se trouve dans `src/` et `frontend/`, les consignes des modè
 - Préparation des champs : contexte de la personne explicitement associée.
 - PDF : segmentation cohérente avec le prompt multilingue V4, puis subdivisions adaptées au tokenizer si nécessaire.
 - Recherche : mode sémantique uniquement, filtrage par dossier et documents, 50 candidats par défaut, reranking V3 ; deux curseurs de 1 à 100 règlent les candidats et les extraits affichés (5 par défaut).
-- Interface : français, anglais, espagnol et arabe ; lecture RTL pour l'arabe.
+- Interface : français, anglais, espagnol et arabe ; lecture RTL pour l'arabe ; thèmes nuit (par défaut) et jour.
 - Langue majoritaire par dossier : choix indépendant de l’interface pour les consignes Qwen et la reformulation des recherches ; voir le [guide](README-web.md#langue-majoritaire-du-dossier).
 - Stockages : catalogue SQLite, tâches SQLite, carnet de l’enquêteur et journal des recherches (`workspace.sqlite`, schéma v3 migré automatiquement), Qdrant local et fichiers sources/artefacts.
 
@@ -67,4 +67,4 @@ Les dépendances nécessaires à la suite complète sont dans `requirements-dev.
 
 Le dossier est sélectionné explicitement ; un nom n'est jamais une clé d'identité. Les passages doivent rester alignés avec leur texte source et leurs pages physiques. Un score cosinus ou un jugement Qwen n'est pas une probabilité de vérité.
 
-L’import numérique refuse les pages sans texte extractible ; les scans passent par l’onglet [Numériser un scan](README-web.md#ocr-inkling). Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.
+L’import numérique indexe seulement les pages qui ont un texte extractible et signale les autres dans un avertissement ; un PDF sans aucun texte est refusé. Les scans passent par l’onglet [Numériser un scan](README-web.md#ocr-inkling). Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.

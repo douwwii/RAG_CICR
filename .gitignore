@@ -18,6 +18,7 @@ web_data/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+.playwright-cli/
 
 # Sorties locales ; seuls les rapports de output/pdf/ sont versionnés
 /tmp/
@@ -25,3 +26,5 @@ frontend/*.tsbuildinfo
 !/output/pdf/
 experiments/*/results*/
 experiments/multilingual/raw.json
+# Données locales des anciens bancs retirés du dépôt (code dans l'historique git)
+experiments/mancha4/
