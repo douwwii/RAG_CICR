@@ -1,4 +1,11 @@
-import { ArrowLeft, FileText, Pencil, Plus, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  FileText,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Search,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../../api/client";
 import type { NamesApi } from "../../hooks/useNames";
@@ -215,10 +222,10 @@ export function ProfileView({
   function sourceActions(excerpt: Excerpt) {
     const pinned = workspace.find(excerpt.document_id, excerpt.text);
     return (
-      <div className="chronology-actions">
+      <div className="profile-source-actions">
         <button
           type="button"
-          className="general-citation"
+          className="profile-citation"
           onClick={() =>
             onOpen({
               document_id: excerpt.document_id,
@@ -286,23 +293,31 @@ export function ProfileView({
 
   return (
     <article className="profile" aria-label={`${t("Profil")} : ${title}`}>
-      <div className="workspace-section-actions">
+      <div className="profile-back">
         <Button type="button" variant="ghost" onClick={onBack}>
           <ArrowLeft size={15} aria-hidden="true" className="flip-rtl" />
           {t("Retour aux protagonistes")}
         </Button>
       </div>
       <header className="profile-head">
-        <div>
+        <div className="profile-identity">
           <h3>
-            <bdi>{title || t("Chargement du profil…")}</bdi>
+            {title ? (
+              <bdi>{title}</bdi>
+            ) : (
+              <>
+                <span
+                  className="skeleton profile-title-skeleton"
+                  aria-hidden="true"
+                />
+                <span className="sr-only">{t("Chargement du profil…")}</span>
+              </>
+            )}
           </h3>
           <p className="profile-tags">
-            {kind && (
-              <span className="workspace-tag">{t(kindLabel[kind])}</span>
-            )}
+            {kind && <span className="people-kind">{t(kindLabel[kind])}</span>}
             {entity?.role && (
-              <span className="workspace-tag profile-role">
+              <span className="people-role" data-role={entity.role}>
                 {t(roleLabel[entity.role])}
               </span>
             )}
@@ -336,7 +351,7 @@ export function ProfileView({
             </p>
           )}
         </div>
-        <div className="workspace-actions">
+        <div className="profile-actions">
           {entity && (
             <Button
               type="button"
@@ -447,15 +462,15 @@ export function ProfileView({
             </details>
           )}
           {relations.length > 0 && (
-            <div className="workspace-group">
+            <div className="profile-group">
               <h5>
                 {t("Relations")} ({relations.length})
               </h5>
-              <ul className="workspace-relations">
+              <ul className="profile-relations">
                 {relations.map((r) => (
                   <li
                     key={r.relation_id}
-                    className="workspace-relation"
+                    className="profile-relation"
                     data-status={r.status}
                   >
                     <div>
@@ -472,15 +487,15 @@ export function ProfileView({
             </div>
           )}
           {events.length > 0 && (
-            <div className="workspace-group">
+            <div className="profile-group">
               <h5>
                 {t("Événements")} ({events.length})
               </h5>
-              <ul className="workspace-relations">
+              <ul className="profile-relations">
                 {events.map((e) => (
                   <li
                     key={e.event_id}
-                    className="workspace-relation"
+                    className="profile-relation"
                     data-status={e.status}
                   >
                     <div>
@@ -504,29 +519,32 @@ export function ProfileView({
           <span className="provenance">{t("Relevé automatique")}</span>{" "}
           {t("Ce que disent les pièces")}
         </h4>
-        <p className="workspace-hint">
+        <p className="people-hint">
           {t(
             "Relevé de ce que disent les pièces, pas un fait établi. Chaque citation a été retrouvée mot pour mot dans sa pièce ; le libellé qui la résume est proposé par Qwen.",
           )}
         </p>
         {loaded?.error && (
-          <p className="workspace-hint is-problem" role="alert">
+          <p className="error-message" role="alert">
             {loaded.error}
           </p>
         )}
         {!loaded && (
-          <p className="workspace-empty" role="status">
-            {t("Chargement du profil…")}
-          </p>
+          <div className="profile-loading" role="status">
+            <span className="sr-only">{t("Chargement du profil…")}</span>
+            <span className="skeleton" aria-hidden="true" />
+            <span className="skeleton" aria-hidden="true" />
+            <span className="skeleton" aria-hidden="true" />
+          </div>
         )}
         {status === "unavailable" && (
-          <p className="workspace-banner" role="status">
+          <p className="notice notice-warning" role="status">
             {t("Dossier archivé : le relevé des pièces n’est pas consultable.")}
           </p>
         )}
         {status === "missing" && !loaded?.error && (
-          <div className="workspace-section-actions">
-            <p className="workspace-hint">
+          <div className="notice">
+            <p>
               {t("Le relevé des noms de ce dossier n’est pas encore préparé.")}
             </p>
             {!readOnly && (
@@ -542,17 +560,18 @@ export function ProfileView({
           </div>
         )}
         {status === "preparing" && (
-          <p className="workspace-banner" role="status">
+          <p className="processing-note" role="status">
+            <LoaderCircle size={16} aria-hidden="true" className="spin" />
             {t("Préparation du relevé")}…
           </p>
         )}
         {status === "error" && (
-          <p className="workspace-hint is-problem" role="alert">
+          <p className="error-message" role="alert">
             {t("La préparation du relevé a échoué.")}
           </p>
         )}
         {entity && status === "ready" && loaded && !loaded.names.length && (
-          <p className="workspace-empty">
+          <p className="people-empty">
             {t(
               "Aucun nom relevé ne correspond au nom ou aux variantes de ce protagoniste. Ajoutez une variante telle qu’elle est écrite dans les pièces.",
             )}
@@ -578,7 +597,7 @@ export function ProfileView({
                         <p className="profile-detail-label" dir="auto">
                           {detail.label}
                         </p>
-                        <figure className="workspace-quote-block">
+                        <figure className="profile-quote-block">
                           <figcaption className="provenance provenance-source">
                             {t(
                               detail.content_kind === "image_description"
@@ -587,7 +606,7 @@ export function ProfileView({
                             )}
                           </figcaption>
                           <TranslatableExcerpt
-                            className="workspace-quote"
+                            className="profile-quote"
                             dossier={dossier}
                             documentLanguage={documentLanguage}
                             text={detail.quote}
@@ -609,12 +628,12 @@ export function ProfileView({
               {t("Présence dans les pièces")} ({occurrences.total}{" "}
               {t(occurrences.total > 1 ? "occurrences" : "occurrence")})
             </h5>
-            <p className="workspace-hint" dir="auto">
+            <p className="people-hint" dir="auto">
               {t("Écritures cherchées mot pour mot")} :{" "}
               {(loaded?.forms ?? []).join(" ; ")}
             </p>
             {!occurrences.documents.length && (
-              <p className="workspace-empty">
+              <p className="people-empty">
                 {t("Aucune occurrence exacte dans les pièces publiées.")}
               </p>
             )}
@@ -631,7 +650,7 @@ export function ProfileView({
                 <ul>
                   {document.excerpts.map((excerpt) => (
                     <li key={excerpt.start} className="profile-detail">
-                      <figure className="workspace-quote-block">
+                      <figure className="profile-quote-block">
                         <figcaption className="provenance provenance-source">
                           {t(
                             excerpt.content_kind === "image_description"
@@ -639,7 +658,7 @@ export function ProfileView({
                               : "Extrait exact de la pièce",
                           )}
                         </figcaption>
-                        <blockquote className="workspace-quote" dir="auto">
+                        <blockquote className="profile-quote" dir="auto">
                           {highlighted(excerpt)}
                         </blockquote>
                       </figure>
@@ -652,7 +671,7 @@ export function ProfileView({
                   ))}
                 </ul>
                 {document.count > document.shown && (
-                  <p className="workspace-hint">
+                  <p className="people-hint">
                     {t(
                       "Seuls les premiers extraits sont affichés ; la recherche dans le dossier donne les autres passages.",
                     )}
@@ -675,7 +694,7 @@ export function ProfileView({
                     <strong>{mention.date_start ?? mention.date_text}</strong> ·{" "}
                     {mention.label}
                   </p>
-                  <blockquote className="workspace-quote" dir="auto">
+                  <blockquote className="profile-quote" dir="auto">
                     {mention.quote}
                   </blockquote>
                   {sourceActions({
@@ -709,14 +728,14 @@ export function ProfileView({
         {automatic && automatic.suggestions.length > 0 && (
           <div className="profile-block">
             <h5>{t("Rapprochements proposés")}</h5>
-            <p className="workspace-hint">
+            <p className="people-hint">
               {t(
                 "Ces écritures pourraient désigner le même protagoniste. Rien n’est réuni sans votre décision.",
               )}
             </p>
             <ul className="detected-names-list">
               {automatic.suggestions.map((link) => (
-                <li key={link.name_id} className="workspace-entity">
+                <li key={link.name_id} className="profile-suggestion">
                   <div>
                     {nameChip(link)}{" "}
                     <small>

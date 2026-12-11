@@ -102,26 +102,34 @@ export function NamesCard({
         <h2>{t("Protagonistes et noms du dossier")}</h2>
       </div>
       {names.error && (
-        <p className="general-error" role="alert">
+        <p className="error-message" role="alert">
           {names.error}
         </p>
       )}
       {data?.status === "preparing" && (
-        <p className="general-progress" role="status">
-          <LoaderCircle size={16} aria-hidden="true" />
+        <p className="processing-note" role="status">
+          <LoaderCircle size={16} aria-hidden="true" className="spin" />
           {t("Préparation du relevé")} : {data.progress?.done ?? 0} /{" "}
           {data.progress?.total ?? 0} {t("sections lues")}
         </p>
       )}
       {data?.status === "error" && (
-        <p className="general-error" role="alert">
+        <p className="error-message" role="alert">
           {data.error === "qwen_unreachable"
             ? t("Qwen est injoignable : le relevé n’a pas pu être préparé.")
             : t("La préparation du relevé a échoué.")}
         </p>
       )}
+      {!data && !names.error && (
+        <div className="names-card-loading" role="status">
+          <span className="sr-only">{t("Chargement du relevé…")}</span>
+          <span className="skeleton" aria-hidden="true" />
+          <span className="skeleton" aria-hidden="true" />
+          <span className="skeleton" aria-hidden="true" />
+        </div>
+      )}
       {!entries.length && data && data.status !== "preparing" && (
-        <p>
+        <p className="names-card-empty">
           {t(
             data.status === "ready"
               ? "Aucun nom n’a été relevé dans les pièces."
@@ -183,7 +191,7 @@ export function NamesCard({
       })}
       {entries.length > 0 && (
         <>
-          <div className="general-actions">
+          <div className="names-card-actions">
             <Button
               type="button"
               variant="outline"
@@ -207,7 +215,7 @@ export function NamesCard({
               </Button>
             )}
           </div>
-          <p className="general-note">
+          <p className="names-card-note">
             {mine > 0 && (
               <>
                 <span className="names-card-legend" aria-hidden="true" />

@@ -1,0 +1,164 @@
+/*
+ * Sillage — jetons de design.
+ * Direction « Sillage de nuit » : bleu de Prusse, écume, et un fanal ambre
+ * réservé à ce qui a été trouvé dans les pièces et à l’action principale.
+ * Le thème « jour » reprend la même structure ; les composants n’utilisent
+ * que ces variables, jamais de valeur brute.
+ */
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/literata/opsz.css";
+@import "@fontsource-variable/literata/opsz-italic.css";
+@import "@fontsource-variable/noto-kufi-arabic/index.css";
+@import "@fontsource-variable/noto-naskh-arabic/index.css";
+
+:root {
+  /* Familles : l’interface parle en grotesque, les pièces en romain de lecture. */
+  --font-ui:
+    "Bricolage Grotesque Variable", "Noto Kufi Arabic Variable", system-ui,
+    sans-serif;
+  --font-document:
+    "Literata Variable", "Noto Naskh Arabic Variable", Georgia, serif;
+  --font-sans: var(--font-ui);
+
+  /* Échelle typographique (rapport ≈ 1,2, arrondie au demi-pixel). */
+  --text-xs: 12.5px;
+  --text-sm: 13.5px;
+  --text-md: 15px;
+  --text-lg: 17px;
+  --text-xl: 21px;
+  --text-2xl: 27px;
+  --text-3xl: 34px;
+  --reading: 16.5px;
+
+  /* Espacements sur une grille de 4 px. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Rayons hiérarchisés : contrôle < champ < panneau ; pastilles entièrement rondes. */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  /* Mouvement : décélération à l’arrivée, sortie plus courte que l’entrée. */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
+
+  /* Superpositions. */
+  --z-sticky: 10;
+  --z-dock: 40;
+  --z-overlay: 60;
+  --z-dialog: 80;
+  --z-toast: 100;
+
+  --topbar-height: 56px;
+  --reader-width: clamp(420px, 38vw, 600px);
+  --column: 840px;
+}
+
+/* ---------- Nuit (par défaut) ---------- */
+:root,
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0f1b2a;
+  --bg-sunken: #0b1522;
+  --surface: #172638;
+  --surface-raised: #1d2f45;
+  --surface-hover: #213650;
+  --line: #26384d;
+  --line-strong: #36506b;
+
+  --text: #e8eef3;
+  --text-reading: #d6dee6;
+  --text-muted: #8ea0b5;
+  --text-faint: #6d8299;
+
+  --accent: #f2b33d;
+  --accent-hover: #f6c463;
+  --accent-ink: #f2b33d;
+  --on-accent: #1a1405;
+  --accent-soft: rgba(242, 179, 61, 0.14);
+  --accent-glow: 0 0 12px rgba(242, 179, 61, 0.55);
+
+  /* Ce qu’écrit l’enquêteur : le surligneur, distinct du fanal. */
+  --marker: #f4d35e;
+  --marker-soft: rgba(244, 211, 94, 0.12);
+  --marker-ink: #f4d35e;
+
+  --success: #7bd3a8;
+  --success-soft: rgba(123, 211, 168, 0.13);
+  --warning: #f0a463;
+  --warning-soft: rgba(240, 164, 99, 0.14);
+  --danger: #f28b82;
+  --danger-soft: rgba(242, 139, 130, 0.13);
+  --danger-strong: #e5534b;
+  --info: #8cb8f0;
+  --info-soft: rgba(140, 184, 240, 0.13);
+
+  --paper: #fbfbf9;
+  --paper-ink: #1f2328;
+
+  --shadow-overlay:
+    0 24px 60px -12px rgba(0, 0, 0, 0.65), 0 0 0 1px var(--line);
+  --shadow-paper: 0 20px 50px -10px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(5, 11, 19, 0.62);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+
+/* ---------- Jour ---------- */
+:root[data-theme="day"] {
+  color-scheme: light;
+  --bg: #eef2f6;
+  --bg-sunken: #e3e9ef;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-hover: #f3f6f9;
+  --line: #d5dee8;
+  --line-strong: #b4c2d1;
+
+  --text: #0f1b2a;
+  --text-reading: #22303f;
+  --text-muted: #52657a;
+  --text-faint: #6b7d90;
+
+  --accent: #f2b33d;
+  --accent-hover: #e6a21f;
+  --accent-ink: #8a5a00;
+  --on-accent: #1a1405;
+  --accent-soft: rgba(242, 179, 61, 0.2);
+  --accent-glow: 0 0 0 1px rgba(138, 90, 0, 0.35);
+
+  --marker: #f4d35e;
+  --marker-soft: rgba(244, 211, 94, 0.32);
+  --marker-ink: #7a5d00;
+
+  --success: #1f7a4d;
+  --success-soft: rgba(31, 122, 77, 0.1);
+  --warning: #a8560f;
+  --warning-soft: rgba(168, 86, 15, 0.1);
+  --danger: #b4231b;
+  --danger-soft: rgba(180, 35, 27, 0.08);
+  --danger-strong: #b4231b;
+  --info: #2457a8;
+  --info-soft: rgba(36, 87, 168, 0.08);
+
+  --paper: #ffffff;
+  --paper-ink: #1f2328;
+
+  --shadow-overlay:
+    0 24px 60px -16px rgba(15, 27, 42, 0.35), 0 0 0 1px var(--line);
+  --shadow-paper:
+    0 1px 2px rgba(15, 27, 42, 0.08), 0 12px 32px -8px rgba(15, 27, 42, 0.22);
+  --scrim: rgba(15, 27, 42, 0.42);
+  --focus-ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-ink);
+}

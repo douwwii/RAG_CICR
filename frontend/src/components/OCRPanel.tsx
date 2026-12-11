@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
+  Check,
   CheckCircle2,
   Download,
   FileUp,
@@ -274,26 +275,35 @@ export function OCRPanel({
                 "Comparez le texte avec le PDF, corrigez si nécessaire, puis ajoutez le document à la recherche.",
               );
 
+  function pageState(index: number) {
+    if (index < completed) return "done";
+    if (index === completed && failed) return "error";
+    if (index === completed && (reading || running || queued)) return "running";
+    return "pending";
+  }
+  const pageStateLabel = (state: string) =>
+    state === "done"
+      ? t("Pages transcrites")
+      : state === "error"
+        ? t("Le traitement s’est interrompu")
+        : state === "running"
+          ? t("Transcription en cours")
+          : t("En attente de traitement");
+  const railLength = Math.max(total, completed);
+  const tone = failed ? "error" : published ? "done" : running || queued ? "busy" : "review";
+
   return (
     <section
       className="ocr-panel"
       aria-label={t("Transcription des documents")}
     >
-      <header className="ocr-intro">
-        {uploadAllowed && (
-          <p>
-            {t(
-              "Aucun dossier n’est choisi automatiquement. Sélectionnez une destination après vérification.",
-            )}
-          </p>
-        )}
-        <h2>{t("Du PDF au texte recherchable")}</h2>
-        <p>
+      {uploadAllowed && (
+        <p className="ocr-hint ocr-intro">
           {t(
-            "Transcrivez un document scanné, vérifiez le texte, puis retrouvez-le dans vos recherches.",
+            "Aucun dossier n’est choisi automatiquement. Sélectionnez une destination après vérification.",
           )}
         </p>
-      </header>
+      )}
       <ol className="ocr-steps" aria-label={t("Étapes du traitement")}>
         {[t("Choisir un PDF"), t("Transcrire"), t("Vérifier et ajouter")].map(
           (label, index) => (
@@ -304,23 +314,20 @@ export function OCRPanel({
               }
               aria-current={index === step ? "step" : undefined}
             >
-              <span>
-                {index < step ? <CheckCircle2 size={17} /> : index + 1}
+              <span className="ocr-step-mark">
+                {index < step ? <Check size={15} aria-hidden="true" /> : index + 1}
               </span>
-              {label}
+              <span className="ocr-step-label">{label}</span>
             </li>
           ),
         )}
       </ol>
       {uploadAllowed && (
         <section
-          className="ocr-card ocr-import"
+          className="ocr-import"
           aria-labelledby={`${prefix}-import`}
         >
-          <h3 id={`${prefix}-import`}>
-            <FileUp size={19} />
-            {t("Nouveau document")}
-          </h3>
+          <h3 id={`${prefix}-import`}>{t("Nouveau document")}</h3>
           <div className="ocr-file-picker">
             <input
               ref={fileInput}
@@ -346,19 +353,19 @@ export function OCRPanel({
               disabled={busy}
               onClick={() => fileInput.current?.click()}
             >
-              <FileUp size={17} />
+              <FileUp size={17} aria-hidden="true" />
               {t("Choisir un PDF")}
             </Button>
-            <span className="ocr-file-name" dir="auto">
+            <span className="ocr-file-name" dir="auto" data-empty={!file}>
               {file
                 ? `${file.name} · ${(file.size / 1024 / 1024).toFixed(1)} Mo`
                 : t("Aucun fichier sélectionné")}
             </span>
             <Button disabled={!file || busy} onClick={() => void upload()}>
               {pending === "upload" ? (
-                <LoaderCircle size={17} className="spin" />
+                <LoaderCircle size={17} className="spin" aria-hidden="true" />
               ) : (
-                <ScanText size={17} />
+                <ScanText size={17} aria-hidden="true" />
               )}
               {t(
                 pending === "upload"
@@ -395,30 +402,32 @@ export function OCRPanel({
         </div>
       )}
       {error && (
-        <div role="alert" className="ocr-message ocr-message-error">
-          <AlertCircle size={20} />
+        <div role="alert" className="error-message">
           <p>{error}</p>
         </div>
       )}
       {notice && (
-        <div role="status" className="ocr-message">
-          <CheckCircle2 size={19} />
+        <div role="status" className="notice ocr-notice">
+          <CheckCircle2 size={18} aria-hidden="true" />
           <p>{notice}</p>
         </div>
       )}
       {doc && (
         <section
-          className={`ocr-card ocr-status ${failed ? "is-error" : published ? "is-done" : ""}`}
+          className="ocr-status"
+          data-tone={tone}
           aria-labelledby={`${prefix}-status`}
         >
           <div className="ocr-status-heading">
-            {running || queued ? (
-              <LoaderCircle size={23} className="spin" />
-            ) : failed ? (
-              <AlertCircle size={23} />
-            ) : (
-              <CheckCircle2 size={23} />
-            )}
+            <span className="ocr-status-icon" aria-hidden="true">
+              {running || queued ? (
+                <LoaderCircle size={20} className="spin" />
+              ) : failed ? (
+                <AlertCircle size={20} />
+              ) : (
+                <CheckCircle2 size={20} />
+              )}
+            </span>
             <div>
               <h3 id={`${prefix}-status`} role="status">
                 {statusTitle}
@@ -428,7 +437,7 @@ export function OCRPanel({
           </div>
           {total > 0 && !published && (
             <div className="ocr-progress">
-              <div>
+              <div className="ocr-progress-legend">
                 <strong>
                   {completed} / {total} {t("pages transcrites")}
                 </strong>
@@ -446,35 +455,43 @@ export function OCRPanel({
             </div>
           )}
           {failed && (
-            <>
-              <p className="ocr-hint">
+            <div className="ocr-failure">
+              <p>
                 {t(
                   doc.job?.error ||
                     "Vérifiez la connexion au serveur distant, puis réessayez.",
                 )}
               </p>
               <Button disabled={busy} onClick={() => void action("retry")}>
-                <RotateCcw size={17} />
+                <RotateCcw size={17} aria-hidden="true" />
                 {t("Reprendre la transcription")}
               </Button>
-            </>
+            </div>
           )}
         </section>
       )}
       {loading && !state && (
-        <p role="status" className="ocr-loading">
-          <LoaderCircle className="spin" size={18} />
-          {t("Chargement de la transcription…")}
-        </p>
+        <div className="ocr-loading" role="status">
+          <p className="processing-note">
+            <LoaderCircle className="spin" size={18} aria-hidden="true" />
+            {t("Chargement de la transcription…")}
+          </p>
+          <div className="ocr-compare" aria-hidden="true">
+            <span className="skeleton ocr-skeleton" />
+            <span className="skeleton ocr-skeleton" />
+          </div>
+        </div>
       )}
       {pageData && (
-        <section
-          className="ocr-card ocr-editor"
-          aria-labelledby={`${prefix}-editor`}
-        >
-          <div className="ocr-editor-heading">
+        <section className="ocr-review" aria-labelledby={`${prefix}-editor`}>
+          <div className="ocr-review-heading">
             <h3 id={`${prefix}-editor`}>{t("Vérifier la transcription")}</h3>
-            <span className={`ocr-save-state ${dirty ? "unsaved" : ""}`}>
+            <span className="ocr-save-state" data-unsaved={dirty}>
+              {dirty ? (
+                <Save size={14} aria-hidden="true" />
+              ) : (
+                <Check size={14} aria-hidden="true" />
+              )}
               {t(
                 dirty
                   ? "Corrections non enregistrées"
@@ -488,118 +505,191 @@ export function OCRPanel({
             <div className="ocr-page-navigation">
               <Button
                 variant="outline"
+                size="icon"
                 disabled={page === 0}
                 onClick={() => show(page - 1)}
                 aria-label={t("Page précédente")}
               >
-                <ArrowLeft size={17} />
+                <ArrowLeft size={17} className="flip-rtl" aria-hidden="true" />
               </Button>
-              <label htmlFor={`${prefix}-page`}>{t("Page")}</label>
-              <select
-                id={`${prefix}-page`}
-                value={page}
-                onChange={(e) => show(Number(e.target.value))}
-              >
-                {state?.pages.map((p, index) => (
-                  <option value={index} key={p.page}>
-                    {p.page}
-                  </option>
-                ))}
-              </select>
-              <span>/ {total}</span>
+              <span className="ocr-page-count">
+                {t("Page")} {pageData.page} / {total || completed}
+              </span>
               <Button
                 variant="outline"
+                size="icon"
                 disabled={page + 1 >= completed}
                 onClick={() => show(page + 1)}
                 aria-label={t("Page suivante")}
               >
-                <ArrowRight size={17} />
+                <ArrowRight size={17} className="flip-rtl" aria-hidden="true" />
               </Button>
             </div>
-            {doc && (
-              <Button variant="outline" asChild>
-                <a
-                  href={api.file(dossier, doc.document_id, pageData.page)}
-                  target="_blank"
-                  rel="noopener noreferrer"
+            <div className="ocr-page-actions">
+              {!published && (
+                <Button
+                  variant="outline"
+                  disabled={working}
+                  title={t(
+                    "Si la page a été mal lue, demandez une nouvelle transcription. Les corrections non enregistrées seront perdues.",
+                  )}
+                  onClick={() => void action("retry", page + 1)}
                 >
-                  {t("Voir le PDF original")}
-                  <ArrowUpRight size={17} aria-hidden="true" />
-                </a>
-              </Button>
-            )}
+                  <RotateCcw size={16} aria-hidden="true" />
+                  {t("Relire cette page")}
+                </Button>
+              )}
+              {doc && (
+                <Button variant="outline" asChild>
+                  <a
+                    href={api.file(dossier, doc.document_id, pageData.page)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {t("Voir le PDF original")}
+                    <ArrowUpRight size={17} className="flip-rtl" aria-hidden="true" />
+                  </a>
+                </Button>
+              )}
+            </div>
           </div>
-          <ExcerptTranslations
-            key={JSON.stringify([id, pageData.page, "translatedText"])}
-            dossier={dossier}
-            documentLanguage={documentLanguage}
-            text={pageData.transcription}
-            translateLabel={t("Traduire cette page")}
-          >
-            {(translatedText, controls) => {
-              return <>
-                  <label className="ocr-text-label" htmlFor={`${prefix}-text`}>
-                    {t("Texte de la page")}
-                  </label>
-                  {translatedText && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
-                  <textarea
-                    id={`${prefix}-text`}
-                    dir="auto"
-                    rows={13}
-                    value={translatedText ?? pageData.transcription}
-                    lang={translatedText ? language : undefined}
-                    readOnly={working || translatedText !== undefined}
-                    aria-describedby={`${prefix}-help`}
-                    onChange={(e) => editPage("transcription", e.target.value)}
-                  />
-                  <p id={`${prefix}-help`} className="ocr-hint">
-                    {t(
-                      "Conservez les mentions d’incertitude et vérifiez les noms, dates et nombres dans le PDF.",
-                    )}
-                  </p>
-                {controls}
-              </>;
-            }}
-          </ExcerptTranslations>
-          <ExcerptTranslations
-            key={JSON.stringify([id, pageData.page, "translatedDescription"])}
-            dossier={dossier}
-            documentLanguage={documentLanguage}
-            text={pageData.image_description ?? ""}
-            translateLabel={t("Traduire la description")}
-          >
-            {(translatedDescription, controls) => {
-              return <>
-                  <label htmlFor={`${prefix}-image`}>{t("Description d’image")}</label>
-                  {translatedDescription && <small className="excerpt-translation-label">{t("Traduction automatique")}</small>}
-                  <textarea
-                    id={`${prefix}-image`}
-                    className="ocr-image-description"
-                    dir="auto"
-                    rows={4}
-                    maxLength={2000}
-                    value={translatedDescription ?? pageData.image_description ?? ""}
-                    lang={translatedDescription ? language : undefined}
-                    readOnly={working || translatedDescription !== undefined}
-                    aria-describedby={`${prefix}-image-help`}
-                    onChange={(e) => editPage("image_description", e.target.value)}
-                  />
-                  <p id={`${prefix}-image-help`} className="ocr-hint">
-                    {t("Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.")}
-                  </p>
-                {controls}
-              </>;
-            }}
-          </ExcerptTranslations>
-          {pageData.observations && (
-            <details className="ocr-observations">
-              <summary>{t("Observations de cette page")}</summary>
-              <p className="ocr-hint">
-                {t("Ces observations ne sont pas ajoutées à la recherche.")}
-              </p>
-              <TranslatableExcerpt key={JSON.stringify([id, pageData.page])} dossier={dossier} documentLanguage={documentLanguage} text={pageData.observations} />
-            </details>
+          {railLength > 1 && (
+            <ol className="ocr-rail" aria-label={t("Pages transcrites")}>
+              {Array.from({ length: railLength }, (_, index) => {
+                const status = pageState(index);
+                return (
+                  <li key={index}>
+                    <button
+                      type="button"
+                      className="ocr-rail-page"
+                      data-state={status}
+                      disabled={status !== "done"}
+                      aria-current={index === page ? "page" : undefined}
+                      aria-label={`${t("Page")} ${index + 1} · ${pageStateLabel(status)}`}
+                      title={pageStateLabel(status)}
+                      onClick={() => show(index)}
+                    >
+                      {status === "running" ? (
+                        <LoaderCircle size={13} className="spin" aria-hidden="true" />
+                      ) : status === "error" ? (
+                        <AlertCircle size={13} aria-hidden="true" />
+                      ) : (
+                        index + 1
+                      )}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
           )}
+          <div className="ocr-compare">
+            {doc?.has_pdf && (
+              <figure className="ocr-scan">
+                <iframe
+                  key={`${id}-${pageData.page}`}
+                  className="ocr-scan-frame"
+                  src={api.file(dossier, doc.document_id, pageData.page)}
+                  title={`${t("Voir le PDF original")} · ${t("Page")} ${pageData.page}`}
+                  loading="lazy"
+                />
+              </figure>
+            )}
+            <div className="ocr-transcript">
+              <ExcerptTranslations
+                key={JSON.stringify([id, pageData.page, "translatedText"])}
+                dossier={dossier}
+                documentLanguage={documentLanguage}
+                text={pageData.transcription}
+                translateLabel={t("Traduire cette page")}
+              >
+                {(translatedText, controls) => {
+                  return (
+                    <div className="ocr-field">
+                      <label className="ocr-text-label" htmlFor={`${prefix}-text`}>
+                        {t("Texte de la page")}
+                      </label>
+                      {translatedText && (
+                        <small className="excerpt-translation-label">
+                          {t("Traduction automatique")}
+                        </small>
+                      )}
+                      <textarea
+                        id={`${prefix}-text`}
+                        className="ocr-text"
+                        dir="auto"
+                        rows={13}
+                        value={translatedText ?? pageData.transcription}
+                        lang={translatedText ? language : undefined}
+                        readOnly={working || translatedText !== undefined}
+                        aria-describedby={`${prefix}-help`}
+                        onChange={(e) => editPage("transcription", e.target.value)}
+                      />
+                      <p id={`${prefix}-help`} className="ocr-hint">
+                        {t(
+                          "Conservez les mentions d’incertitude et vérifiez les noms, dates et nombres dans le PDF.",
+                        )}
+                      </p>
+                      {controls}
+                    </div>
+                  );
+                }}
+              </ExcerptTranslations>
+              <ExcerptTranslations
+                key={JSON.stringify([id, pageData.page, "translatedDescription"])}
+                dossier={dossier}
+                documentLanguage={documentLanguage}
+                text={pageData.image_description ?? ""}
+                translateLabel={t("Traduire la description")}
+              >
+                {(translatedDescription, controls) => {
+                  return (
+                    <div className="ocr-field">
+                      <label htmlFor={`${prefix}-image`}>
+                        {t("Description d’image")}
+                      </label>
+                      {translatedDescription && (
+                        <small className="excerpt-translation-label">
+                          {t("Traduction automatique")}
+                        </small>
+                      )}
+                      <textarea
+                        id={`${prefix}-image`}
+                        className="ocr-text ocr-image-description"
+                        dir="auto"
+                        rows={4}
+                        maxLength={2000}
+                        value={translatedDescription ?? pageData.image_description ?? ""}
+                        lang={translatedDescription ? language : undefined}
+                        readOnly={working || translatedDescription !== undefined}
+                        aria-describedby={`${prefix}-image-help`}
+                        onChange={(e) => editPage("image_description", e.target.value)}
+                      />
+                      <p id={`${prefix}-image-help`} className="ocr-hint">
+                        {t(
+                          "Vérifiez la description dans le PDF et retirez les détails incertains avant de l’ajouter à la recherche.",
+                        )}
+                      </p>
+                      {controls}
+                    </div>
+                  );
+                }}
+              </ExcerptTranslations>
+              {pageData.observations && (
+                <details className="ocr-observations">
+                  <summary>{t("Observations de cette page")}</summary>
+                  <p className="ocr-hint">
+                    {t("Ces observations ne sont pas ajoutées à la recherche.")}
+                  </p>
+                  <TranslatableExcerpt
+                    key={JSON.stringify([id, pageData.page])}
+                    dossier={dossier}
+                    documentLanguage={documentLanguage}
+                    text={pageData.observations}
+                  />
+                </details>
+              )}
+            </div>
+          </div>
           <div className="ocr-editor-footer">
             <Button
               variant="outline"
@@ -607,9 +697,9 @@ export function OCRPanel({
               onClick={() => void action("save")}
             >
               {pending === "save" ? (
-                <LoaderCircle size={17} className="spin" />
+                <LoaderCircle size={17} className="spin" aria-hidden="true" />
               ) : (
-                <Save size={17} />
+                <Save size={17} aria-hidden="true" />
               )}
               {t(
                 pending === "save"
@@ -617,83 +707,63 @@ export function OCRPanel({
                   : "Enregistrer les corrections",
               )}
             </Button>
-            {complete && !published && (
-              <>
-                <label>
-                  {t("Dossier de destination")}
-                  <select
-                    value={destination}
-                    onChange={(e) => setDestination(e.target.value)}
-                    disabled={working}
-                  >
-                    <option value="">{t("Choisir un dossier")}</option>
-                    {dossiers
-                      .filter((d) => !d.archived)
-                      .map((d) => (
-                        <option key={d.dossier_id} value={d.dossier_id}>
-                          {d.title}
-                        </option>
-                      ))}
-                  </select>
-                </label>
-                <Button
-                  disabled={working || !destination}
-                  onClick={() => void action("publish")}
-                >
-                  {pending === "publish" ? (
-                    <LoaderCircle size={17} className="spin" />
-                  ) : (
-                    <Search size={17} />
-                  )}
-                  {t("Ajouter à la recherche")}
-                </Button>
-              </>
-            )}
-          </div>
-          <details className="ocr-secondary">
-            <summary>{t("Téléchargement et nouvelle lecture")}</summary>
-            <div className="ocr-secondary-group">
-              <p>{t("Télécharger la transcription")}</p>
+            <details className="ocr-exports">
+              <summary>{t("Télécharger la transcription")}</summary>
               <div className="ocr-actions">
                 <Button variant="outline" onClick={() => download("md")}>
-                  <Download size={16} />
+                  <Download size={16} aria-hidden="true" />
                   {t("Texte Markdown")}
                 </Button>
                 <Button variant="outline" onClick={() => download("json")}>
-                  <Download size={16} />
+                  <Download size={16} aria-hidden="true" />
                   {t("Données JSON")}
                 </Button>
               </div>
-            </div>
-            {!published && (
-              <div className="ocr-secondary-group">
-                <p>
-                  {t(
-                    "Si la page a été mal lue, demandez une nouvelle transcription. Les corrections non enregistrées seront perdues.",
-                  )}
-                </p>
-                <Button
-                  variant="outline"
+            </details>
+          </div>
+          {complete && !published && (
+            <div className="ocr-publish">
+              <label className="ocr-destination">
+                <span>{t("Dossier de destination")}</span>
+                <select
+                  value={destination}
+                  onChange={(e) => setDestination(e.target.value)}
                   disabled={working}
-                  onClick={() => void action("retry", page + 1)}
                 >
-                  <RotateCcw size={16} />
-                  {t("Relire cette page")}
-                </Button>
-              </div>
-            )}
-          </details>
+                  <option value="">{t("Choisir un dossier")}</option>
+                  {dossiers
+                    .filter((d) => !d.archived)
+                    .map((d) => (
+                      <option key={d.dossier_id} value={d.dossier_id}>
+                        {d.title}
+                      </option>
+                    ))}
+                </select>
+              </label>
+              <Button
+                disabled={working || !destination}
+                onClick={() => void action("publish")}
+              >
+                {pending === "publish" ? (
+                  <LoaderCircle size={17} className="spin" aria-hidden="true" />
+                ) : (
+                  <Search size={17} aria-hidden="true" />
+                )}
+                {t("Ajouter à la recherche")}
+              </Button>
+            </div>
+          )}
         </section>
       )}
       {!doc && !loading && (
-        <div className="ocr-empty">
-          <ScanText size={30} />
+        <div className="empty-state ocr-empty">
+          <ScanText size={28} aria-hidden="true" />
           <p>{t("Choisissez un PDF ci-dessus pour commencer.")}</p>
-          <span>
+          <p className="ocr-hint">
             {t(
               "Votre document sera ajouté à la recherche uniquement après votre vérification.",
             )}
-          </span>
+          </p>
         </div>
       )}
     </section>

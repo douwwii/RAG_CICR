@@ -28,7 +28,7 @@ export function SearchAssessment({
           <span className="provenance">{t("Avis de l’analyse automatique")}</span>
           <h3>{labels[analysis.assessment.coverage]}</h3>
           {analysis.assessment.summary.slice(0,1).map((sentence, index) => (
-            <p key={index}>
+            <p key={index} dir="auto">
               {t(sentence.text)}{" "}
               {sentence.passage_ids.map((id) => {
                 const rank = analysis.results.findIndex(

@@ -1,11 +1,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { Globe } from "lucide-react";
 import translations from "./translations.json";
 export type Language = "fr" | "en" | "es" | "ar";
 const languages: Language[] = ["fr", "en", "es", "ar"];
 const messages: Record<string, Record<string, string>> = translations;
 const Context = createContext({
-  language: "fr" as Language,
+  language: "en" as Language,
   setLanguage: (_: Language) => {},
   t: (s: string) => s,
 });
@@ -15,9 +16,9 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       const stored = localStorage.getItem("sillage-language");
       return languages.includes(stored as Language)
         ? (stored as Language)
-        : "fr";
+        : "en";
     } catch {
-      return "fr";
+      return "en";
     }
   });
   useEffect(() => {
@@ -53,7 +54,7 @@ export function LanguageSelector() {
   const { language, setLanguage } = useLanguage();
   return (
     <label className="language-selector">
-      <span aria-hidden="true">🌐</span>
+      <Globe size={16} aria-hidden="true" />
       <select
         aria-label="Langue / Language / Idioma / اللغة"
         value={language}

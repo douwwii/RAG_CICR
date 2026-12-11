@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Plus, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, Plus, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import type { NamesApi } from "../../hooks/useNames";
 import type { WorkspaceApi } from "../../hooks/useWorkspace";
@@ -79,38 +79,41 @@ export function DetectedNames({
         </h3>
         <span className="provenance">{t("Relevé automatique")}</span>
       </header>
-      <p className="workspace-hint">
+      <p className="people-hint">
         {t(
           "Relevé de ce que disent les pièces, pas un fait établi. Un nom n’est pas une identité : deux homonymes partagent la même ligne, et rien n’entre au carnet sans votre accord.",
         )}
       </p>
       {names.error && (
-        <p className="workspace-hint is-problem" role="alert">
+        <p className="error-message" role="alert">
           {names.error}
         </p>
       )}
       {!data && !names.error && (
-        <p className="workspace-empty" role="status">
-          {t("Chargement du relevé…")}
-        </p>
+        <div className="detected-names-loading" role="status">
+          <span className="sr-only">{t("Chargement du relevé…")}</span>
+          <span className="skeleton" aria-hidden="true" />
+          <span className="skeleton" aria-hidden="true" />
+          <span className="skeleton" aria-hidden="true" />
+        </div>
       )}
       {data?.status === "missing" &&
         (data.included === 0 ? (
-          <p className="workspace-empty">
+          <p className="people-empty">
             {t("Importez une pièce pour obtenir le relevé des noms.")}
           </p>
         ) : (
-          <div className="workspace-section-actions">
+          <div className="detected-names-bar">
             <Button
               type="button"
               variant="outline"
-              disabled={names.busy}
+              disabled={readOnly || names.busy}
               onClick={() => void names.prepare()}
             >
               <RefreshCw size={15} aria-hidden="true" />
               {t("Préparer le relevé")}
             </Button>
-            <p className="workspace-hint">
+            <p className="people-hint">
               {t(
                 "Qwen lit chaque section des pièces publiées ; le relevé se prépare en arrière-plan.",
               )}
@@ -118,22 +121,23 @@ export function DetectedNames({
           </div>
         ))}
       {data?.status === "preparing" && (
-        <p className="workspace-banner" role="status">
+        <p className="processing-note" role="status">
+          <LoaderCircle size={16} aria-hidden="true" className="spin" />
           {t("Préparation du relevé")} : {data.progress?.done ?? 0} /{" "}
           {data.progress?.total ?? 0} {t("sections lues")}
         </p>
       )}
       {data?.status === "error" && (
-        <div className="workspace-section-actions">
-          <p className="workspace-hint is-problem" role="alert">
+        <div className="error-message" role="alert">
+          <span>
             {data.error === "qwen_unreachable"
               ? t("Qwen est injoignable : le relevé n’a pas pu être préparé.")
               : t("La préparation du relevé a échoué.")}
-          </p>
+          </span>
           <Button
             type="button"
             variant="outline"
-            disabled={names.busy}
+            disabled={readOnly || names.busy}
             onClick={() => void names.prepare()}
           >
             {t("Réessayer")}
@@ -141,8 +145,8 @@ export function DetectedNames({
         </div>
       )}
       {data?.status === "ready" && coverage && (
-        <div className="workspace-section-actions">
-          <p className="workspace-hint">
+        <div className="detected-names-bar">
+          <p className="people-hint">
             {coverage.units} {t("sections lues")}
             {coverage.rejected > 0 &&
               ` · ${coverage.rejected} ${t("propositions rejetées, introuvables dans la source")}`}
@@ -155,7 +159,7 @@ export function DetectedNames({
             <Button
               type="button"
               variant="outline"
-              disabled={names.busy}
+              disabled={readOnly || names.busy}
               onClick={() => void names.prepare()}
             >
               {t("Compléter le relevé")}
@@ -165,7 +169,7 @@ export function DetectedNames({
       )}
       {data?.status === "ready" && pending.length > 0 && (
         <>
-          <div className="workspace-filters">
+          <div className="detected-names-filters">
             <label>
               <span>{t("Chercher un nom")}</span>
               <input
@@ -211,7 +215,7 @@ export function DetectedNames({
             )}
           </div>
           {!shown.length && (
-            <p className="workspace-empty">
+            <p className="people-empty">
               {t("Aucun nom ne correspond à ces filtres.")}
             </p>
           )}
@@ -219,30 +223,31 @@ export function DetectedNames({
             {shown.slice(0, limit).map(({ head: name, close }) => (
               <li
                 key={name.name_id}
-                className={`workspace-entity detected-name ${name.ignored ? "is-ignored" : ""}`}
+                className={`detected-name ${name.ignored ? "is-ignored" : ""}`}
               >
-                <div>
-                  <strong>
-                    <bdi>{name.name}</bdi>
-                  </strong>
-                  <span className="workspace-tag">
-                    {t(kindLabel[name.kind])}
-                  </span>
+                <div className="detected-name-body">
+                  <p className="detected-name-title">
+                    <strong>
+                      <bdi>{name.name}</bdi>
+                    </strong>
+                    <span className="people-kind">
+                      {t(kindLabel[name.kind])}
+                    </span>
+                  </p>
                   <small>
-                    {" "}
                     {name.document_count}{" "}
                     {t(name.document_count > 1 ? "pièces" : "pièce")}
                     {name.detail_count > 0 &&
                       ` · ${name.detail_count} ${t(name.detail_count > 1 ? "éléments relevés" : "élément relevé")}`}
                   </small>
                   {name.variants.length > 0 && (
-                    <p dir="auto">
+                    <p className="detected-name-forms" dir="auto">
                       {t("Aussi écrit")} :{" "}
                       {name.variants.map((variant) => variant.text).join(" ; ")}
                     </p>
                   )}
                   {close.length > 0 && (
-                    <p dir="auto">
+                    <p className="detected-name-forms" dir="auto">
                       {t("Écritures voisines")} :{" "}
                       {close.map((other) => other.name).join(" ; ")}
                     </p>
@@ -298,7 +303,7 @@ export function DetectedNames({
         </>
       )}
       {data?.status === "ready" && !pending.length && (
-        <p className="workspace-empty">
+        <p className="people-empty">
           {data.names.length
             ? t("Tous les noms relevés sont déjà repris dans le carnet.")
             : t("Aucun nom n’a été relevé dans les pièces.")}

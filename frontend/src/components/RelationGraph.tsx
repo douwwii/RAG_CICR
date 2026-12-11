@@ -17,14 +17,12 @@ const NODE = 17;
 const LABEL_LENGTH = 22;
 
 // Le statut passe par le trait (plein, tirets, pointillés) et non par la seule couleur.
-const strokes: Record<
-  WorkspaceStatus,
-  { color: string; dash?: string; width: number }
-> = {
-  confirmed: { color: "#1f5d46", width: 2.2 },
-  to_check: { color: "#4b6272", dash: "7 5", width: 1.8 },
-  contradicted: { color: "#b3261e", width: 2.2 },
-  dismissed: { color: "#aab6bf", dash: "2 5", width: 1.6 },
+// Les couleurs viennent de la feuille de styles (classes `graph-status-*`), pas d’attributs.
+const strokes: Record<WorkspaceStatus, { dash?: string; width: number }> = {
+  confirmed: { width: 2.2 },
+  to_check: { dash: "7 5", width: 1.8 },
+  contradicted: { width: 2.2 },
+  dismissed: { dash: "2 5", width: 1.6 },
 };
 
 const short = (text: string) =>
@@ -89,7 +87,7 @@ export function RelationGraph({
   const { t } = useLanguage();
   if (entities.length < 2) {
     return (
-      <p className="workspace-empty">
+      <p className="people-empty">
         {t(
           "Ajoutez au moins deux protagonistes pour afficher le graphe des relations.",
         )}
@@ -173,7 +171,10 @@ export function RelationGraph({
               markerHeight="7"
               orient="auto-start-reverse"
             >
-              <path d="M0,0 L10,5 L0,10 z" fill={strokes[status].color} />
+              <path
+                d="M0,0 L10,5 L0,10 z"
+                className={`graph-arrow graph-status-${status}`}
+              />
             </marker>
           ))}
         </defs>
@@ -199,10 +200,10 @@ export function RelationGraph({
               onKeyDown={activate(select)}
             >
               <title>{description}</title>
-              <line {...line} stroke="transparent" strokeWidth={14} />
+              <line {...line} className="graph-edge-hit" strokeWidth={14} />
               <line
                 {...line}
-                stroke={style.color}
+                className={`graph-edge-line graph-status-${relation.status}`}
                 strokeWidth={isSelected ? style.width + 1.4 : style.width}
                 strokeDasharray={style.dash}
                 markerEnd={`url(#workspace-arrow-${relation.status})`}
@@ -306,7 +307,7 @@ export function RelationGraph({
                   y1="4"
                   x2="39"
                   y2="4"
-                  stroke={strokes[status].color}
+                  className={`graph-edge-line graph-status-${status}`}
                   strokeWidth={strokes[status].width}
                   strokeDasharray={strokes[status].dash}
                 />

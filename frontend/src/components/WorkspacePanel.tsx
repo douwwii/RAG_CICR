@@ -5,6 +5,7 @@ import {
   FileJson,
   FileText,
   History,
+  Lock,
   Pin,
   Printer,
   StickyNote,
@@ -39,10 +40,12 @@ function ExportMenu({ dossier }: { dossier: string }) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const close = (event: Event) => {
-      if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false;
+      if (menu.current?.open && !menu.current.contains(event.target as Node))
+        menu.current.open = false;
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && menu.current?.open) menu.current.open = false;
+      if (event.key === "Escape" && menu.current?.open)
+        menu.current.open = false;
     };
     document.addEventListener("mousedown", close);
     document.addEventListener("keydown", escape);
@@ -167,13 +170,23 @@ export function WorkspacePanel({
     return (
       <section className="workspace-panel" aria-label={t("Carnet")}>
         {workspace.error ? (
-          <p className="workspace-error" role="alert">
+          <p className="error-message workspace-error" role="alert">
             {t(workspace.error)}
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => void workspace.reload()}
+            >
+              {t("Réessayer")}
+            </button>
           </p>
         ) : (
-          <p className="workspace-empty" role="status">
-            {t("Chargement…")}
-          </p>
+          <div className="workspace-loading" role="status">
+            <span className="sr-only">{t("Chargement…")}</span>
+            <span className="skeleton" style={{ height: 36 }} />
+            <span className="skeleton" style={{ height: 120 }} />
+            <span className="skeleton" style={{ height: 120 }} />
+          </div>
         )}
       </section>
     );
@@ -236,11 +249,12 @@ export function WorkspacePanel({
       )}
       {readOnly && (
         <p className="workspace-banner" role="status">
+          <Lock size={15} aria-hidden="true" />
           {t("Dossier archivé : le carnet est en lecture seule.")}
         </p>
       )}
       {error && (
-        <p className="workspace-error" role="alert">
+        <p className="error-message workspace-error" role="alert">
           {t(error)}
         </p>
       )}

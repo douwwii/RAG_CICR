@@ -4,8 +4,9 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
-  FileSearch,
   LoaderCircle,
+  Maximize2,
+  Minimize2,
   Minus,
   Plus,
   Pin,
@@ -45,12 +46,15 @@ export function SourceViewer({
   dossier,
   documentLanguage,
   selection,
+  marks,
   onClose,
   pinning,
 }: {
   dossier: string;
   documentLanguage?: DocumentLanguage | null;
   selection: Selection | null;
+  /** Pages de la pièce qui portent un passage de la recherche en cours. */
+  marks?: number[];
   onClose: () => void;
   /** Épinglage depuis le lecteur, seulement pour une pièce du dossier actif non archivé. */
   pinning?: {
@@ -177,38 +181,38 @@ export function SourceViewer({
   const className = `source-panel ${selection ? "source-open" : ""} ${expanded ? "source-expanded" : ""}`;
   const content = (
     <>
-      <div className="panel-heading">
-        <div className="panel-title">{t("Lecteur")}</div>
-        {selection && (
-          <>
-            {!compact && <Button ref={expandButton} variant="ghost" onClick={() => setExpanded((v) => !v)}>
-              {t(expanded ? "Réduire le lecteur" : "Agrandir le lecteur")}
-            </Button>}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              aria-label={t("Fermer la source")}
-            >
-              <X size={17} />
-            </Button>
-          </>
-        )}
-      </div>
       {selection ? (
         <>
-          <div className="source-title">
-            <span className="file-square">
-              <FileSearch size={20} />
-            </span>
-            <div>
-              <h2>{source?.kind === "pdf" ? source.name : selection.name}</h2>
+          <div className="source-heading">
+            <div className="source-title">
+              <h2 dir="auto">{source?.kind === "pdf" ? source.name : selection.name}</h2>
               <p>
                 {source?.kind === "pdf"
                   ? t("Document original · PDF")
                   : t("Consultation de la source")}
               </p>
             </div>
+            {!compact && (
+              <Button
+                ref={expandButton}
+                variant="ghost"
+                size="icon"
+                onClick={() => setExpanded((v) => !v)}
+                aria-label={t(expanded ? "Réduire le lecteur" : "Agrandir le lecteur")}
+                title={t(expanded ? "Réduire le lecteur" : "Agrandir le lecteur")}
+              >
+                {expanded ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              aria-label={t("Fermer la source")}
+              title={t("Fermer la source")}
+            >
+              <X size={17} aria-hidden="true" />
+            </Button>
           </div>
           {source?.kind === "pdf" && (
             <div className="pdf-toolbar">
@@ -263,6 +267,26 @@ export function SourceViewer({
               </Button>
             </div>
           )}
+          {source?.kind === "pdf" && pages > 1 && pages <= 120 && (
+            <div className="page-strip" role="group" aria-label={t("Pages du document")}>
+              {Array.from({ length: pages }, (_, index) => {
+                const number = index + 1;
+                const marked = marks?.includes(number);
+                return (
+                  <button
+                    key={number}
+                    type="button"
+                    className="page-strip-page"
+                    data-marked={marked || undefined}
+                    aria-current={number === page ? "page" : undefined}
+                    aria-label={`${t("Page")} ${number}${marked ? `, ${t("passage retenu")}` : ""}`}
+                    title={`${t("Page")} ${number}`}
+                    onClick={() => setPage(number)}
+                  />
+                );
+              })}
+            </div>
+          )}
           <div className="source-content" ref={container}>
             {error && (
               <div className="error-message" role="alert">
@@ -270,8 +294,8 @@ export function SourceViewer({
               </div>
             )}
             {!source && !error && (
-              <div className="loading">
-                <LoaderCircle className="spin" size={20} />
+              <div className="source-loading" role="status">
+                <LoaderCircle className="spin" size={18} aria-hidden="true" />
                 {t("Ouverture de la source…")}
               </div>
             )}
@@ -290,7 +314,7 @@ export function SourceViewer({
                     )}</div>}
                   </ExcerptTranslations>
                 )}
-                <Suspense fallback={<div className="loading">{t("Chargement du PDF…")}</div>}>
+                <Suspense fallback={<div className="source-loading" role="status">{t("Chargement du PDF…")}</div>}>
                   <PdfPage
                     file={selection.local ? pdfUrl! : api.file(dossier, selection.document_id)}
                     page={page}
@@ -357,12 +381,7 @@ export function SourceViewer({
           )}
           {pinError && <p className="source-pin-error" role="alert">{t(pinError)}</p>}
         </>
-      ) : (
-        <div className="source-placeholder">
-          <FileSearch aria-hidden="true" size={30} strokeWidth={1.5} />
-          <p>{t("Sélectionnez un document ou un passage pour le lire.")}</p>
-        </div>
-      )}
+      ) : null}
     </>
   );
   if (modal) {

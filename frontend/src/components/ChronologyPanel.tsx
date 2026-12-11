@@ -1,8 +1,14 @@
 import {
+  Ban,
+  CalendarClock,
   CalendarPlus,
+  CircleCheck,
+  CircleHelp,
   FileText,
+  Info,
   Link2,
   LoaderCircle,
+  MessageSquareQuote,
   UserCheck,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -39,6 +45,12 @@ const MODALITIES = {
   reported: "Rapporté",
   uncertain: "Incertain",
   negated: "Nié",
+} as const;
+const MODALITY_ICONS = {
+  stated: CircleCheck,
+  reported: MessageSquareQuote,
+  uncertain: CircleHelp,
+  negated: Ban,
 } as const;
 
 type Row =
@@ -308,16 +320,14 @@ export function ChronologyPanel({
         mention: m,
       }),
     ),
-    ...events
-      .filter(eventMatches)
-      .map(
-        (e): Row => ({
-          kind: "event",
-          date: e.date_start,
-          precision: precisionOf(e.date_start),
-          event: e,
-        }),
-      ),
+    ...events.filter(eventMatches).map(
+      (e): Row => ({
+        kind: "event",
+        date: e.date_start,
+        precision: precisionOf(e.date_start),
+        event: e,
+      }),
+    ),
   ].sort(
     (a, b) =>
       (a.date ?? "").localeCompare(b.date ?? "") ||
@@ -399,20 +409,26 @@ export function ChronologyPanel({
     const item = pinnedItem(m);
     const reused =
       item && notebook?.events.some((e) => e.item_ids.includes(item.item_id));
+    const ModalityIcon = MODALITY_ICONS[m.modality];
     return (
       <li
         key={m.mention_id}
         className={`chronology-entry chronology-${m.modality}`}
       >
+        <span className="chronology-node" aria-hidden="true" />
         <div className="chronology-when">
           {m.date_start && <strong>{when(m.date_start, m.date_end)}</strong>}
           <bdi className="chronology-written">« {m.date_text} »</bdi>
-          <span className="chronology-badge">{t(MODALITIES[m.modality])}</span>
+          <span className="chronology-badge chronology-modality">
+            <ModalityIcon size={13} aria-hidden="true" />
+            {t(MODALITIES[m.modality])}
+          </span>
           {m.derivation === "inferred" && (
             <span
               className="chronology-badge chronology-inferred"
               title={m.inference_note}
             >
+              <CalendarClock size={13} aria-hidden="true" />
               {t("Date déduite")}
             </span>
           )}
@@ -421,7 +437,8 @@ export function ChronologyPanel({
           <p className="chronology-inference">{m.inference_note}</p>
         )}
         <p className="chronology-label">
-          <span>{t("Résumé automatique")}</span> {m.label}
+          <span className="provenance">{t("Résumé automatique")}</span>{" "}
+          <span dir="auto">{m.label}</span>
         </p>
         <blockquote className="chronology-quote">
           <TranslatableExcerpt
@@ -540,6 +557,7 @@ export function ChronologyPanel({
         className="chronology-entry chronology-own-event"
         data-status={e.status}
       >
+        <span className="chronology-node" aria-hidden="true" />
         <div className="chronology-when">
           {e.date_start && <strong>{when(e.date_start, e.date_end)}</strong>}
           <span className="provenance provenance-mine">
@@ -607,14 +625,14 @@ export function ChronologyPanel({
         )}
         {[...months].map(([month, list]) => (
           <section key={month}>
-            <h4 className="chronology-month">
+            <h3 className="chronology-month">
               {new Intl.DateTimeFormat(language, {
                 timeZone: "UTC",
                 month: "long",
               }).format(
                 new Date(Date.UTC(2000, Number(month.slice(5)) - 1, 1)),
               )}
-            </h4>
+            </h3>
             <ul className="chronology-list">{list.map(entry)}</ul>
           </section>
         ))}
@@ -625,46 +643,50 @@ export function ChronologyPanel({
   return (
     <section className="chronology-panel" aria-label={t("Chronologie")}>
       {error && (
-        <p className="general-error" role="alert">
+        <p className="error-message" role="alert">
           {t(error)}
         </p>
       )}
-      <p className="chronology-banner" role="note">
-        {t(
-          "Mentions datées relevées automatiquement dans les pièces. Chaque entrée cite un passage : ce n’est pas un fait établi. Une date absente de cette frise n’est pas absente du dossier.",
-        )}
+      <p className="notice chronology-banner" role="note">
+        <Info size={16} aria-hidden="true" />
+        <span>
+          {t(
+            "Mentions datées relevées automatiquement dans les pièces. Chaque entrée cite un passage : ce n’est pas un fait établi. Une date absente de cette frise n’est pas absente du dossier.",
+          )}
+        </span>
       </p>
       <div className="general-meta">
         {data && (
-          <span>
+          <span className="general-meta-item">
             {t("Documents couverts")}{" "}
             <strong>{data.coverage ? data.included : 0}</strong>
           </span>
         )}
         {!!data?.excluded.length && (
-          <span>
+          <span className="general-meta-item">
             {t("Documents exclus")} <strong>{data.excluded.length}</strong>
           </span>
         )}
         {data?.coverage && (
           <>
-            <span>
+            <span className="general-meta-item">
               {t("Sections lues")} <strong>{data.coverage.units}</strong>
             </span>
             {data.coverage.errors > 0 && (
-              <span>
+              <span className="general-meta-item is-alert">
                 {t("Sections en erreur")}{" "}
                 <strong>{data.coverage.errors}</strong>
               </span>
             )}
             {data.coverage.rejected > 0 && (
-              <span>
+              <span className="general-meta-item">
                 {t("Citations rejetées")}{" "}
                 <strong>{data.coverage.rejected}</strong>
               </span>
             )}
             {(data.ignored ?? 0) > 0 && (
               <span
+                className="general-meta-item"
                 title={t(
                   "Une durée ou une heure relevée sans date ne situe rien dans le temps : elle n’est pas affichée.",
                 )}
@@ -683,33 +705,72 @@ export function ChronologyPanel({
             })}
           </time>
         )}
-        {data?.progress && (
-          <span>
-            {t("Progression")}{" "}
-            <strong>
-              {data.progress.done} / {data.progress.total}
-            </strong>
-          </span>
-        )}
       </div>
+      {!data && !error && (
+        <div className="chronology-loading" role="status">
+          <span className="sr-only">{t("Chargement…")}</span>
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              className="skeleton"
+              style={{ height: 76 }}
+              aria-hidden="true"
+            />
+          ))}
+        </div>
+      )}
       {data?.status === "error" && (
-        <p className="general-error" role="alert">
-          {t(
-            data.error === "qwen_unreachable"
-              ? "L’analyse automatique ne répond pas. Réessayez plus tard, ou vérifiez la connexion au serveur distant, puis relancez la chronologie."
-              : "La préparation de la chronologie a échoué. Vous pouvez la relancer.",
+        <div className="error-message" role="alert">
+          <span>
+            {t(
+              data.error === "qwen_unreachable"
+                ? "L’analyse automatique ne répond pas. Réessayez plus tard, ou vérifiez la connexion au serveur distant, puis relancez la chronologie."
+                : "La préparation de la chronologie a échoué. Vous pouvez la relancer.",
+            )}
+          </span>
+          {!preparing && data.included > 0 && (
+            <Button variant="outline" onClick={() => void prepare()}>
+              {t("Relancer la préparation")}
+            </Button>
           )}
-        </p>
+        </div>
       )}
       {preparing && (
-        <p className="general-progress" role="status">
-          <LoaderCircle size={16} aria-hidden="true" />
-          {t("Chronologie en préparation…")}
-        </p>
+        <div className="processing-note chronology-progress" role="status">
+          <LoaderCircle className="spin" size={16} aria-hidden="true" />
+          <span>{t("Chronologie en préparation…")}</span>
+          {data?.progress && (
+            <>
+              <progress
+                value={data.progress.done}
+                max={Math.max(data.progress.total, 1)}
+                aria-label={t("Progression")}
+              />
+              <strong>
+                {data.progress.done} / {data.progress.total}
+              </strong>
+            </>
+          )}
+        </div>
       )}
       {data &&
         !preparing &&
+        data.status === "missing" &&
         data.included > 0 &&
+        !data.coverage && (
+          <div className="empty-state">
+            <CalendarClock size={22} aria-hidden="true" />
+            <h3>{t("Chronologie")}</h3>
+            <Button onClick={() => void prepare()}>
+              {t("Préparer la chronologie")}
+            </Button>
+          </div>
+        )}
+      {data &&
+        !preparing &&
+        data.included > 0 &&
+        data.status !== "error" &&
+        (data.coverage || data.status !== "missing") &&
         (data.status !== "ready" || errors > 0) && (
           <Button className="chronology-prepare" onClick={() => void prepare()}>
             {t(
@@ -720,13 +781,16 @@ export function ChronologyPanel({
           </Button>
         )}
       {data && !preparing && data.status === "missing" && !data.included && (
-        <p>{t("Aucun document publié dans ce dossier.")}</p>
+        <p className="empty-state">
+          {t("Aucun document publié dans ce dossier.")}
+        </p>
       )}
       {(data?.coverage || (notebook?.events.length ?? 0) > 0) && (
         <>
           <div className="chronology-filters">
-            <label>
-              {t("Document")}
+            <label className="chronology-select">
+              <FileText size={14} aria-hidden="true" />
+              <span>{t("Document")}</span>
               <select
                 value={documentName}
                 onChange={(event) => setDocumentName(event.target.value)}
@@ -739,8 +803,9 @@ export function ChronologyPanel({
                 ))}
               </select>
             </label>
-            <label>
-              {t("Personne citée")}
+            <label className="chronology-select">
+              <UserCheck size={14} aria-hidden="true" />
+              <span>{t("Personne citée")}</span>
               <select
                 value={person}
                 onChange={(event) => setPerson(event.target.value)}
@@ -767,8 +832,8 @@ export function ChronologyPanel({
               </select>
             </label>
             <fieldset className="chronology-show">
-              <legend>{t("Afficher")}</legend>
-              <label className="chronology-check">
+              <legend className="sr-only">{t("Afficher")}</legend>
+              <label className="ask-toggle">
                 <input
                   type="checkbox"
                   checked={showMentions}
@@ -777,7 +842,7 @@ export function ChronologyPanel({
                 {t("Mentions automatiques")}
               </label>
               {workspace && (
-                <label className="chronology-check">
+                <label className="ask-toggle">
                   <input
                     type="checkbox"
                     checked={showEvents}
@@ -786,7 +851,7 @@ export function ChronologyPanel({
                   {t("Mes événements")}
                 </label>
               )}
-              <label className="chronology-check">
+              <label className="ask-toggle">
                 <input
                   type="checkbox"
                   checked={withDocumentDates}
@@ -798,7 +863,9 @@ export function ChronologyPanel({
               </label>
             </fieldset>
           </div>
-          {!rows.length && <p>{t("Aucune mention à afficher.")}</p>}
+          {!rows.length && (
+            <p className="empty-state">{t("Aucune mention à afficher.")}</p>
+          )}
           <div className="chronology-timeline">{[...years].map(year)}</div>
           {undated.length > 0 && (
             <details

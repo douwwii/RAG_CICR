@@ -1,4 +1,4 @@
-import { IdCard, Pencil, Plus, Users } from "lucide-react";
+import { ArrowRight, IdCard, Pencil, Plus, Users } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNames } from "../../hooks/useNames";
 import type { WorkspaceApi } from "../../hooks/useWorkspace";
@@ -310,7 +310,7 @@ export function PeopleSection({
         />
       </label>
       {entity.near && entity.near.length > 0 && (
-        <p className="workspace-hint" dir="auto">
+        <p className="people-hint" dir="auto">
           {t(
             "Écritures voisines reprises comme variantes ; retirez celles qui désignent quelqu’un d’autre",
           )}{" "}
@@ -318,7 +318,7 @@ export function PeopleSection({
         </p>
       )}
       {entity.ambiguous && entity.ambiguous.length > 0 && (
-        <p className="workspace-hint" dir="auto">
+        <p className="people-hint" dir="auto">
           {t(
             "Écritures relevées non reprises, car elles désignent aussi un autre nom dans les pièces",
           )}{" "}
@@ -346,9 +346,9 @@ export function PeopleSection({
         )}
       </div>
       {entity.id && data.entities.length > 1 && (
-        <fieldset className="workspace-merge" disabled={readOnly}>
+        <fieldset className="people-merge" disabled={readOnly}>
           <legend>{t("Fusionner avec un autre protagoniste")}</legend>
-          <p className="workspace-hint">
+          <p className="people-hint">
             {t(
               "Si deux fiches désignent le même protagoniste, réunissez-les : le nom et les variantes de l’autre fiche deviennent des variantes de celle-ci, ses relations, événements et passages sont conservés.",
             )}
@@ -421,7 +421,7 @@ export function PeopleSection({
       <h3>
         {relation.id ? t("Modifier la relation") : t("Nouvelle relation")}
       </h3>
-      <div className="workspace-relation-sentence">
+      <div className="people-sentence">
         <select
           aria-label={t("Source")}
           value={relation.source_entity}
@@ -460,7 +460,7 @@ export function PeopleSection({
         </select>
       </div>
       {relation.source_entity === relation.target_entity && (
-        <p className="workspace-hint" role="status">
+        <p className="people-hint" role="status">
           {t("Choisissez deux protagonistes différents.")}
         </p>
       )}
@@ -536,8 +536,8 @@ export function PeopleSection({
     );
 
   return (
-    <>
-      <div className="workspace-section-actions">
+    <div className="people">
+      <div className="people-toolbar">
         <Button
           type="button"
           disabled={readOnly}
@@ -607,80 +607,100 @@ export function PeopleSection({
             const group = data.entities.filter((e) => e.kind === kind);
             if (!group.length) return null;
             return (
-              <div key={kind} className="workspace-group">
+              <section key={kind} className="people-group">
                 <h3>
-                  {t(kindGroupLabel[kind])} ({group.length})
+                  {t(kindGroupLabel[kind])}{" "}
+                  <small className="people-count">{group.length}</small>
                 </h3>
-                <ul>
+                <ul className="people-list">
                   {group.map((e) => (
                     <li
                       key={e.entity_id}
-                      className={`workspace-entity ${selected?.type === "entity" && selected.id === e.entity_id ? "is-selected" : ""}`}
+                      className={`people-entity ${selected?.type === "entity" && selected.id === e.entity_id ? "is-selected" : ""}`}
                     >
-                      <div>
-                        <strong dir="auto">{e.name}</strong>
-                        {e.role && (
-                          <span className="workspace-tag">
-                            {t(roleLabel[e.role])}
-                          </span>
-                        )}
+                      <div className="people-entity-body">
+                        <p className="people-entity-name">
+                          <strong dir="auto">{e.name}</strong>
+                          {e.role && (
+                            <span className="people-role" data-role={e.role}>
+                              {t(roleLabel[e.role])}
+                            </span>
+                          )}
+                        </p>
                         {e.aliases.length > 0 && (
                           <small dir="auto">
-                            {" "}
                             {t("Aussi écrit")} : {e.aliases.join(" ; ")}
                           </small>
                         )}
-                        {e.description && <p dir="auto">{e.description}</p>}
+                        {e.description && (
+                          <p className="people-entity-note" dir="auto">
+                            {e.description}
+                          </p>
+                        )}
                       </div>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() =>
-                          setProfile({ type: "entity", id: e.entity_id })
-                        }
-                      >
-                        <IdCard size={15} aria-hidden="true" />
-                        {t("Ouvrir le profil")}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        disabled={readOnly}
-                        aria-label={`${t("Modifier")} : ${e.name}`}
-                        title={t("Modifier")}
-                        onClick={() =>
-                          pick({ type: "entity", id: e.entity_id })
-                        }
-                      >
-                        <Pencil size={15} aria-hidden="true" />
-                      </Button>
+                      <div className="people-entity-actions">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() =>
+                            setProfile({ type: "entity", id: e.entity_id })
+                          }
+                        >
+                          <IdCard size={15} aria-hidden="true" />
+                          {t("Ouvrir le profil")}
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          disabled={readOnly}
+                          aria-label={`${t("Modifier")} : ${e.name}`}
+                          title={t("Modifier")}
+                          onClick={() =>
+                            pick({ type: "entity", id: e.entity_id })
+                          }
+                        >
+                          <Pencil size={15} aria-hidden="true" />
+                        </Button>
+                      </div>
                     </li>
                   ))}
                 </ul>
-              </div>
+              </section>
             );
           })}
           {data.relations.length > 0 && (
-            <div className="workspace-group">
+            <section className="people-group">
               <h3>
-                {t("Relations")} ({data.relations.length})
+                {t("Relations")}{" "}
+                <small className="people-count">{data.relations.length}</small>
               </h3>
-              <ul className="workspace-relations">
+              <ul className="people-list">
                 {data.relations.map((r) => (
                   <li
                     key={r.relation_id}
-                    className="workspace-relation"
+                    className={`people-relation ${selected?.type === "relation" && selected.id === r.relation_id ? "is-selected" : ""}`}
                     data-status={r.status}
                   >
-                    <div>
-                      <span dir="auto">
-                        <strong>{names.get(r.source_entity)}</strong>{" "}
-                        <em>{r.label}</em>{" "}
+                    <div className="people-relation-body">
+                      <p className="people-relation-line" dir="auto">
+                        <strong>{names.get(r.source_entity)}</strong>
+                        <span className="people-relation-label">
+                          <ArrowRight
+                            size={14}
+                            aria-hidden="true"
+                            className="flip-rtl"
+                          />
+                          {r.label}
+                        </span>
                         <strong>{names.get(r.target_entity)}</strong>
-                      </span>
-                      <StatusBadge status={r.status} />
-                      {r.comment && <p dir="auto">{r.comment}</p>}
+                        <StatusBadge status={r.status} />
+                      </p>
+                      {r.comment && (
+                        <p className="people-relation-note" dir="auto">
+                          {r.comment}
+                        </p>
+                      )}
                       <LinkedItems
                         ids={r.item_ids}
                         items={data.items}
@@ -703,7 +723,7 @@ export function PeopleSection({
                   </li>
                 ))}
               </ul>
-            </div>
+            </section>
           )}
           <DetectedNames
             names={detected}
@@ -721,6 +741,6 @@ export function PeopleSection({
           </aside>
         )}
       </div>
-    </>
+    </div>
   );
 }

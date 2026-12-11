@@ -51,10 +51,9 @@ export function SearchKindPicker({
   disabled: boolean;
 }) {
   const { t } = useLanguage();
-  const hint = searchKinds.find((item) => item.kind === value)?.hint ?? "";
   return (
     <fieldset className="search-kind" disabled={disabled}>
-      <legend>{t("Type de recherche")}</legend>
+      <legend className="sr-only">{t("Type de recherche")}</legend>
       <div className="search-kind-options">
         {searchKinds.map((item) => (
           <label key={item.kind} data-active={item.kind === value}>
@@ -69,7 +68,6 @@ export function SearchKindPicker({
           </label>
         ))}
       </div>
-      <small>{t(hint)}</small>
     </fieldset>
   );
 }

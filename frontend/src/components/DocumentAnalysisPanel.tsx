@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../api/client";
 import { useLanguage } from "../i18n";
-import { FilePlus2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, CircleDashed, FilePlus2, LoaderCircle, Square, X } from "lucide-react";
 import type { Replay } from "../App";
 import type { AnalysisFinding, AnalysisInput, AnalysisMode, AnalysisResume, HistoryPassage, Selection } from "../types";
 import type { WorkspaceApi } from "../hooks/useWorkspace";
@@ -214,11 +214,15 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
   }
 
   function findingCard(result: Result, index: number, item: AnalysisFinding, position: number) {
+    const related = item.relevance === "related";
     return (
-      <article key={item.finding_id ?? `legacy-${position}`} className="desk-result">
-        <p dir="auto" className="finding-description"><span className="provenance">{t("Constat automatique")}</span> {item.description}</p>
-        <blockquote dir="auto">{item.text}</blockquote>
-        <div className="result-actions">
+      <li key={item.finding_id ?? `legacy-${position}`} className="passage analysis-finding">
+        <span className="wake-node" data-relevance={related ? "partial" : "direct"} aria-hidden="true" />
+        <p dir="auto" className="analysis-finding-description">
+          <span className="provenance">{t("Constat automatique")}</span> {item.description}
+        </p>
+        <blockquote dir="auto" className="analysis-quote">{item.text}</blockquote>
+        <div className="analysis-finding-actions">
         <Button variant="outline" onClick={() => onOpen({
           ...result.selection,
           dossier_id: "dossier" in result.input ? result.input.dossier : undefined,
@@ -235,61 +239,68 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
         </Button>
         {pinControl(result, item)}
         </div>
-      </article>
+      </li>
     );
   }
 
   return (
     <>
-      <form className="desk-search-form" onSubmit={(event) => void submit(event)}>
-        <label htmlFor="document-analysis-question">{t("Que souhaitez-vous relever dans les pièces ?")}</label>
-        <textarea id="document-analysis-question" dir="auto" rows={3} maxLength={2000}
+      <form className="analysis-form" onSubmit={(event) => void submit(event)}>
+        <label htmlFor="document-analysis-question" className="analysis-question-label">
+          {t("Que souhaitez-vous relever dans les pièces ?")}
+        </label>
+        <textarea id="document-analysis-question" className="analysis-question" dir="auto" rows={2} maxLength={2000}
           placeholder={t("Par exemple : toutes les mentions d’un véhicule, avec sa description")}
           value={question} onChange={(event) => setQuestion(event.target.value)} />
-        {picker(running)}
-        <div className="analysis-file-picker">
-          <input id="analysis-files" className="visually-hidden" type="file" multiple accept=".pdf,.txt,.md,text/plain"
-            disabled={running} onChange={(event) => {
-              const selected = Array.from(event.currentTarget.files ?? []);
-              setFiles((old) => [...old, ...selected]);
-              event.currentTarget.value = "";
-            }} />
-          <label htmlFor="analysis-files" className="button button-outline" aria-disabled={running}>
-            <FilePlus2 size={15} aria-hidden="true" />{t("Ajouter un fichier hors dossier")}
-          </label>
-          <small>{t("Il sera analysé pour cette question seulement, sans être ajouté au dossier.")}</small>
+        <div className="analysis-setup">
+          {picker(running)}
+          <div className="analysis-file-picker">
+            <input id="analysis-files" className="sr-only" type="file" multiple accept=".pdf,.txt,.md,text/plain"
+              disabled={running} onChange={(event) => {
+                const selected = Array.from(event.currentTarget.files ?? []);
+                setFiles((old) => [...old, ...selected]);
+                event.currentTarget.value = "";
+              }} />
+            <label htmlFor="analysis-files" className="button button-outline" aria-disabled={running}>
+              <FilePlus2 size={15} aria-hidden="true" />{t("Ajouter un fichier hors dossier")}
+            </label>
+            <small>{t("Il sera analysé pour cette question seulement, sans être ajouté au dossier.")}</small>
+          </div>
         </div>
         {files.length > 0 && <ul className="analysis-files">{files.map((file, index) => (
           <li key={index}><bdi>{file.name}</bdi> <Button type="button" variant="ghost"
             disabled={running} onClick={() => setFiles((old) => old.filter((_, position) => position !== index))}>
-            {t("Retirer")}
+            <X size={14} aria-hidden="true" />{t("Retirer")}
           </Button></li>
         ))}</ul>}
         <fieldset className="analysis-mode" disabled={running}>
           <legend>{t("Lecture des pièces")}</legend>
-          <label><input type="radio" name="analysis-mode" value="full" checked={mode === "full"}
-            onChange={() => setMode("full")} /> {t("Analyse complète")}</label>
-          <label><input type="radio" name="analysis-mode" value="quick" checked={mode === "quick"}
-            onChange={() => setMode("quick")} /> {t("Analyse rapide")}</label>
+          <div className="analysis-mode-options">
+            <label data-active={mode === "full"}><input type="radio" name="analysis-mode" value="full" checked={mode === "full"}
+              onChange={() => setMode("full")} /> {t("Analyse complète")}</label>
+            <label data-active={mode === "quick"}><input type="radio" name="analysis-mode" value="quick" checked={mode === "quick"}
+              onChange={() => setMode("quick")} /> {t("Analyse rapide")}</label>
+          </div>
           <small>{mode === "quick"
             ? t("Seules les cinq sections les plus proches de la question sont lues : la plupart des éléments d’une longue pièce peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.")
             : t("Chaque pièce est lue en entier.")}</small>
         </fieldset>
-        <div className="ocr-actions">
+        <div className="analysis-actions">
           <Button type="submit" disabled={running || !question.trim() || !(pieces.length || files.length)}>
+            {running && <LoaderCircle size={16} className="spin" aria-hidden="true" />}
             {t("Analyser les pièces")}
           </Button>
           {running && <Button type="button" variant="outline" onClick={() => {
             setStopped(true);
             controller.current?.abort();
-          }}>{t("Arrêter l’analyse")}</Button>}
+          }}><Square size={13} aria-hidden="true" />{t("Arrêter l’analyse")}</Button>}
         </div>
       </form>
       {results.length > 0 && (
-        <section className="document-analysis-results">
-          <h2 dir="auto">{submitted}</h2>
+        <section className="analysis-results">
+          <h2 dir="auto" className="analysis-results-title">{submitted}</h2>
           <p className="notice">{t("Les constats sont rédigés par l’analyse automatique. Vérifiez chacun dans sa source : une omission reste possible.")}</p>
-          {stopped && <p role="status">{t("Analyse arrêtée")}</p>}
+          {stopped && <p role="status" className="processing-note">{t("Analyse arrêtée")}</p>}
           {pinError && <p role="alert" className="error-message">{t(pinError)}</p>}
           {results.map((result, index) => {
             const direct = result.findings.filter((item) => item.relevance !== "related");
@@ -297,49 +308,70 @@ export function DocumentAnalysisPanel({ pieces, picker, onOpen, workspace, repla
             const finished = result.status === "finished";
             const unread = result.documentSections > 0 && result.read < result.documentSections;
             const quickPartial = result.appliedMode === "quick" && unread;
+            const interrupted = result.interrupted && (result.status === "running" || result.status === "waiting");
+            const live = result.status === "running" && !result.interrupted;
             return (
-              <section key={index} className="document-analysis-piece">
-                <h3 dir="auto">{result.name}</h3>
-                <p role="status">
-                  {result.interrupted && (result.status === "running" || result.status === "waiting") && t("Interrompu")}
-                  {result.status === "waiting" && !result.interrupted && t("En attente")}
-                  {result.status === "running" && !result.interrupted && (result.review
-                    ? <>{t("Vérification des constats…")} {result.review.checked}/{result.review.total} ·</>
-                    : t("Analyse en cours…"))}
-                  {result.documentSections > 0 && <> {result.read} {t("sections lues sur")} {result.documentSections}
-                    {result.failed > 0 && <> · {t("Sections en erreur")} {result.failed}</>}
-                    {result.rejectedCitations > 0 && <> · {t("Citations non localisées")} {result.rejectedCitations}</>}
-                  </>}
-                </p>
-                {result.mode === "quick" && result.appliedMode === "full" && (
-                  <p>{t("Priorisation impossible pour cette pièce : elle est lue en entier.")}</p>
+              <section key={index} className="analysis-piece" data-status={interrupted ? "interrupted" : result.status}>
+                <header className="analysis-piece-head">
+                  <h3 dir="auto">{result.name}</h3>
+                  <p role="status" className="analysis-phase">
+                    {live && <LoaderCircle size={14} className="spin" aria-hidden="true" />}
+                    {finished && <CheckCircle2 size={14} aria-hidden="true" />}
+                    {result.status === "error" && <AlertCircle size={14} aria-hidden="true" />}
+                    {(result.status === "waiting" || interrupted) && <CircleDashed size={14} aria-hidden="true" />}
+                    {interrupted && t("Interrompu")}
+                    {result.status === "waiting" && !result.interrupted && t("En attente")}
+                    {live && (result.review
+                      ? <>{t("Vérification des constats…")} {result.review.checked}/{result.review.total}</>
+                      : t("Analyse en cours…"))}
+                  </p>
+                </header>
+                {result.documentSections > 0 && (
+                  <div className="analysis-coverage">
+                    <progress value={result.read} max={result.documentSections}
+                      aria-label={t("sections lues sur")} />
+                    <p>
+                      <strong>{result.read} {t("sections lues sur")} {result.documentSections}</strong>
+                      {result.failed > 0 && <span className="analysis-warn"> · {t("Sections en erreur")} {result.failed}</span>}
+                      {result.rejectedCitations > 0 && <span className="analysis-warn"> · {t("Citations non localisées")} {result.rejectedCitations}</span>}
+                    </p>
+                  </div>
                 )}
-                {result.error && <p role="alert">{result.error}</p>}
+                {result.mode === "quick" && result.appliedMode === "full" && (
+                  <p className="analysis-note">{t("Priorisation impossible pour cette pièce : elle est lue en entier.")}</p>
+                )}
+                {result.error && <p role="alert" className="error-message">{result.error}</p>}
                 {finished && quickPartial && (
                   <p className="notice notice-warning">{t("Analyse rapide : les autres sections n’ont pas été lues. Des éléments peuvent manquer.")}</p>
                 )}
                 {finished && !quickPartial && (unread || result.rejectedCitations > 0) && (
-                  <p>{t("Analyse incomplète")}</p>
+                  <p className="notice notice-warning">{t("Analyse incomplète")}</p>
                 )}
                 {!running && unread && result.revision && result.status !== "waiting" && (
-                  <div className="result-actions">
+                  <div className="analysis-finding-actions">
                     <Button variant="outline" onClick={() => void continueAnalysis(index)}>
                       {t("Poursuivre l’analyse complète")}
                     </Button>
                   </div>
                 )}
                 {finished && !unread && !result.rejectedCitations && !result.findings.length && (
-                  <p>{t("Aucun constat relevé")}</p>
+                  <p className="empty-state analysis-empty">{t("Aucun constat relevé")}</p>
                 )}
                 {finished && !direct.length && related.length > 0 && (
-                  <p>{t("Aucun constat ne répond directement à la question : voir les éléments connexes.")}</p>
+                  <p className="analysis-note">{t("Aucun constat ne répond directement à la question : voir les éléments connexes.")}</p>
                 )}
-                {direct.map((item, position) => findingCard(result, index, item, position))}
+                {direct.length > 0 && (
+                  <ol className="wake analysis-wake">
+                    {direct.map((item, position) => findingCard(result, index, item, position))}
+                  </ol>
+                )}
                 {related.length > 0 && (
                   <details className="analysis-related">
-                    <summary>{t("Éléments connexes")} ({related.length})</summary>
-                    <p>{t("Exacts selon leur citation, ils ne remplissent pas toutes les conditions de la question.")}</p>
-                    {related.map((item, position) => findingCard(result, index, item, direct.length + position))}
+                    <summary>{t("Éléments connexes")} <span className="analysis-count">{related.length}</span></summary>
+                    <p className="analysis-note">{t("Exacts selon leur citation, ils ne remplissent pas toutes les conditions de la question.")}</p>
+                    <ol className="wake wake-flat analysis-wake">
+                      {related.map((item, position) => findingCard(result, index, item, direct.length + position))}
+                    </ol>
                   </details>
                 )}
               </section>

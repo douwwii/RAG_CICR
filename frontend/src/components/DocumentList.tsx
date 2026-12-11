@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import {
   AlertTriangle,
   FileText,
@@ -8,6 +9,7 @@ import {
   Plus,
   RotateCcw,
   ScanText,
+  Search,
   Trash2,
 } from "lucide-react";
 import { useLanguage } from "../i18n";
@@ -25,6 +27,8 @@ interface Props {
   onMove: (document: SourceDocument) => void;
   onDelete: (document: SourceDocument) => void;
   retryDocument: (id: string) => Promise<void>;
+  /** En-tête de la vue, fourni par l’application. */
+  header?: ReactNode;
 }
 
 const statusText: Record<SourceDocument["status"], string> = {
@@ -133,6 +137,7 @@ export function DocumentList({
   onMove,
   onDelete,
   retryDocument,
+  header,
 }: Props) {
   const { t } = useLanguage();
   const [filter, setFilter] = useState("");
@@ -142,95 +147,109 @@ export function DocumentList({
     )
     .sort((a, b) => Number(b.has_pdf) - Number(a.has_pdf));
   return (
-    <section className="work-documents" aria-label={t("Pièces du dossier")}>
-      <div className="folder-heading">
-        <h2>{t("Pièces du dossier")}</h2>
-        <span>{documents.length}</span>
-      </div>
-      {!archived && (
-        <Button variant="outline" onClick={onImport}>
-          <Plus size={16} aria-hidden="true" />
-          {t("Ajouter des pièces")}
-        </Button>
-      )}
+    <section className="pieces" aria-label={t("Pièces du dossier")}>
+      {header}
       {(documents.length > 6 || filter) && (
-        <input
-          className="document-find"
-          type="search"
-          aria-label={t("Filtrer les documents")}
-          placeholder={t("Retrouver une pièce…")}
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
-      )}
-      {documentsLoading && (
-        <p role="status" className="muted">
-          {t("Chargement des documents…")}
-        </p>
+        <div className="pieces-filter">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            aria-label={t("Filtrer les documents")}
+            placeholder={t("Retrouver une pièce…")}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          />
+        </div>
       )}
       {documentError && (
         <p role="alert" className="error-message">
           {t(documentError)}
         </p>
       )}
-      <div className="work-document-list">
-        {filter && visibleDocuments.length === 0 && (
-          <p className="muted" role="status">
-            {t("Aucun document correspondant.")}
+      {documentsLoading && !documents.length && (
+        <div className="pieces-skeleton" role="status">
+          <span className="sr-only">{t("Chargement des documents…")}</span>
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className="skeleton" />
+          ))}
+        </div>
+      )}
+      {!documentsLoading && !documentError && !documents.length && (
+        <div className="empty-state">
+          <FileText size={26} aria-hidden="true" />
+          <h3>{t("Aucune pièce dans ce dossier")}</h3>
+          <p>
+            {t(
+              "PDF ou fichiers texte. Pour un document scanné, passez par « Numériser un scan ».",
+            )}
           </p>
-        )}
-        {visibleDocuments.map((doc) => {
-          const busy = ["running", "queued"].includes(doc.status);
-          const failed = ["error", "not_indexed"].includes(doc.status);
-          return (
-            <div
-              key={doc.document_id}
-              data-status={doc.status}
-              className={`work-document ${selectedDocument === doc.document_id ? "selected" : ""}`}
-            >
-              <button
-                className="work-document-open"
-                title={t("Ouvrir dans le lecteur")}
-                onClick={() =>
-                  onOpen({
-                    dossier_id: doc.dossier_id,
-                    document_id: doc.document_id,
-                    name: doc.name,
-                    page: 1,
-                  })
-                }
+          {!archived && (
+            <Button type="button" onClick={onImport}>
+              <Plus size={16} aria-hidden="true" />
+              {t("Ajouter des pièces")}
+            </Button>
+          )}
+        </div>
+      )}
+      {filter && visibleDocuments.length === 0 && (
+        <p className="muted" role="status">
+          {t("Aucun document correspondant.")}
+        </p>
+      )}
+      {visibleDocuments.length > 0 && (
+        <ul className="pieces-list">
+          {visibleDocuments.map((doc) => {
+            const busy = ["running", "queued"].includes(doc.status);
+            const failed = ["error", "not_indexed"].includes(doc.status);
+            const pages = doc.job?.page_count;
+            return (
+              <li
+                key={doc.document_id}
+                data-status={doc.status}
+                className="piece-row"
+                aria-current={selectedDocument === doc.document_id || undefined}
               >
-                {doc.ocr ? (
-                  <ScanText size={17} aria-hidden="true" />
-                ) : (
-                  <FileText size={17} aria-hidden="true" />
-                )}
-                <span>
-                  <strong dir="auto">{doc.name}</strong>
-                  <small className="document-state">
-                    {busy && (
-                      <LoaderCircle
-                        size={12}
-                        className="spin"
-                        aria-hidden="true"
-                      />
-                    )}
-                    {failed && <AlertTriangle size={12} aria-hidden="true" />}
-                    {busy
-                      ? t(doc.job?.stage || statusText[doc.status])
-                      : t(statusText[doc.status])}
-                    {doc.status === "queued" && doc.job?.blocked_by && (
-                      <>
-                        {" · "}
-                        {t("import en cours")} :{" "}
-                        <bdi>{doc.job.blocked_by.filename}</bdi>
-                      </>
-                    )}
-                    {doc.ocr && !busy && <> · {t("scan transcrit")}</>}
-                  </small>
-                </span>
-              </button>
-              {(
+                <button
+                  className="piece-open"
+                  title={t("Ouvrir dans le lecteur")}
+                  onClick={() =>
+                    onOpen({
+                      dossier_id: doc.dossier_id,
+                      document_id: doc.document_id,
+                      name: doc.name,
+                      page: 1,
+                    })
+                  }
+                >
+                  <span className="piece-icon" aria-hidden="true">
+                    {doc.ocr ? <ScanText size={18} /> : <FileText size={18} />}
+                  </span>
+                  <span className="piece-text">
+                    <strong dir="auto">{doc.name}</strong>
+                    <small className="piece-state" data-status={doc.status}>
+                      {busy && (
+                        <LoaderCircle size={12} className="spin" aria-hidden="true" />
+                      )}
+                      {failed && <AlertTriangle size={12} aria-hidden="true" />}
+                      {busy
+                        ? t(doc.job?.stage || statusText[doc.status])
+                        : t(statusText[doc.status])}
+                      {doc.status === "queued" && doc.job?.blocked_by && (
+                        <>
+                          {", "}
+                          {t("import en cours")} :{" "}
+                          <bdi>{doc.job.blocked_by.filename}</bdi>
+                        </>
+                      )}
+                      {doc.ocr && !busy && <>, {t("scan transcrit")}</>}
+                    </small>
+                  </span>
+                  {!!pages && (
+                    <span className="piece-pages">
+                      {pages} {t(pages > 1 ? "pages" : "page")}
+                    </span>
+                  )}
+                </button>
                 <RowMenu
                   doc={doc}
                   archived={archived}
@@ -243,19 +262,19 @@ export function DocumentList({
                       : undefined
                   }
                 />
-              )}
-              {(doc.job?.error || doc.job?.warning) && (
-                <details className="document-details">
-                  <summary>
-                    {t(doc.job.error ? "Que s’est-il passé ?" : "Remarque")}
-                  </summary>
-                  <p>{t(doc.job.error || doc.job.warning || "")}</p>
-                </details>
-              )}
-            </div>
-          );
-        })}
-      </div>
+                {(doc.job?.error || doc.job?.warning) && (
+                  <details className="piece-details">
+                    <summary>
+                      {t(doc.job.error ? "Que s’est-il passé ?" : "Remarque")}
+                    </summary>
+                    <p>{t(doc.job.error || doc.job.warning || "")}</p>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }

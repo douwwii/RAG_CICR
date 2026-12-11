@@ -36,36 +36,38 @@ export function ServiceStatus({ health }: { health: ServicesHealth | null }) {
               : "État des services inconnu",
         )}
       </summary>
-      <ul>
-        {rows.map((row) => (
-          <li key={row.key}>
-            <span
-              className="service-dot"
-              data-state={row.state}
-              aria-hidden="true"
-            />
-            <span>
-              <strong>{t(row.label)}</strong>
-              <small>
-                {t(
-                  row.state === "ok"
-                    ? "Disponible"
-                    : row.state === "unreachable"
-                      ? "Injoignable"
-                      : "Inconnu",
-                )}
-              </small>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {rows.some((row) => row.state === "unreachable") && (
-        <p>
-          {t(
-            "Sans analyse automatique, la recherche rapide reste possible : elle classe les passages par proximité de sens, sans avis sur leur pertinence. Pour rétablir le service, vérifiez la connexion au serveur distant (voir le guide d’installation).",
-          )}
-        </p>
-      )}
+      <div className="service-status-panel">
+        <ul>
+          {rows.map((row) => (
+            <li key={row.key}>
+              <span
+                className="service-dot"
+                data-state={row.state}
+                aria-hidden="true"
+              />
+              <span>
+                <strong>{t(row.label)}</strong>
+                <small>
+                  {t(
+                    row.state === "ok"
+                      ? "Disponible"
+                      : row.state === "unreachable"
+                        ? "Injoignable"
+                        : "Inconnu",
+                  )}
+                </small>
+              </span>
+            </li>
+          ))}
+        </ul>
+        {rows.some((row) => row.state === "unreachable") && (
+          <p>
+            {t(
+              "Sans analyse automatique, la recherche rapide reste possible : elle classe les passages par proximité de sens, sans avis sur leur pertinence. Pour rétablir le service, vérifiez la connexion au serveur distant (voir le guide d’installation).",
+            )}
+          </p>
+        )}
+      </div>
     </details>
   );
 }

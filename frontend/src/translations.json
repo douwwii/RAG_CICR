@@ -2995,11 +2995,6 @@
     "es": "Servicios remotos",
     "ar": "الخدمات البعيدة"
   },
-  "L’analyse automatique et la transcription fonctionnent sur un serveur distant. Leur état apparaît en haut de la colonne de gauche. S’ils sont injoignables, la recherche rapide, la lecture des pièces et le carnet restent disponibles.": {
-    "en": "Automatic analysis and transcription run on a remote server. Their status appears at the top of the left column. If they are unreachable, quick search, reading documents and the notebook remain available.",
-    "es": "El análisis automático y la transcripción funcionan en un servidor remoto. Su estado aparece arriba en la columna izquierda. Si no responden, la búsqueda rápida, la lectura de las piezas y el cuaderno siguen disponibles.",
-    "ar": "يعمل التحليل الآلي والنسخ على خادم بعيد. تظهر حالتهما أعلى العمود الجانبي. إن تعذّر الوصول إليهما يبقى البحث السريع وقراءة المستندات والدفتر متاحة."
-  },
   "Sillage lit la pièce et la prépare pour la recherche. Pour un PDF, cela peut prendre quelques minutes ; vous pouvez continuer à travailler pendant ce temps.": {
     "en": "Sillage reads the document and prepares it for search. For a PDF this can take a few minutes; you can keep working meanwhile.",
     "es": "Sillage lee la pieza y la prepara para la búsqueda. Para un PDF puede tardar unos minutos; mientras tanto puede seguir trabajando.",
@@ -4196,5 +4191,185 @@
     "en": "Search again without quotation marks",
     "es": "Buscar de nuevo sin comillas",
     "ar": "إعادة البحث بدون علامات التنصيص"
+  },
+  "Ouvrez un dossier avec Ctrl K, ou créez-en un pour y ranger les pièces d’une affaire.": {
+    "en": "Open a case with Ctrl K, or create one to hold the documents of an investigation.",
+    "es": "Abra un expediente con Ctrl K, o cree uno para guardar las piezas de un caso.",
+    "ar": "افتح ملفًا باستخدام Ctrl K، أو أنشئ ملفًا جديدًا لحفظ مستندات القضية."
+  },
+  "Ouvrir un dossier": {
+    "en": "Open a case",
+    "es": "Abrir un expediente",
+    "ar": "فتح ملف"
+  },
+  "Aller au contenu": {
+    "en": "Skip to content",
+    "es": "Ir al contenido",
+    "ar": "الانتقال إلى المحتوى"
+  },
+  "Entrée": {
+    "en": "Enter",
+    "es": "Intro",
+    "ar": "إدخال"
+  },
+  "Aucune pièce dans ce dossier": {
+    "en": "No documents in this case",
+    "es": "Ninguna pieza en este expediente",
+    "ar": "لا توجد مستندات في هذا الملف"
+  },
+  "pages": {
+    "en": "pages",
+    "es": "páginas",
+    "ar": "صفحات"
+  },
+  "page": {
+    "en": "page",
+    "es": "página",
+    "ar": "صفحة"
+  },
+  "Pages du document": {
+    "en": "Document pages",
+    "es": "Páginas de la pieza",
+    "ar": "صفحات المستند"
+  },
+  "passage retenu": {
+    "en": "passage found",
+    "es": "pasaje encontrado",
+    "ar": "مقطع معثور عليه"
+  },
+  "Où se trouvent les passages": {
+    "en": "Where the passages are",
+    "es": "Dónde están los pasajes",
+    "ar": "أين توجد المقاطع"
+  },
+  "Chaque trait est une page": {
+    "en": "Each mark is a page",
+    "es": "Cada trazo es una página",
+    "ar": "كل علامة صفحة"
+  },
+  "Ouvrir le passage": {
+    "en": "Open passage",
+    "es": "Abrir el pasaje",
+    "ar": "فتح المقطع"
+  },
+  "Pièce sans pagination": {
+    "en": "Document without pages",
+    "es": "Pieza sin paginación",
+    "ar": "مستند بلا ترقيم صفحات"
+  },
+  "autres pièces examinées sans passage retenu.": {
+    "en": "other documents searched with no passage found.",
+    "es": "otras piezas examinadas sin pasaje encontrado.",
+    "ar": "مستندات أخرى فُحصت دون العثور على مقطع."
+  },
+  "autre pièce examinée sans passage retenu.": {
+    "en": "other document searched with no passage found.",
+    "es": "otra pieza examinada sin pasaje encontrado.",
+    "ar": "مستند آخر فُحص دون العثور على مقطع."
+  },
+  "Classement des passages par proximité de sens…": {
+    "en": "Ranking passages by closeness of meaning…",
+    "es": "Clasificando los pasajes por proximidad de sentido…",
+    "ar": "ترتيب المقاطع حسب قرب المعنى…"
+  },
+  "Lecture des passages par l’analyse automatique…": {
+    "en": "The automatic analysis is reading the passages…",
+    "es": "El análisis automático está leyendo los pasajes…",
+    "ar": "التحليل الآلي يقرأ المقاطع…"
+  },
+  "n°": {
+    "en": "no.",
+    "es": "n.º",
+    "ar": "رقم"
+  },
+  "Ouvert dans le lecteur": {
+    "en": "Open in the reader",
+    "es": "Abierto en el lector",
+    "ar": "مفتوح في القارئ"
+  },
+  "Présentation des passages": {
+    "en": "Passage layout",
+    "es": "Presentación de los pasajes",
+    "ar": "عرض المقاطع"
+  },
+  "Par pièce": {
+    "en": "By document",
+    "es": "Por pieza",
+    "ar": "حسب المستند"
+  },
+  "Par pertinence": {
+    "en": "By relevance",
+    "es": "Por pertinencia",
+    "ar": "حسب الصلة"
+  },
+  "passage": {
+    "en": "passage",
+    "es": "pasaje",
+    "ar": "مقطع"
+  },
+  "Changer de dossier": {
+    "en": "Switch case",
+    "es": "Cambiar de expediente",
+    "ar": "تغيير الملف"
+  },
+  "Rechercher un dossier": {
+    "en": "Search cases",
+    "es": "Buscar un expediente",
+    "ar": "البحث عن ملف"
+  },
+  "Rechercher un dossier…": {
+    "en": "Search cases…",
+    "es": "Buscar un expediente…",
+    "ar": "البحث عن ملف…"
+  },
+  "Échap": {
+    "en": "Esc",
+    "es": "Esc",
+    "ar": "Esc"
+  },
+  "Aucun dossier ne correspond à cette recherche.": {
+    "en": "No case matches this search.",
+    "es": "Ningún expediente coincide con esta búsqueda.",
+    "ar": "لا يوجد ملف يطابق هذا البحث."
+  },
+  "Dossier ouvert": {
+    "en": "Open case",
+    "es": "Expediente abierto",
+    "ar": "الملف المفتوح"
+  },
+  "pour parcourir": {
+    "en": "to browse",
+    "es": "para recorrer",
+    "ar": "للتنقل"
+  },
+  "pour ouvrir": {
+    "en": "to open",
+    "es": "para abrir",
+    "ar": "للفتح"
+  },
+  "Passer au thème clair": {
+    "en": "Switch to light theme",
+    "es": "Cambiar al tema claro",
+    "ar": "التبديل إلى المظهر الفاتح"
+  },
+  "Passer au thème sombre": {
+    "en": "Switch to dark theme",
+    "es": "Cambiar al tema oscuro",
+    "ar": "التبديل إلى المظهر الداكن"
+  },
+  "L’analyse automatique et la transcription fonctionnent sur un serveur distant. Leur état apparaît dans la barre haute, près du choix de la langue. S’ils sont injoignables, la recherche rapide, la lecture des pièces et le carnet restent disponibles.": {
+    "en": "Automatic analysis and transcription run on a remote server. Their status appears in the top bar, next to the language choice. If they are unreachable, quick search, reading documents and the notebook remain available.",
+    "es": "El análisis automático y la transcripción funcionan en un servidor remoto. Su estado aparece en la barra superior, junto a la elección del idioma. Si no responden, la búsqueda rápida, la lectura de las piezas y el cuaderno siguen disponibles.",
+    "ar": "يعمل التحليل الآلي والنسخ على خادم بعيد. تظهر حالتهما في الشريط العلوي بجانب اختيار اللغة. إن تعذّر الوصول إليهما يبقى البحث السريع وقراءة المستندات والدفتر متاحة."
+  },
+  "Aperçu": {
+    "en": "Overview",
+    "es": "Resumen",
+    "ar": "نظرة عامة"
+  },
+  "Numériser": {
+    "en": "Digitise",
+    "es": "Digitalizar",
+    "ar": "رقمنة"
   }
 }

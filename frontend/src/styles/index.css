@@ -1,0 +1,15 @@
+/*
+ * Sillage — feuille de styles, par couches.
+ * Les jetons (tokens.css) sont la seule source des couleurs, polices et rayons.
+ */
+@import "./tokens.css";
+@import "./base.css";
+@import "./primitives.css";
+@import "./shell.css";
+@import "./search.css";
+@import "./reader.css";
+@import "./pieces-dialogs.css";
+@import "./overview.css";
+@import "./workspace.css";
+@import "./ocr-analysis.css";
+@import "./workspace-people.css";

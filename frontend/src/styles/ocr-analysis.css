@@ -1,0 +1,942 @@
+/* ==========================================================================
+   Numériser un scan et analyse pièce par pièce.
+   ========================================================================== */
+
+/* ---------- Numériser : le parcours ---------- */
+.ocr-panel {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ocr-intro {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 66ch;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.ocr-hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+/* Étapes : une piste continue, l'étape en cours porte le fanal. */
+.ocr-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.ocr-steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--line);
+  color: var(--text-faint);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.ocr-steps li.complete {
+  border-top-color: var(--line-strong);
+  color: var(--text-muted);
+}
+
+.ocr-steps li.current {
+  border-top-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.ocr-step-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ocr-steps li.current .ocr-step-mark {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ocr-steps li.complete .ocr-step-mark {
+  background: var(--surface-raised);
+  color: var(--success);
+}
+
+/* Import : un panneau, une rangée de contrôles. */
+.ocr-import {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.ocr-import h3,
+.ocr-review-heading h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.ocr-file-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ocr-file-name {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ocr-file-name[data-empty="true"] {
+  color: var(--text-faint);
+}
+
+.ocr-document-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.ocr-document-picker label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.ocr-document-picker select {
+  flex: 1 1 260px;
+  max-width: 460px;
+}
+
+.ocr-notice > svg {
+  color: var(--success);
+}
+
+/* Statut du traitement : bandeau avec filet de couleur, jamais bloquant. */
+.ocr-status {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--info);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.ocr-status[data-tone="error"] {
+  border-inline-start-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.ocr-status[data-tone="done"] {
+  border-inline-start-color: var(--success);
+}
+
+.ocr-status[data-tone="review"] {
+  border-inline-start-color: var(--accent);
+}
+
+.ocr-status-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.ocr-status-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--info);
+}
+
+.ocr-status[data-tone="error"] .ocr-status-icon {
+  color: var(--danger);
+}
+
+.ocr-status[data-tone="done"] .ocr-status-icon {
+  color: var(--success);
+}
+
+.ocr-status[data-tone="review"] .ocr-status-icon {
+  color: var(--accent-ink);
+}
+
+.ocr-status h3 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.ocr-status-heading p {
+  max-width: 62ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.ocr-progress,
+.analysis-coverage {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ocr-progress-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.ocr-progress-legend strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.ocr-progress-legend span {
+  color: var(--text-muted);
+}
+
+.ocr-progress progress,
+.analysis-coverage progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  overflow: hidden;
+  appearance: none;
+}
+
+.ocr-progress progress::-webkit-progress-bar,
+.analysis-coverage progress::-webkit-progress-bar {
+  background: var(--line);
+}
+
+.ocr-progress progress::-webkit-progress-value,
+.analysis-coverage progress::-webkit-progress-value {
+  border-radius: var(--radius-pill);
+  background: var(--info);
+  transition: inline-size var(--duration-slow) var(--ease-out);
+}
+
+.ocr-progress progress::-moz-progress-bar,
+.analysis-coverage progress::-moz-progress-bar {
+  border-radius: var(--radius-pill);
+  background: var(--info);
+}
+
+.ocr-failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ocr-failure p {
+  flex: 1 1 260px;
+  color: var(--text);
+  font-size: var(--text-sm);
+}
+
+.ocr-loading {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.ocr-skeleton {
+  min-height: 320px;
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- La relecture ---------- */
+.ocr-review {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.ocr-review-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.ocr-save-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.ocr-save-state[data-unsaved="true"] {
+  color: var(--marker-ink);
+  font-weight: 600;
+}
+
+.ocr-page-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ocr-page-navigation,
+.ocr-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ocr-page-count {
+  min-width: 8ch;
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Rail des pages : forme et icône portent l'état, pas seulement la couleur. */
+.ocr-rail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-height: 112px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.ocr-rail-page {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.ocr-rail-page:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.ocr-rail-page[aria-current="page"] {
+  border-color: var(--accent-ink);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.ocr-rail-page[data-state="pending"] {
+  border-style: dashed;
+  border-color: var(--line);
+  color: var(--text-faint);
+  cursor: default;
+}
+
+.ocr-rail-page[data-state="running"] {
+  border-color: var(--info);
+  color: var(--info);
+  cursor: default;
+}
+
+.ocr-rail-page[data-state="error"] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+  cursor: default;
+}
+
+/* Scan et transcription côte à côte au-delà de 820 px de large. */
+.ocr-compare {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@container (min-width: 820px) {
+  .ocr-compare:has(.ocr-scan) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .ocr-scan {
+    position: sticky;
+    top: calc(var(--topbar-height) + var(--space-4));
+  }
+
+  .ocr-scan-frame {
+    height: min(720px, calc(100dvh - var(--topbar-height) - 48px));
+  }
+}
+
+.ocr-scan {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+}
+
+.ocr-scan-frame {
+  display: block;
+  width: 100%;
+  height: 420px;
+  border: 0;
+  background: var(--paper);
+}
+
+.ocr-transcript {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.ocr-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ocr-field > label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* La transcription est le texte de la pièce : voix du document. */
+.ocr-text {
+  width: 100%;
+  min-height: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--bg-sunken);
+  color: var(--text-reading);
+  font-family: var(--font-document);
+  font-size: var(--reading);
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.ocr-text:dir(rtl),
+.ocr-text[dir="rtl"] {
+  font-size: 18.5px;
+  line-height: 1.95;
+}
+
+.ocr-text[readonly] {
+  border-style: dashed;
+  cursor: default;
+}
+
+.ocr-image-description {
+  font-size: var(--text-md);
+  line-height: 1.6;
+}
+
+.ocr-observations {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.ocr-observations > summary {
+  font-weight: 600;
+}
+
+.ocr-observations[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.ocr-editor-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.ocr-exports {
+  font-size: var(--text-sm);
+}
+
+.ocr-exports > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.ocr-exports > summary:hover {
+  color: var(--text);
+}
+
+.ocr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Dernière étape : choisir où ajouter, action principale en fanal. */
+.ocr-publish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+
+.ocr-destination {
+  display: grid;
+  flex: 1 1 240px;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.ocr-destination select {
+  max-width: 420px;
+  font-weight: 400;
+}
+
+.ocr-empty {
+  align-items: flex-start;
+}
+
+@container (max-width: 560px) {
+  .ocr-steps {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .ocr-steps li {
+    padding-top: var(--space-2);
+  }
+
+  .ocr-import,
+  .ocr-review {
+    padding: var(--space-4);
+  }
+
+  .ocr-file-picker > .button {
+    flex: 1 1 100%;
+  }
+
+  .ocr-publish > .button,
+  .ocr-page-actions > .button {
+    flex: 1 1 100%;
+  }
+}
+
+/* Anciennes transcriptions du dossier actif, repliées sous l'écran. */
+.ocr-history {
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.ocr-history > summary {
+  min-height: 32px;
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.ocr-history[open] > summary {
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---------- Analyser des pièces une à une ---------- */
+.analysis-form {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.analysis-form:focus-within {
+  border-color: var(--line-strong);
+}
+
+.analysis-question-label {
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.analysis-question {
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  resize: vertical;
+  field-sizing: content;
+}
+
+.analysis-setup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3) var(--space-5);
+}
+
+.analysis-setup > .search-options {
+  flex: 1 1 100%;
+}
+
+.analysis-file-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.analysis-file-picker > label {
+  cursor: pointer;
+}
+
+.analysis-file-picker > label[aria-disabled="true"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.analysis-file-picker:has(input:focus-visible) > label {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.analysis-file-picker small,
+.analysis-mode small {
+  max-width: 62ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.analysis-files {
+  display: grid;
+  gap: var(--space-1);
+  list-style: none;
+}
+
+.analysis-files li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+
+.analysis-files bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.analysis-files .button {
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  color: var(--text-muted);
+}
+
+/* Les deux modes de lecture, en pastilles. */
+.analysis-mode {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.analysis-mode legend {
+  float: left;
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.analysis-mode-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.analysis-mode-options label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color var(--duration-fast) var(--ease-out),
+    background-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.analysis-mode-options label:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.analysis-mode-options label[data-active="true"] {
+  border-color: var(--accent-ink);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.analysis-mode-options input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.analysis-mode-options label:has(input:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 2px;
+}
+
+.analysis-mode:disabled .analysis-mode-options label {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.analysis-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* ---------- Résultats : une pièce, un fil de constats ---------- */
+.analysis-results {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.analysis-results-title {
+  font-size: var(--text-xl);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.analysis-piece {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.analysis-piece-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-4);
+}
+
+.analysis-piece-head h3 {
+  min-width: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.analysis-phase {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.analysis-piece[data-status="running"] .analysis-phase {
+  color: var(--info);
+}
+
+.analysis-piece[data-status="finished"] .analysis-phase {
+  color: var(--success);
+}
+
+.analysis-piece[data-status="error"] .analysis-phase {
+  color: var(--danger);
+}
+
+.analysis-coverage p {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.analysis-coverage strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.analysis-warn {
+  color: var(--warning);
+}
+
+.analysis-note {
+  max-width: 66ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.analysis-empty {
+  padding: var(--space-5);
+}
+
+.analysis-wake {
+  margin-top: var(--space-2);
+}
+
+.analysis-finding {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  padding-bottom: var(--space-6);
+}
+
+.analysis-wake > :last-child {
+  padding-bottom: var(--space-2);
+}
+
+.analysis-finding-description {
+  max-width: 66ch;
+  line-height: 1.55;
+}
+
+/* La citation est le texte de la pièce. */
+.analysis-quote {
+  max-width: 66ch;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-inline-start: 2px solid var(--line-strong);
+  color: var(--text-reading);
+  font-family: var(--font-document);
+  font-size: var(--reading);
+  line-height: 1.7;
+  overflow-wrap: break-word;
+  white-space: pre-line;
+}
+
+.analysis-quote:dir(rtl),
+.analysis-quote[dir="rtl"] {
+  font-size: 18.5px;
+  line-height: 1.95;
+}
+
+.analysis-finding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.analysis-related {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.analysis-related > summary {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  font-weight: 600;
+}
+
+.analysis-related > .analysis-note {
+  margin: var(--space-2) 0 var(--space-3);
+}
+
+.analysis-count {
+  margin-inline-start: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 600px) {
+  .analysis-form,
+  .analysis-piece {
+    padding: var(--space-4);
+  }
+
+  .analysis-actions > .button,
+  .analysis-finding-actions > .button {
+    flex: 1 1 100%;
+  }
+}

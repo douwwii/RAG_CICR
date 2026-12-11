@@ -1,14 +1,24 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-theme="night">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#122b45" />
+    <meta name="theme-color" content="#0f1b2a" />
     <meta
       name="description"
       content="Prototype local de recherche documentaire avec consultation des sources."
     />
     <title>Sillage — Recherche documentaire</title>
+    <script>
+      // Thème choisi lors d’une visite précédente, appliqué avant le premier affichage.
+      try {
+        var theme = JSON.parse(
+          localStorage.getItem("sillage-theme") || '"night"',
+        );
+        if (theme === "day" || theme === "night")
+          document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

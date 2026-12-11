@@ -65,7 +65,7 @@ export function HelpDialog() {
       icon: Activity,
       title: t("Services distants"),
       paragraphs: [
-        t("L’analyse automatique et la transcription fonctionnent sur un serveur distant. Leur état apparaît en haut de la colonne de gauche. S’ils sont injoignables, la recherche rapide, la lecture des pièces et le carnet restent disponibles."),
+        t("L’analyse automatique et la transcription fonctionnent sur un serveur distant. Leur état apparaît dans la barre haute, près du choix de la langue. S’ils sont injoignables, la recherche rapide, la lecture des pièces et le carnet restent disponibles."),
       ],
     },
   ];

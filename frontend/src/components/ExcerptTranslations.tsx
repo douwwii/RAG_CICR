@@ -153,7 +153,7 @@ export function ExcerptText({
   className?: string;
   /** Occurrences à surligner dans l’original ; une traduction n’est jamais surlignée. */
   highlights?: [number, number][];
-  as?: "p" | "pre" | "h2";
+  as?: "p" | "pre" | "h2" | "h3" | "h4";
 }) {
   const { language, t } = useLanguage();
   return (
