@@ -26,8 +26,6 @@ frontend/*.tsbuildinfo
 !/output/pdf/
 experiments/*/results*/
 experiments/multilingual/raw.json
-# Données locales des anciens bancs retirés du dépôt (code dans l'historique git)
-experiments/mancha4/
 # Banc Mancha : pièces réelles dont les droits de diffusion ne sont pas établis (dépôt public)
 experiments/fonctionnel/mancha/
 output/pdf/benchmark-fonctionnel-mancha.pdf

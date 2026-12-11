@@ -160,11 +160,11 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(written('Fiscalía General', 'organization'), 'Fiscalía General')
 
     def test_redundant_variants_are_dropped(self):
-        text = 'Hoana Patricia Garcia depose a Tampico. HOANA PA signe. tricia Garcia signe. Tampico, Tamaulipas.'
+        text = 'Joana Beatriz Lopez depose a Tampico. JOANA BE signe. atriz Lopez signe. Tampico, Tamaulipas.'
         source = dict(SOURCE, text=text, end=100 + len(text))
-        name = verify(ExtractedName(name='Hoana Patricia Garcia', kind='person',
-                                    variants=['HOANA PA', 'tricia Garcia', 'Garcia']), source)[0]
-        self.assertEqual(name['variants'], ['Garcia'])
+        name = verify(ExtractedName(name='Joana Beatriz Lopez', kind='person',
+                                    variants=['JOANA BE', 'atriz Lopez', 'Lopez']), source)[0]
+        self.assertEqual(name['variants'], ['Lopez'])
         place = verify(ExtractedName(name='Tampico', kind='place', variants=['Tampico, Tamaulipas']), source)[0]
         self.assertEqual(place['variants'], [])
 
@@ -198,14 +198,14 @@ class VerifyTests(unittest.TestCase):
     def test_close_spellings(self):
         def near(first, second):
             return close(name_key(first), name_key(second))
-        self.assertTrue(near('Margarita Ruiz Ahumada', 'Magarita Ruiz Ahumada'))
+        self.assertTrue(near('Valentina Soto Arce', 'Valetina Soto Arce'))
         self.assertTrue(near('Emanuel Salvador Hernández', 'Emanuel Salvadori Hemández'))
-        self.assertTrue(near('Ruiz Ahumada Margarita', 'Margarita Ruiz Ahumada'))
-        self.assertTrue(near('Tricia Garcia Marino', 'Hoana Patricia Garcia Marino'))
-        self.assertTrue(near('Margarita Ruiz A.', 'Margarita Ruiz Ahumada'))
+        self.assertTrue(near('Soto Arce Valentina', 'Valentina Soto Arce'))
+        self.assertTrue(near('Atriz Lopez Navarro', 'Joana Beatriz Lopez Navarro'))
+        self.assertTrue(near('Valentina Soto A.', 'Valentina Soto Arce'))
         # Un nom en moins, un prénom en -a ou -o, un numéro ou un nom court ne suffisent pas.
         self.assertFalse(near('Ruth Bazarte', 'Ruth Bazarte Dominguez'))
-        self.assertFalse(near('Mario Ruiz Ahumada', 'Maria Ruiz Ahumada'))
+        self.assertFalse(near('Mario Soto Arce', 'Maria Soto Arce'))
         self.assertFalse(near('Agence 2 Tampico', 'Agence 3 Tampico'))
         self.assertFalse(near('Wendy', 'Windy'))
         self.assertFalse(near('Ruth Bazarte Dominguez', 'Ruth Bazarte Hernandez'))
@@ -251,8 +251,8 @@ class AssembleTests(unittest.TestCase):
 
 
 class CloseSpellingTests(unittest.TestCase):
-    TEXT = ('Margarita Ruiz Ahumada depose. Magarita Ruiz Ahumada signe. Fossy Dickson attend. '
-            'Axel Mancha, dit Fossy Dyckson, est absent.')
+    TEXT = ('Valentina Soto Arce depose. Valetina Soto Arce signe. Tito Brandon attend. '
+            'Mateo Vidal, dit Tito Brandan, est absent.')
 
     def names(self, *units):
         collected = []
@@ -262,24 +262,24 @@ class CloseSpellingTests(unittest.TestCase):
         return assemble(collected)
 
     def test_close_spellings_share_a_group_led_by_the_most_cited_and_stay_distinct_names(self):
-        full = dict(name='Margarita Ruiz Ahumada', kind='person')
-        names, suggestions = self.names([full], [full], [dict(name='Magarita Ruiz Ahumada', kind='person')])
+        full = dict(name='Valentina Soto Arce', kind='person')
+        names, suggestions = self.names([full], [full], [dict(name='Valetina Soto Arce', kind='person')])
         by_name = {n['name']: n for n in names}
         self.assertEqual(len(names), 2)
-        head = by_name['Margarita Ruiz Ahumada']['name_id']
+        head = by_name['Valentina Soto Arce']['name_id']
         self.assertEqual({n['group'] for n in names}, {head})
-        self.assertEqual(suggestions, [dict(name_ids=[head, by_name['Magarita Ruiz Ahumada']['name_id']],
+        self.assertEqual(suggestions, [dict(name_ids=[head, by_name['Valetina Soto Arce']['name_id']],
                                             reason='close')])
 
     def test_variant_close_to_another_name_is_ambiguous(self):
-        names, _ = self.names([dict(name='Axel Mancha', kind='person', variants=['Fossy Dyckson']),
-                               dict(name='Fossy Dickson', kind='person')])
-        axel = next(n for n in names if n['name'] == 'Axel Mancha')
-        self.assertEqual(axel['variants'], [dict(text='Fossy Dyckson', count=1, ambiguous=True)])
-        self.assertEqual(axel['group'], axel['name_id'])
+        names, _ = self.names([dict(name='Mateo Vidal', kind='person', variants=['Tito Brandan']),
+                               dict(name='Tito Brandon', kind='person')])
+        mateo = next(n for n in names if n['name'] == 'Mateo Vidal')
+        self.assertEqual(mateo['variants'], [dict(text='Tito Brandan', count=1, ambiguous=True)])
+        self.assertEqual(mateo['group'], mateo['name_id'])
 
     def test_establishment_keeps_its_most_frequent_kind(self):
-        hotel = lambda kind: dict(name='Margarita Ruiz Ahumada', kind=kind)  # noqa: E731
+        hotel = lambda kind: dict(name='Valentina Soto Arce', kind=kind)  # noqa: E731
         names, _ = self.names([hotel('organization')], [hotel('place')], [hotel('place')])
         self.assertEqual([(n['kind'], n['unit_count']) for n in names], [('place', 3)])
         names, _ = self.names([hotel('person')], [hotel('place')])
