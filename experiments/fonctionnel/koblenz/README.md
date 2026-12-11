@@ -23,7 +23,7 @@ Application du [protocole](../README.md) à un document public : les 58 rapports
 - Tests (`run.py`, puis `run.py --reprendre` de 20 h 25 à 21 h 40 ; questions générales rejouées à 21 h 41, Qwen au repos, la première passe en erreur 400 étant conservée dans `runs/premiere-passe/`) : 96 réussis, 13 partiels, 8 échecs, 12 non testés sur 129.
 - Verdicts : import non fonctionnel ; recherche, reranking, analyse documentaire, vue d'ensemble, chronologie, OCR et services avec réserves ; noms, carnet, langues et gestion fonctionnels. Recherche complète sur 29 questions mesurables : Hit@1 86 %, rappel@5 86 %, couverture@5 83 % (rapide seule : 62 %, 66 %, 55 %).
 - Notes et vérifications par lecture : `runs/jugements.json` et `runs/verifications/` (défauts, écarts de recherche, mentions et noms reclassés, erreurs OCR, constats d'analyse). Échantillon à relire par une personne : section 07 du rapport.
-- Rapport : généré depuis `results.json` par `report.py` sans option ; le fichier `output/pdf/benchmark-fonctionnel-koblenz.pdf` décrit désormais la passe du 9 décembre, et une copie du rapport du 7 décembre est gardée sous `output/pdf/benchmark-fonctionnel-koblenz-2026-12-07.pdf`.
+- Rapport : généré depuis `results.json` par `report.py` sans option ; le fichier `output/pdf/benchmark-fonctionnel-koblenz.pdf` décrit désormais la passe du 9 décembre ; le rapport du 7 décembre n’est plus conservé.
 
 ## Passe du 8 décembre 2026 (après correctifs)
 

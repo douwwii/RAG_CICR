@@ -58,6 +58,9 @@ class Validator:
         manifest = json.loads((bench_dir / 'corpus.json').read_text(encoding='utf-8'))
         self.output_dir = ROOT / config['output_dir']
         self.pieces = [doc['file'] for doc in manifest['documents']]
+        # Langues admises et quotas de langue croisée : propres au banc (défauts du banc Coblence).
+        self.languages = set(config.get('question_languages') or LANGUAGES)
+        self.cross_languages = config.get('cross_languages') or CROSS_LANGUAGES
         self.errors: list[str] = []
         self.warnings: list[str] = []
         self._pdf_cache: dict[str, list[str]] = {}
@@ -172,7 +175,7 @@ class Validator:
             categories[category] += 1
             if category not in quotas:
                 self.errors.append(f'{where}: catégorie inconnue {category!r}')
-            if case['language'] not in LANGUAGES:
+            if case['language'] not in self.languages:
                 self.errors.append(f'{where}: langue inconnue {case["language"]!r}')
             if category == 'langue_croisee':
                 cross[case['language']] += 1
@@ -222,7 +225,7 @@ class Validator:
         for category, expected in quotas.items():
             if categories[category] != expected:
                 self.errors.append(f'questions.json: catégorie {category} = {categories[category]} (attendu {expected})')
-        for language, expected in CROSS_LANGUAGES.items():
+        for language, expected in self.cross_languages.items():
             if quotas.get('langue_croisee') and cross[language] != expected:
                 self.errors.append(f'questions.json: langue_croisee en {language} = {cross[language]} (attendu {expected})')
         for piece, ids in per_piece.items():

@@ -288,6 +288,29 @@ def multipart(fields=(), files=()):
 
 # --- Contexte du banc -------------------------------------------------------------------------
 
+# Termes propres au corpus, utilisés par les tests de contrat (recherche, carnet, noms). Un banc les
+# redéfinit dans la clé `termes` de corpus.config.json ; les valeurs par défaut sont celles de Coblence.
+TERMES = {
+    'nom': 'Raslan',
+    'alignement': ['witness testified', 'Raslan', 'Branch 251 detention', 'court judge prosecution', 'Syria intelligence'],
+    'question_passage': 'Testimony of witness',
+    'question_passage_2': 'Testimony of witness detention Branch 251',
+    'question_etancheite': 'P53 arrest relationship with Raslan',
+    'personne_1': dict(nom='Anwar Raslan', variantes=['Raslan'], variantes_apres=['Raslan', 'Anwar-Raslan'],
+                       role='suspect', cles=['anwar raslan', 'raslan']),
+    'personne_2': dict(nom='Eyad Al-Gharib', variantes=['Al-Gharib', 'Eyad Al Gharib'], role='suspect'),
+    'organisation': dict(nom='Branch 251', variantes=['Al-Khatib']),
+    'relation': 'dirigeait selon l’acte d’accusation',
+    'relation_2': 'coaccusé de',
+    'formes_exactes': ['Raslan', 'Al-Gharib', 'Branch 251'],
+    'nom_auxiliaire': 'Raslan',
+}
+
+
+def terme(ctx, key):
+    return (ctx.config.get('termes') or {}).get(key, TERMES[key])
+
+
 class Contexte:
     def __init__(self, bench_dir, api, sans_qwen, passe=None, reference=None):
         self.bench_dir = bench_dir
@@ -746,6 +769,9 @@ def limites_import():
 def imp_whole(ctx):
     pages, characters = limites_import()
     src = ctx.manifest['source']
+    if not ctx.config.get('source'):
+        raise Prealable(f'corpus formé de {src.get("files")} PDF séparés, chacun sous les limites d’import : '
+                        'aucun document source unique à envoyer', provisoire=False)
     if src['pages'] <= pages and src['characters'] <= characters:
         # Sous les limites, l'application accepte le document : l'envoyer lancerait son import complet
         # (plus de dix heures de Qwen pour 1 337 pages) et bloquerait la file des imports.
@@ -832,9 +858,50 @@ def diagnostic(ctx, name):
     return path, json.loads(path.read_text(encoding='utf-8'))
 
 
+def imp_quote_generique(ctx):
+    """Sans diagnostic propre au banc : les pièces dont le texte contient un guillemet droit sont-elles indexées ?"""
+    data, documents = ctx.ingestion(reload=True), ctx.documents()
+    rows = {}
+    for name in ctx.pieces():
+        txt = ctx.out / 'texte' / name.replace('.pdf', '.txt')
+        count = txt.read_text(encoding='utf-8').count('"') if txt.exists() else 0
+        if count:
+            doc = documents.get(data.get('pieces', {}).get(name, {}).get('document_id')) or {}
+            rows[name] = dict(guillemets=count, statut=doc.get('status'), erreur=(doc.get('job') or {}).get('error'))
+    if not rows:
+        raise Prealable('aucune pièce du corpus ne contient de guillemet droit', provisoire=False)
+    done = sum(r['statut'] == 'done' for r in rows.values())
+    verdict = 'reussi' if done == len(rows) else 'echec' if done == 0 else 'partiel'
+    terminee, _ = ctx.ingestion_terminee()
+    return resultat(verdict, f'{done}/{len(rows)} pièces contenant un guillemet droit indexées : '
+                    + '; '.join(f'{n} ({r["guillemets"]}) → {r["statut"]}' for n, r in rows.items()),
+                    'texte/ + GET documents', dict(confrontation=rows), provisoire=not terminee)
+
+
+def imp_anchor_generique(ctx):
+    """Sans diagnostic propre au banc : découpage thématique sans repli en extraits techniques, pièce par pièce."""
+    documents, rows = ctx.documents(), {}
+    for name, doc in ctx.docmap().items():
+        job = (documents.get(doc) or {}).get('job') or {}
+        rows[name] = dict(statut=job.get('status'), passages=job.get('passage_count'), avertissement=job.get('warning'))
+    if not rows:
+        raise Prealable('aucune pièce importée')
+    # Seuls les avertissements de découpage comptent : celui des pages sans texte est un signalement attendu.
+    repli = lambda w: bool(w) and ('Découpage thématique' in w or 'limite de génération' in w)
+    clean = [n for n, r in rows.items() if r['statut'] == 'done' and not repli(r['avertissement'])]
+    warned = [n for n, r in rows.items() if repli(r['avertissement'])]
+    verdict = 'reussi' if len(clean) == len(rows) else 'partiel' if clean else 'echec'
+    terminee, _ = ctx.ingestion_terminee()
+    return resultat(verdict, f'{len(clean)}/{len(rows)} pièces découpées sans repli'
+                    + (f' ; repli signalé : {", ".join(warned)}' if warned else ''),
+                    'GET documents', dict(pieces=rows), provisoire=not terminee)
+
+
 @test('IMP-04', 'IMP', 'contrat', 'coeur', False, 'Import d’un PDF valide contenant un guillemet droit (rapport 2).',
       'La pièce, sous les limites, est indexée ; à défaut, une erreur exacte (et non une panne de tunnel).')
 def imp_quote(ctx):
+    if not (ctx.out / 'diagnostic' / 'rapport-02-fenetre-5970.json').exists():
+        return imp_quote_generique(ctx)
     path, diag = diagnostic(ctx, 'rapport-02-fenetre-5970.json')
     data = ctx.ingestion(reload=True)
     documents = ctx.documents()
@@ -879,6 +946,8 @@ def imp_quote(ctx):
 @test('IMP-05', 'IMP', 'contrat', 'secondaire', False, 'Découpage thématique du rapport 1 (contrôle d’ancrage).',
       'Découpage thématique Qwen accepté, sans repli en extraits techniques.')
 def imp_anchor(ctx):
+    if not (ctx.out / 'diagnostic' / 'rapport-01-fenetre-0.json').exists():
+        return imp_anchor_generique(ctx)
     path, diag = diagnostic(ctx, 'rapport-01-fenetre-0.json')
     doc = ctx.docmap().get('koblenz-rapport-01.pdf')
     job = (ctx.documents().get(doc) or {}).get('job') or {}
@@ -900,7 +969,7 @@ def imp_anchor(ctx):
 def imp_text(ctx):
     dossier = ctx.dossier_jetable()
     ctx.garde_mutation(dossier)
-    path = ctx.out / 'auxiliaires' / 'partie-48.txt'
+    path = ctx.out / 'auxiliaires' / ctx.manifest['auxiliaries']['text_fixture']['file']
     r = ctx.api.post(f'/api/dossiers/{dossier}/imports',
                      form=multipart(files=[('file', path.name, path.read_bytes(), 'text/plain')]), timeout=300)
     job, waited = (ctx.attendre_job(r.data['job']['job_id']) if r.status in (200, 202) else (None, None))
@@ -921,8 +990,7 @@ def imp_alignment(ctx):
     publies = ctx.publies()
     if not publies:
         raise Prealable('aucune pièce indexée')
-    queries = [ctx.config.get('smoke_query') or 'report', 'witness testified', 'Raslan', 'Branch 251 detention',
-               'court judge prosecution', 'Syria intelligence']
+    queries = [ctx.config.get('smoke_query') or 'report', *terme(ctx, 'alignement')]
     rows, bad, checked = [], [], 0
     for file, doc in publies.items():
         job = ctx.documents()[doc].get('job') or {}
@@ -1035,7 +1103,7 @@ def rec_diversify(ctx):
     if len(publies) < 2:
         raise Prealable(f'{len(publies)} pièce(s) indexée(s) : au moins deux sont nécessaires')
     budget = max(10, 2 * len(publies) + 2)
-    q = 'Raslan'
+    q = terme(ctx, 'nom')
     a = ctx.api.search(ctx.bench_id, q, top_k=budget, candidate_k=budget, analysis=False)
     b = ctx.api.search(ctx.bench_id, q, top_k=budget, candidate_k=budget, analysis=False, diversify=True)
     docs_a = {h['document_id'] for h in a.data['results']}
@@ -1055,9 +1123,9 @@ def rec_filter(ctx):
     if not publies:
         raise Prealable('aucune pièce indexée')
     doc = next(iter(publies.values()))
-    a = ctx.api.search(ctx.bench_id, 'Raslan', top_k=10, analysis=False, document_ids=[doc])
-    b = ctx.api.search(ctx.bench_id, 'Raslan', top_k=10, analysis=False, document_ids=[])
-    c = ctx.api.search(ctx.bench_id, 'Raslan', top_k=10, analysis=False, document_ids=['DOC-inexistant-banc'])
+    a = ctx.api.search(ctx.bench_id, terme(ctx, 'nom'), top_k=10, analysis=False, document_ids=[doc])
+    b = ctx.api.search(ctx.bench_id, terme(ctx, 'nom'), top_k=10, analysis=False, document_ids=[])
+    c = ctx.api.search(ctx.bench_id, terme(ctx, 'nom'), top_k=10, analysis=False, document_ids=['DOC-inexistant-banc'])
     v, obs = verifs([('filtre respecté', a.status == 200 and a.data['results'] and all(h['document_id'] == doc for h in a.data['results'])),
                      ('liste vide → 0 résultat', b.status == 200 and b.data['results'] == []),
                      ('document inconnu refusé (400)', c.status == 400)])
@@ -1093,7 +1161,7 @@ def rec_isolation(ctx):
 def rec_modes(ctx):
     raw, checks = {}, []
     for mode, expected in (('hybrid', 422), ('keyword', 422), ('semantic', 200)):
-        r = ctx.api.search(ctx.bench_id, 'Raslan', top_k=3, analysis=False, mode=mode)
+        r = ctx.api.search(ctx.bench_id, terme(ctx, 'nom'), top_k=3, analysis=False, mode=mode)
         checks.append((f'mode {mode} → {expected}', r.status == expected))
         raw[mode] = r.brut()
     v, obs = verifs(checks)
@@ -1106,11 +1174,11 @@ def rec_validation(ctx):
     raw, checks = {}, []
     for label, body in (('question vide', dict(question='', top_k=5, analysis=False)),
                         ('question blanche', dict(question='   ', top_k=5, analysis=False)),
-                        ('diversify « oui »', dict(question='Raslan', top_k=5, analysis=False, diversify='oui'))):
+                        ('diversify « oui »', dict(question=terme(ctx, 'nom'), top_k=5, analysis=False, diversify='oui'))):
         r = ctx.api.post(f'/api/dossiers/{ctx.bench_id}/search', body)
         checks.append((f'{label} → 422', r.status == 422))
         raw[label] = r.brut()
-    r = ctx.api.search('DOS-inexistant-banc', 'Raslan', top_k=5, analysis=False)
+    r = ctx.api.search('DOS-inexistant-banc', terme(ctx, 'nom'), top_k=5, analysis=False)
     checks.append(('dossier inconnu → 404', r.status == 404))
     raw['dossier inconnu'] = r.brut()
     v, obs = verifs(checks)
@@ -1172,7 +1240,7 @@ def car_pin_search(ctx):
       'Le serveur retrouve la sélection aux blancs près et conserve le sous-texte exact de la pièce.')
 def car_pin_reader(ctx):
     ctx.garde_mutation(ctx.bench_id, jetable=False)
-    file, doc, hits = ctx.passage(question='Testimony of witness')
+    file, doc, hits = ctx.passage(question=terme(ctx, 'question_passage'))
     parts = sentences(hits[0]['text'])
     if not parts:
         raise Prealable('aucune phrase exploitable')
@@ -1261,7 +1329,7 @@ def car_refuse(ctx):
     b = ctx.api.post(carnet(ctx) + '/items', dict(base, text=probe, start=7, end=7 + len(probe)))
     if b.status in (200, 201):  # nettoyage si le serveur l'a accepté à tort
         ctx.api('DELETE', carnet(ctx) + f'/items/{b.data["item_id"]}')
-    c = ctx.api.post(carnet(ctx) + '/items', dict(base, document_id='DOC-inexistant-banc', text='Raslan'))
+    c = ctx.api.post(carnet(ctx) + '/items', dict(base, document_id='DOC-inexistant-banc', text=terme(ctx, 'nom')))
     v, obs = verifs([('texte inventé → 422', a.status == 422), ('positions incohérentes → 422', b.status == 422),
                      ('document inconnu → 404', c.status == 404)])
     return resultat(v, obs, 'épinglages invalides', dict(invente=a.brut(), positions=b.brut(), inconnu=c.brut()),
@@ -1313,17 +1381,18 @@ def car_notes(ctx):
 def car_entities(ctx):
     ctx.garde_mutation(ctx.bench_id, jetable=False)
     item = ctx.etat.get('item_recherche')
-    raslan, r1 = car_entity(ctx, 'person', 'Anwar Raslan', ['Raslan'], 'suspect', [item] if item else [])
-    gharib, r2 = car_entity(ctx, 'person', 'Eyad Al-Gharib', ['Al-Gharib', 'Eyad Al Gharib'], 'suspect')
-    branch, r3 = car_entity(ctx, 'organization', 'Branch 251', ['Al-Khatib'], '')
-    p = ctx.api('PATCH', carnet(ctx) + f'/entities/{raslan["entity_id"]}', dict(aliases=['Raslan', 'Anwar-Raslan']))
-    d = ctx.api.post(carnet(ctx) + '/entities', dict(kind='person', name='Anwar Raslan'))
+    p1, p2, org = terme(ctx, 'personne_1'), terme(ctx, 'personne_2'), terme(ctx, 'organisation')
+    raslan, r1 = car_entity(ctx, 'person', p1['nom'], p1['variantes'], p1['role'], [item] if item else [])
+    gharib, r2 = car_entity(ctx, 'person', p2['nom'], p2['variantes'], p2['role'])
+    branch, r3 = car_entity(ctx, 'organization', org['nom'], org['variantes'], '')
+    p = ctx.api('PATCH', carnet(ctx) + f'/entities/{raslan["entity_id"]}', dict(aliases=p1['variantes_apres']))
+    d = ctx.api.post(carnet(ctx) + '/entities', dict(kind='person', name=p1['nom']))
     stored = next(e for e in car_snapshot(ctx)['entities'] if e['entity_id'] == raslan['entity_id'])
     ctx.etat['entites'] = dict(raslan=raslan['entity_id'], gharib=gharib['entity_id'], branch=branch['entity_id'])
     ctx.save_etat()
     v, obs = verifs([('créations', all(r is None or r.status == 201 for r in (r1, r2, r3))),
-                     ('variante ajoutée', p.status == 200 and stored['aliases'] == ['Raslan', 'Anwar-Raslan']),
-                     ('rôle', stored['role'] == 'suspect'), ('doublon refusé (4xx)', 400 <= d.status < 500)])
+                     ('variante ajoutée', p.status == 200 and stored['aliases'] == p1['variantes_apres']),
+                     ('rôle', stored['role'] == p1['role']), ('doublon refusé (4xx)', 400 <= d.status < 500)])
     return resultat(v, obs + f' ; doublon → HTTP {d.status}', 'POST/PATCH /workspace/entities',
                     dict(creations=[r.brut() if r else 'existant' for r in (r1, r2, r3)], variante=p.brut(), doublon=d.brut(), stocke=stored))
 
@@ -1337,7 +1406,7 @@ def car_relations(ctx):
         raise Prealable('protagonistes absents (CAR-07)')
     item = ctx.etat.get('item_recherche')
     snap = car_snapshot(ctx)
-    label = 'dirigeait selon l’acte d’accusation'
+    label = terme(ctx, 'relation')
     rel = next((r for r in snap['relations'] if r['label'] == label), None)
     a = None
     if not rel:
@@ -1346,8 +1415,9 @@ def car_relations(ctx):
         rel = a.data
     b = ctx.api('PATCH', carnet(ctx) + f'/relations/{rel["relation_id"]}', dict(status='confirmed'))
     c = ctx.api.post(carnet(ctx) + '/relations', dict(source_entity=ents['raslan'], target_entity=ents['raslan'], label='soi-même'))
-    if not any(r['label'] == 'coaccusé de' for r in car_snapshot(ctx)['relations']):
-        ctx.api.post(carnet(ctx) + '/relations', dict(source_entity=ents['gharib'], target_entity=ents['raslan'], label='coaccusé de'))
+    if not any(r['label'] == terme(ctx, 'relation_2') for r in car_snapshot(ctx)['relations']):
+        ctx.api.post(carnet(ctx) + '/relations', dict(source_entity=ents['gharib'], target_entity=ents['raslan'],
+                                                      label=terme(ctx, 'relation_2')))
     v, obs = verifs([('création', a is None or a.status == 201), ('statut modifié', b.status == 200 and b.data.get('status') == 'confirmed'),
                      ('boucle refusée (4xx)', 400 <= c.status < 500)])
     return resultat(v, obs + f' ; boucle → HTTP {c.status}', 'POST/PATCH /workspace/relations',
@@ -1424,7 +1494,7 @@ def car_export(ctx):
     snap = car_snapshot(ctx)
     item = next((i for i in snap['items'] if i['item_id'] == ctx.etat.get('item_recherche')), None)
     v, obs = verifs([('HTTP 200', r.status == 200), ('text/markdown', 'markdown' in r.headers.get('content-type', '')),
-                     ('protagoniste', 'Anwar Raslan' in text), ('note', 'BENCH — note du banc' in text),
+                     ('protagoniste', terme(ctx, 'personne_1')['nom'] in text), ('note', 'BENCH — note du banc' in text),
                      ('passage épinglé (citation Markdown)', bool(item) and norm(item['text'].replace('>', ''))[:60]
                       in norm(text.replace('>', '')))])
     return resultat(v, obs, 'GET /workspace/export', dict(http=r.status, content_type=r.headers.get('content-type'), texte=text))
@@ -1438,7 +1508,7 @@ def car_report(ctx):
     path = ctx.runs / 'brut' / 'CAR-13-rapport.html'
     path.write_text(html, encoding='utf-8')
     v, obs = verifs([('HTTP 200', r.status == 200), ('text/html', 'html' in r.headers.get('content-type', '')),
-                     ('document HTML', '<html' in html.lower()), ('protagoniste', 'Anwar Raslan' in html),
+                     ('document HTML', '<html' in html.lower()), ('protagoniste', terme(ctx, 'personne_1')['nom'] in html),
                      ('événement', 'BENCH — première audience' in html), ('note', 'BENCH — note du banc' in html)])
     return resultat(v, obs, 'GET /workspace/report', dict(http=r.status, content_type=r.headers.get('content-type'),
                                                          octets=len(html)), preuves=[str(path.relative_to(ROOT))])
@@ -1644,7 +1714,7 @@ def ges_delete_document(ctx):
     docs = ctx.documents(dossier)
     if not doc or doc not in docs:
         raise Prealable('le document OCR publié est absent du dossier jetable (voir OCR-03)')
-    hit = ctx.api.search(dossier, 'Raslan', top_k=1, analysis=False, document_ids=[doc]).data['results']
+    hit = ctx.api.search(dossier, terme(ctx, 'nom_auxiliaire'), top_k=1, analysis=False, document_ids=[doc]).data['results']
     if not hit:
         raise Prealable('aucun passage du document OCR à épingler')
     hit = hit[0]
@@ -1672,7 +1742,7 @@ def rec_isolation_content(ctx):
     dossier = ctx.etat.get('texte_jetable_dossier') or ctx.dossier_jetable()
     if not doc or doc not in ctx.documents(dossier):
         raise Prealable('fichier texte absent du dossier jetable (IMP-06)')
-    q = 'P53 arrest relationship with Raslan'
+    q = terme(ctx, 'question_etancheite')
     a = ctx.api.search(ctx.bench_id, q, top_k=100, candidate_k=100, analysis=False)
     b = ctx.api.search(dossier, q, top_k=100, candidate_k=100, analysis=False)
     bench_docs = set(ctx.documents())
@@ -1723,8 +1793,12 @@ def rec_question(ctx, case):
     files = {alt['file'] for g in case['evidence_groups'] for alt in g['alternatives']}
     mesurable = case['status'] != 'supported' or bool(files & set(publies))
     passes = {}
-    for label, analysis in (('analyse', True), ('rapide', False)):
-        r = ctx.api.search(ctx.bench_id, case['question'], top_k=5, analysis=analysis, timeout=1800)
+    runs = [('analyse', True, None), ('rapide', False, None)]
+    if 'semantic_exact' in (ctx.config.get('rec_modes') or []):
+        runs.append(('sens_exact', True, 'semantic_exact'))
+    for label, analysis, mode in runs:
+        extra = dict(mode=mode) if mode else {}
+        r = ctx.api.search(ctx.bench_id, case['question'], top_k=5, analysis=analysis, timeout=1800, **extra)
         if r.status != 200:
             passes[label] = dict(http=r.status, brut=r.brut())
             continue
@@ -1755,12 +1829,51 @@ def rec_question(ctx, case):
         mr = (passes.get('rapide') or {}).get('metriques') or {}
         obs = (f'analyse : rangs {m["rangs"]}, Hit@1 {int(m["hit1"])}, rappel@5 {m["rappel5"]}, reranking '
                f'{a["reranking"]["status"]} en {a["duree_s"]} s ; rapide : rangs {mr.get("rangs")}')
+        if 'sens_exact' in passes:
+            obs += f' ; sens + mot exact : rangs {((passes["sens_exact"] or {}).get("metriques") or {}).get("rangs")}'
     brut = {k: v.pop('brut', None) if isinstance(v, dict) else None for k, v in passes.items()}
-    return resultat(verdict, obs, dict(question=case['question'], top_k=5, passes=['analysis=true', 'analysis=false'],
+    if case['status'] != 'supported' and 'sens_exact' in passes and passes['sens_exact'].get('http') == 200:
+        obs += f' ; sens + mot exact : {passes["sens_exact"]["directs"]} « direct »'
+    return resultat(verdict, obs, dict(question=case['question'], top_k=5, passes=[k for k, _, _ in runs],
                                        candidats='top_k=30, analysis=false (indice de reformulation)'),
                     brut, metriques=dict(mesurable=mesurable, categorie=case['category'], statut=case['status'],
                                          critique=case['critical'], passes=passes),
                     notes='' if mesurable else 'Exclue des moyennes « mesurables » ; compte comme échec dans « toutes questions ».')
+
+
+def exact_items(ctx):
+    for term in (ctx.config.get('termes') or {}).get('exact', []):
+        yield (f'REC-X-{re.sub(r"[^A-Za-z0-9]+", "-", term).strip("-")}', f'Mot exact « {term} »',
+               'Total des occurrences et répartition par pièce égaux au comptage de contrôle sur le texte extrait '
+               '(mot entier, casse ignorée, blancs ou tiret entre les mots).', term)
+
+
+def compter(term, text):
+    import unicodedata
+    plain = lambda x: ''.join(c for c in unicodedata.normalize('NFD', x) if not unicodedata.combining(c))
+    pattern = re.compile(r'(?<!\w)' + r'[\s\-‐-―]+'.join(re.escape(plain(x)) for x in re.split(r'[\s\-]+', term)) + r'(?!\w)', re.I)
+    return len(pattern.findall(plain(text)))
+
+
+@famille('REC', 'contrat', 'secondaire', False, exact_items)
+def rec_exact(ctx, term):
+    publies = ctx.publies()
+    texts = {name: (ctx.out / 'texte' / name.replace('.pdf', '.txt')).read_text(encoding='utf-8') for name in publies}
+    control = {name: compter(term, text) for name, text in texts.items()}
+    r = ctx.api.search(ctx.bench_id, term, mode='exact', top_k=5)
+    exact = (r.data or {}).get('exact') or {}
+    names = {doc: name for name, doc in publies.items()}
+    app = {names.get(d.get('document_id'), d.get('name')): d.get('count') for d in exact.get('documents') or []}
+    ecarts = {n: [app.get(n, 0), control[n]] for n in control if app.get(n, 0) != control[n]}
+    total_ok = exact.get('total') == sum(control.values())
+    verdict = 'reussi' if r.status == 200 and total_ok and not ecarts else 'partiel' if r.status == 200 and exact.get('total') else 'echec'
+    obs = (f'HTTP {r.status} ; application {exact.get("total")} occurrence(s) dans {exact.get("passage_total")} passage(s), '
+           f'contrôle {sum(control.values())} ; écarts par pièce (application, contrôle) : {ecarts or "aucun"}')
+    return resultat(verdict, obs, dict(question=term, mode='exact', top_k=5), r.brut(),
+                    metriques=dict(application=exact.get('total'), controle=sum(control.values()), ecarts=ecarts,
+                                   duree_s=exact.get('duration_seconds')),
+                    notes='Le contrôle porte sur le texte extrait par pypdf ; les tolérances de l’application (accents, '
+                          'ligatures) peuvent expliquer un écart sans défaut.')
 
 
 @test('REC-C09', 'REC', 'contrat', 'secondaire', True, 'Cache des analyses de recherche.',
@@ -2327,7 +2440,7 @@ def nom_occurrences(ctx):
     publies = ctx.publies()
     if not publies:
         raise Prealable('aucune pièce indexée')
-    forms = ['Raslan', 'Al-Gharib', 'Branch 251']
+    forms = terme(ctx, 'formes_exactes')
     r = ctx.api.post(f'/api/dossiers/{ctx.bench_id}/names/occurrences', dict(forms=forms, per_document=20))
     pattern = re.compile(r'(?<!\w)(?:' + '|'.join(r'[\W_]{0,3}'.join(map(re.escape, re.findall(r'\w+', f))) for f in forms) + r')(?!\w)', re.I)
     rows, checks = [], []
@@ -2348,9 +2461,9 @@ def nom_occurrences(ctx):
       'GET /names/{id} : éléments relevés avec citation exacte (présente dans la pièce), pièces et voisinage.')
 def nom_profile(ctx):
     data = ctx.api.get(f'/api/dossiers/{ctx.bench_id}/names').data
-    target = next((n for n in data.get('names', []) if name_key(n['name']) in ('anwar raslan', 'raslan')), None)
+    target = next((n for n in data.get('names', []) if name_key(n['name']) in terme(ctx, 'personne_1')['cles']), None)
     if not target:
-        raise Prealable('« Anwar Raslan » absent du relevé')
+        raise Prealable(f'« {terme(ctx, "personne_1")["nom"]} » absent du relevé')
     r = ctx.api.get(f'/api/dossiers/{ctx.bench_id}/names/{target["name_id"]}')
     p = r.data if r.status == 200 else {}
     details = p.get('details') or []
@@ -2366,7 +2479,7 @@ def nom_profile(ctx):
 
 
 @test('NOM-05', 'NOM', 'contrat', 'secondaire', True, 'Profil d’un protagoniste du carnet.',
-      'Le profil automatique du protagoniste « Anwar Raslan » réunit les noms relevés correspondant à son nom et à ses variantes.')
+      'Le profil automatique du premier protagoniste du carnet réunit les noms relevés correspondant à son nom et à ses variantes.')
 def nom_entity(ctx):
     ents = ctx.etat.get('entites') or {}
     if not ents.get('raslan'):
@@ -2381,7 +2494,7 @@ def nom_entity(ctx):
 # === LNG : traductions =======================================================================
 
 def traduction(ctx, language):
-    file, doc, hits = ctx.passage(question='Testimony of witness detention Branch 251')
+    file, doc, hits = ctx.passage(question=terme(ctx, 'question_passage_2'))
     text = hits[0]['text'][:1200]
     r = ctx.api.post(f'/api/dossiers/{ctx.bench_id}/excerpt-translation', dict(text=text, language=language), timeout=600)
     data = r.data if isinstance(r.data, dict) else {}

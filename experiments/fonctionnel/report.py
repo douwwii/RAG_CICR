@@ -268,9 +268,17 @@ class Rapport:
         tech = [f for f in done if 'Découpage thématique indisponible' in (((pieces.get(f) or {}).get('import') or {}).get('warning') or '')]
         return files, done, errors, tech
 
-    @staticmethod
-    def court(files):
-        return ', '.join(f.replace('koblenz-rapport-', '').replace('.pdf', '') for f in files)
+    def short(self, name):
+        """Nom de pièce sans le préfixe commun du banc (« koblenz- », « mancha- »)."""
+        return name.replace(self.config['bench'] + '-', '')
+
+    def court(self, files):
+        prefix = self.config['file_template'].split('{')[0]
+        return ', '.join(f.replace(prefix, '').replace('.pdf', '') for f in files)
+
+    @property
+    def unite(self):
+        return 'rapports' if self.config['bench'] == 'koblenz' else 'pièces'
 
     def rel(self, path):
         try:
@@ -295,10 +303,14 @@ class Rapport:
         self.add(f'Banc « {r["bench"]} » : quelles fonctionnalités marchent ?', 'Title')
         self.add(f'Dossier {r["dossier_banc"]["titre"]} · résultats agrégés le {paris(r["genere_le"])} (heure de Paris) · '
                  f'commit {str(env.get("commit") or "—")[:7]}' + (f' · passe {self.passe}' if self.passe else ''), 'Small')
-        en_erreur = f'{len(errors)} en erreur (rapports {self.court(errors)})' if errors else 'aucun en erreur'
-        intro = (f'{len(files)} rapports d’audience en anglais tirés d’un document de {self.manifest["source"]["pages"]} pages ; '
+        en_erreur = f'{len(errors)} en erreur ({self.unite} {self.court(errors)})' if errors else 'aucune en erreur'
+        origine = (f'{len(files)} rapports d’audience en anglais tirés d’un document de {self.manifest["source"]["pages"]} pages ; '
+                   if self.config['bench'] == 'koblenz' else
+                   f'{len(files)} {self.config.get("description", "pièces")}, tirées d’un ensemble de '
+                   f'{self.manifest["source"].get("files", 1)} PDF et {self.manifest["source"]["pages"]} pages ; ')
+        intro = (origine +
                  f'{len(done)} indexés sur {len(files)} ({len(done) - len(tech)} avec découpage thématique'
-                 + (f' dont {len(partiels)} partiel (rapport {self.court(partiels)})' if partiels else '')
+                 + (f' dont {len(partiels)} partiel ({self.unite} {self.court(partiels)})' if partiels else '')
                  + f', {len(tech)} en extraits techniques), '
                  f'{en_erreur}. {c["executes"]} tests exécutés sur {c["total"]}.')
         if self.avant:
@@ -415,7 +427,7 @@ class Rapport:
         for t in x['analyses']:
             e = x['records'].get(f'ANA-{t["id"]}') or {}
             m, j = e.get('metriques') or {}, e.get('jugement') or {}
-            rows.append([t['id'], t['file'].replace('koblenz-', ''), f'{m.get("constats_retrouves")} / {m.get("constats_attendus")}',
+            rows.append([t['id'], self.short(t['file']), f'{m.get("constats_retrouves")} / {m.get("constats_attendus")}',
                          m.get('attendus_parmi_les_directs'), m.get('constats_directs'),
                          f'{j["constats_justes"]} / {j["constats_total"]}' if 'constats_justes' in j else '—', f'{m.get("duree_s") or 0:.0f} s'])
         self.table(rows, [45, 80, 80, 70, 70, 80, 50])
@@ -442,7 +454,7 @@ class Rapport:
                      'casse ignorée, espace ou tiret entre les éléments).', 'Small')
             rows = [['Terme', 'Application', 'Contrôle', 'Passages', 'Durée', 'Écarts par pièce (application, contrôle)']]
             for r in exact:
-                gaps = ' ; '.join(f'{n.replace("koblenz-rapport-", "").replace(".pdf", "")} : {a}, {b}' for n, (a, b) in r['ecarts'].items()) or 'aucun'
+                gaps = ' ; '.join(f'{self.court([n])} : {a}, {b}' for n, (a, b) in r['ecarts'].items()) or 'aucun'
                 rows.append([r['terme'], r['total_application'], r['total_controle'], r['passages'], f'{(r["duree_s"] or 0) * 1000:.0f} ms', gaps])
             self.table(rows, [90, 55, 50, 50, 45, self.width - 290], cells='CellS')
         self.story.append(PageBreak())
@@ -645,12 +657,13 @@ class Rapport:
         m = self.manifest
         src = m['source']
         self.add('03 / Corpus', 'H1')
-        self.add(f'Document source : {src["path"]} — {src["pages"]} pages, {src["characters"]:,} caractères extraits ({m["extraction"]}), '
-                 f'SHA-256 {src["sha256"]}. {m["parts_found"]} parties détectées.'.replace(',', ' '))
+        self.add(f'Source : {src["path"]} — {src["pages"]} pages, {src["characters"]:,} caractères extraits ({m["extraction"]}), '
+                 f'SHA-256 {src["sha256"]}. {m.get("parts_found") or src.get("files")} parties.'.replace(',', ' '))
         self.add(f'Règle de sélection : {m["selection_rule"]}')
-        rows = [['Pièce', 'Rapport', 'Pages source', 'Pages', 'Caractères', 'Rôle']]
+        rows = [['Pièce', 'Partie', 'Pages source', 'Pages', 'Caractères', 'Rôle']]
         for d in m['documents']:
-            rows.append([d['file'], d['part'], f'{d["source_first_page"]}–{d["source_last_page"]}', d['pages'],
+            pages = d['pages'] if 'pages_without_text' not in d else f'{d["pages"]} ({d["pages_without_text"]} sans texte)'
+            rows.append([d['file'], d['part'], f'{d["source_first_page"]}–{d["source_last_page"]}', pages,
                          f'{d["characters"]:,}'.replace(',', ' '), d['role']])
         t = m['totals']
         rows.append(['Total', '', '', t['pages'], f'{t["characters"]:,}'.replace(',', ' '), f'{t["documents"]} pièces'])
@@ -659,11 +672,12 @@ class Rapport:
         tf, sf = aux.get('text_fixture') or {}, aux.get('scan_fixture') or {}
         self.add('Pièces auxiliaires (hors sélection)', 'H2')
         self.table([['Pièce', 'Origine', 'Usage'],
-                    [tf.get('file'), f'rapport {tf.get("part")}, pages source {tf.get("source_first_page")}–{tf.get("source_last_page")}, '
+                    [tf.get('file'), f'partie {tf.get("part")}, pages source {tf.get("source_first_page")}–{tf.get("source_last_page")}, '
                                      f'{tf.get("characters")} caractères', 'import texte, analyse par dépôt'],
-                    [sf.get('file'), f'pages source {sf.get("source_pages")} rastérisées à {sf.get("dpi")} DPI ; vérité terrain : {sf.get("reference")}',
+                    [sf.get('file'), (f'partie {sf.get("part")}, ' if sf.get('part') else '') + f'pages source {sf.get("source_pages")} rastérisées à {sf.get("dpi")} DPI ; vérité terrain : {sf.get("reference")}',
                      'OCR Inkling'],
-                    ['source entière', f'{src["pages"]} pages', 'refus d’import attendu']], [120, 260, self.width - 380])
+                    ['source entière', f'{src["pages"]} pages',
+                     'refus d’import attendu' if self.config.get('source') else 'sans objet : PDF séparés']], [120, 260, self.width - 380])
         s = self.freeze.get('summary') or {}
         q = s.get('questions') or {}
         self.add('Référence', 'H2')
@@ -689,7 +703,7 @@ class Rapport:
         self.add('Durées mesurées par ingest.py (sondage toutes les 10 s) ; synthèse, chronologie et relevé des noms sont chronométrés '
                  'sur les horodatages du serveur. Une pièce en erreur n’a pas de durée de traitement exploitable.', 'Small')
         files, done, errors, tech = self.pieces_etat()
-        if not self.passe:
+        if not self.passe and self.config['bench'] == 'koblenz':
             self.add(f'<b>{len(done)} pièces indexées sur {len(files)}</b>, dont {len(done) - len(tech)} avec découpage thématique '
                      f'(rapports {self.court([f for f in done if f not in tech])}) et {len(tech)} en extraits techniques (rapports {self.court(tech)}). '
                      f'{len(errors)} pièces en erreur (rapports {self.court(errors)}) : ce sont les pièces qui contiennent un guillemet droit '
@@ -700,7 +714,7 @@ class Rapport:
             e = data.get('pieces', {}).get(name, {})
             imp = e.get('import') or {}
             tm = (e.get('derived') or {}).get('timings') or {}
-            rows.append([name.replace('koblenz-', ''), statuts.get(e.get('status'), e.get('status') or 'non traité'), imp.get('passage_count'), seconds(imp.get('processing_s')),
+            rows.append([self.short(name), statuts.get(e.get('status'), e.get('status') or 'non traité'), imp.get('passage_count'), seconds(imp.get('processing_s')),
                          seconds(imp.get('segmentation_s')), seconds(imp.get('embeddings_s')),
                          seconds((tm.get('overview') or {}).get('duration_s')), seconds((tm.get('chronology') or {}).get('duration_s')),
                          seconds((tm.get('names') or {}).get('duration_s')), len(e.get('errors') or [])])
@@ -732,7 +746,8 @@ class Rapport:
             self.add(f'Extrapolation linéaire au document source ({total_chars:,} caractères) à partir du débit mesuré sur les pièces '.replace(',', ' ')
                      + f'terminées : environ {serial / 3600:.0f} h si import, synthèse, chronologie et noms s’enchaînent, moins si les '
                      'deux files (imports, préparations dérivées) travaillent en parallèle. Hypothèses : débit constant, aucune pièce en '
-                     'erreur ; le document entier dépasse de toute façon la limite de 1 000 pages et doit être découpé.' + wall, 'Small')
+                     'erreur' + (' ; le document entier dépasse de toute façon la limite de 1 000 pages et doit être découpé.'
+                                 if self.config.get('source') else '.') + wall, 'Small')
         rows = [['Passage de ingest.py', 'Début', 'Fin', 'Code', 'Arguments']]
         for i, run in enumerate(data.get('runs') or [], 1):
             rows.append([i, paris(run.get('started_at')), paris(run.get('finished_at')) if run.get('finished_at') else 'en cours',
@@ -771,7 +786,7 @@ class Rapport:
         rows = [['Pièce', 'Avant', 'Passages', 'Après', 'Passages', 'Avertissement après']]
         for name in [d['file'] for d in self.manifest['documents']]:
             x, y = etats[0].get(name) or {}, etats[1].get(name) or {}
-            rows.append([name.replace('koblenz-', ''), statuts.get(x.get('statut'), x.get('statut')), x.get('passages'),
+            rows.append([self.short(name), statuts.get(x.get('statut'), x.get('statut')), x.get('passages'),
                          statuts.get(y.get('statut'), y.get('statut')), y.get('passages'), y.get('avertissement') or 'aucun'])
         self.add('État des pièces, avant et après', 'H2')
         self.table(rows, [78, 48, 48, 48, 48, self.width - 270])
@@ -889,15 +904,16 @@ class Rapport:
             self.add(f'<b>Replis du reranking</b> ({", ".join(r["questions"])}) : {escape(r["cause"])}', 'Small', raw=True)
         if bloc == 'ANA':
             rows = [['Tâche', 'Directs relus' if self.passe else 'Renvoyés', 'Attendus', 'Hors liste justes', 'Redondants', 'Hors question', 'Faux', 'Justes']]
-            for t in ('AN01', 'AN02', 'AN03', 'AN04'):
-                d = self.lire(v / f'{t}-jugement.json')
-                if not d:
-                    continue
-                c = d['par_classe']
+            for path in sorted(v.glob('AN*-jugement.json')):
+                t, d = path.name.split('-')[0], self.lire(path)
+                # Les décomptes portent sur les constats directs quand le juge les a séparés.
+                c = d.get('par_classe_directs') or d['par_classe']
                 total = (self.records.get(f'ANA-{t}') or {}).get('jugement', {}) or {}
-                rows.append([t, total.get('constats_total', d['total']), c.get('attendu', 0), c.get('juste_hors_liste', 0),
+                justes = c.get('attendu', 0) + c.get('juste_hors_liste', 0) + c.get('redondant', 0)
+                n = total.get('constats_total', d.get('total'))
+                rows.append([t, n, c.get('attendu', 0), c.get('juste_hors_liste', 0),
                              c.get('redondant', 0), c.get('hors_question', 0), c.get('faux', 0),
-                             f'{total.get("constats_justes", d["justes"])}/{total.get("constats_total", d["total"])}'])
+                             f'{total.get("constats_justes", d.get("justes", justes))}/{n}'])
             if len(rows) > 1:
                 self.add('Constats relus un par un', 'H2')
                 self.table(rows, [50, 55, 55, 70, 60, 65, 40, 60])
@@ -923,7 +939,7 @@ class Rapport:
                 self.add(f'Écarts relus : précision {pct(d["precision_automatique"])} automatique, {pct(d["precision_lecture"])} après lecture', 'H2')
                 rows = [['Pièce', 'Élément', 'Reclassement', 'Justification']]
                 for x in items:
-                    rows.append([x['piece'].replace('koblenz-', ''), x.get('date_text') or x.get('nom'), x['classe'], x['justification']])
+                    rows.append([self.short(x['piece']), x.get('date_text') or x.get('nom'), x['classe'], x['justification']])
                 self.table(rows, [70, 110, 80, self.width - 260])
                 if name == 'CHR':
                     syn = d.get('synthese') or {}
@@ -1034,14 +1050,14 @@ class Rapport:
             self.annexe_jeu('Jeu inédit', x['questions'], x['analyses'], x['general'], x['records'], x['runs'], x['modes'])
 
     def annexe_jeu(self, titre, questions, analyses, general, records, runs, modes=None):
-        short = lambda name: name.replace('koblenz-', '').replace('.pdf', '')
+        short = lambda name: self.short(name).replace('.pdf', '')
         combine = {r['cas']: r for r in (modes or {}).get('combine') or []}
         self.add(f'{titre} — recherche ({len(questions)} questions)', 'H2')
         for case in questions:
             rec = records.get(f'REC-Q-{case["id"]}') or {}
             pages = []
             for g in case['evidence_groups']:
-                pages.append(' ou '.join(f'{a["file"].replace("koblenz-", "")} p. {a["page"]}' for a in g['alternatives'])
+                pages.append(' ou '.join(f'{self.short(a["file"])} p. {a["page"]}' for a in g['alternatives'])
                              + f' ({g["label"]})')
             block = [self.p(f'{case["id"]} · {case["category"]} · {case["language"]} · {case["status"]}'
                             + (' · CRITIQUE' if case['critical'] else ''), 'Badge')]
@@ -1073,7 +1089,7 @@ class Rapport:
             rec = records.get(f'ANA-{task["id"]}') or {}
             m, j = rec.get('metriques') or {}, rec.get('jugement') or {}
             missing = set(m.get('manquants') or [])
-            block = [self.p(f'{task["id"]} · {task["file"].replace("koblenz-", "")} · {task["mode"]}', 'Badge'),
+            block = [self.p(f'{task["id"]} · {self.short(task["file"])} · {task["mode"]}', 'Badge'),
                      self.p(task['question'], 'Question')]
             if task['expected_findings']:
                 lines = [('<font color="%s"><b>%s</b></font> %s' % (

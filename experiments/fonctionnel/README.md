@@ -2,7 +2,7 @@
 
 Protocole pour déterminer, sur un document réel, quelles fonctionnalités de Sillage sont fonctionnelles. Il passe par l’application en marche (API locale puis interface), avec les vrais modèles. Il complète les [tests unitaires](../../README.md#vérifications), qui vérifient les contrats avec des modèles simulés.
 
-Un banc = un sous-dossier (`<banc>/`) pour un document. Premier banc : [koblenz](koblenz/README.md).
+Un banc = un sous-dossier (`<banc>/`) pour un document. Bancs : [koblenz](koblenz/README.md), [mancha](mancha/README.md).
 
 ## Principes
 
@@ -36,7 +36,7 @@ Relever dans `gel/` : commit Git et état de l’arbre, `GET /api/health`, `GET 
 - un fichier texte, pour l’import sans Qwen et le dépôt direct en analyse ;
 - un scan sans couche de texte (pages rastérisées), avec le texte pypdf des mêmes pages comme vérité terrain de l’OCR.
 
-Le manifeste `corpus.json` donne pour chaque pièce ses pages dans le document source, son nombre de caractères et son empreinte.
+Le manifeste `corpus.json` donne pour chaque pièce ses pages dans le document source, son nombre de caractères et son empreinte. Pour une source déjà découpée en plusieurs PDF, `source_dir`, `source_glob` et `source_number_pattern` désignent les fichiers et leur numéro ; `allow_empty_pages` accepte les pièces qui contiennent des pages sans texte (comptées dans `pages_without_text`). `question_languages` et `cross_languages` fixent les langues admises dans la référence et les quotas de questions dans une autre langue que celle du dossier (exemple : [mancha](mancha/corpus.config.json)).
 
 ### 2. Référence
 
@@ -92,7 +92,7 @@ Avant chaque test qui dépend de Qwen, `run.py` interroge `GET /api/health/servi
 
 ### 5. Évaluation
 
-Les métriques de recherche suivent les définitions de [Mancha 4](../mancha4/README.md#mesures) : un groupe de preuves est retrouvé si l’une de ses alternatives apparaît dans un extrait retourné, pour la bonne pièce et la bonne page ; la normalisation ignore casse et espaces. Les questions sans réponse sont exclues des moyennes et jugées à part.
+Métriques de recherche : **Hit@1** (le premier extrait contient une ancre attendue), **rappel@5** (part des groupes de preuves obligatoires retrouvés dans les cinq premiers extraits), **couverture@5** (tous les groupes retrouvés) et **MRR@5**. Un groupe de preuves est retrouvé si l’une de ses alternatives apparaît dans un extrait retourné, pour la bonne pièce et la bonne page ; la normalisation ignore casse et espaces. Les questions sans réponse sont exclues des moyennes et jugées à part.
 
 Grille de jugement, quand une métrique par ancres ne suffit pas : **2** = tout ce qui est affirmé est soutenu par les sources citées et l’essentiel attendu est présent ; **1** = partiel, sans fait inventé ; **0** = information essentielle absente, contradiction masquée ou affirmation injustifiée. **Erreur critique** : identité, culpabilité, décès ou date affirmés sans appui, propos rapporté présenté comme fait établi.
 
