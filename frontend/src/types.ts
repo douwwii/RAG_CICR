@@ -6,7 +6,7 @@ export interface Dossier {
   title: string;
   person_ids: string[];
 }
-export type Status = "queued" | "running" | "done" | "error" | "not_indexed" | "review";
+export type Status = "queued" | "running" | "done" | "error" | "not_indexed" | "review" | "stopped";
 export interface Job {
   job_id: string;
   document_id: string;
@@ -30,6 +30,16 @@ export interface SourceDocument {
   job: Job | null;
   has_pdf: boolean;
   ocr?: boolean;
+  /** Sous-dossier dans le dossier d’enquête (« Auditions/2024 »), vide à la racine. */
+  folder?: string;
+  /** Document converti en PDF (bureautique, image) dont l’original est téléchargeable. */
+  has_source_file?: boolean;
+}
+/** Résultat de l’envoi d’un fichier ; un courriel liste aussi ses pièces jointes. */
+export interface UploadResult {
+  job: Job;
+  duplicate: boolean;
+  attachments?: { name: string; job?: Job; duplicate?: boolean; error?: string }[];
 }
 export interface Hit {
   passage_id: string;
@@ -48,6 +58,8 @@ export interface Hit {
   kind: string;
   has_original_pdf?: boolean;
   content_kind?: "image_description";
+  /** Passage issu d’un OCR qui n’a pas encore été relu. */
+  ocr_unreviewed?: boolean;
   /** Modes exacts : positions du passage et des occurrences dans le texte source (fin exclue). */
   start?: number;
   end?: number;

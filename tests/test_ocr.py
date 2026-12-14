@@ -41,9 +41,10 @@ class OCRTests(unittest.TestCase):
             raw = '## Transcription\n\nTexte complet.\n\n## Observations\n\n## Image descriptions\n'
             response = dict(done=True, done_reason='stop', message=dict(content=raw))
             with patch.object(llm, 'installed_models', return_value={llm.config.model_name: 'digest'}), \
-                    patch.object(llm, '_request', return_value=response) as request:
+                    patch('ocr.stream_chat', return_value=response) as request:
                 state = transcribe(pdf, lambda _: None, transport=llm, renderer=lambda *_: b'image')
             self.assertEqual(request.call_args.args[1]['options']['num_predict'], -1)
+            self.assertTrue(request.call_args.args[1]['stream'])
             self.assertNotIn('format', request.call_args.args[1])
             self.assertEqual(state['pages'][0]['transcription'], 'Texte complet.')
             self.assertEqual(state['pages'][0]['observations'], '')
@@ -53,7 +54,7 @@ class OCRTests(unittest.TestCase):
             system = request.call_args.args[1]['messages'][0]['content']
             self.assertIn('briefly describe in English', system)
             with patch.object(llm, 'installed_models', return_value={llm.config.model_name: 'digest'}), \
-                    patch.object(llm, '_request', return_value=response) as request:
+                    patch('ocr.stream_chat', return_value=response) as request:
                 transcribe(pdf, lambda _: None, transport=llm, renderer=lambda *_: b'image', language='es')
             self.assertIn('briefly describe in Spanish', request.call_args.args[1]['messages'][0]['content'])
 
@@ -155,6 +156,117 @@ class OCRTests(unittest.TestCase):
             self.assertEqual(len(state['pages']), 3)
             self.assertEqual(len(state['revisions']), 1)
 
+    def test_streamed_answer_is_cut_when_the_model_starts_repeating_itself(self):
+        from ocr import stream_chat
+        series = '## Transcription\nTexte.\n\n## Observations\nRien.\n\n## Image descriptions\n\n'
+        consumed = []
+        class Endless:
+            # Qwen 4 peut recopier sa réponse sans fin : la lecture doit s'interrompre d'elle-même.
+            def __iter__(self):
+                for index in range(10_000):
+                    consumed.append(index)
+                    yield json.dumps(dict(message=dict(content=series[index % len(series)]), done=False)).encode()
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+        with patch('ocr.urlopen', return_value=Endless()):
+            response = stream_chat(ocr_client(), dict(stream=True), None)
+        self.assertEqual(response['done_reason'], 'stop')
+        self.assertEqual(parse_page(response['message']['content'], require_description=True).transcription, 'Texte.')
+        self.assertLess(len(consumed), 3 * len(series))
+
+    def test_stop_request_interrupts_the_page_in_progress(self):
+        from ocr import OCRStopped, stream_chat
+        chunks = [json.dumps(dict(message=dict(content='mot '), done=False)).encode()] * 50
+        class Slow:
+            def __iter__(self): return iter(chunks)
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+        calls = []
+        with patch('ocr.urlopen', return_value=Slow()), self.assertRaises(OCRStopped):
+            stream_chat(ocr_client(), dict(stream=True), lambda: calls.append(1) or len(calls) > 3)
+
+    def test_qwen4_is_the_default_ocr_model(self):
+        with patch.dict('os.environ', {}, clear=False) as env:
+            env.pop('SPOC_OCR_MODEL', None)
+            self.assertEqual(ocr_client().config.model_name, 'qwen4:35b-a3b-nvfp4')
+
+    def test_repeated_answer_keeps_its_first_complete_series(self):
+        series = '## Transcription\nTexte {n}.\n## Observations\nRien.\n## Image descriptions\nPhoto {n}.\n'
+        raw = ''.join(series.format(n=n) for n in (1, 2, 3))
+        page = parse_page(raw, require_description=True)
+        self.assertEqual((page.transcription, page.image_description), ('Texte 1.', 'Photo 1.'))
+        # Une répétition interrompue après une série complète reste lisible.
+        self.assertEqual(parse_page(series.format(n=1) + '## Transcription\nTexte 2.\n').transcription, 'Texte 1.')
+
+    def test_invalid_answer_is_requested_again_once(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('one'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            valid = '## Transcription\nTexte.\n## Observations\n\n## Image descriptions\n'
+            answers = [dict(done=True, done_reason='stop', message=dict(content=content))
+                       for content in ('Réponse hors format.', valid)]
+            llm = FakeInkling()
+            with patch.object(llm, '_request', side_effect=answers) as request:
+                state = transcribe(pdf, lambda _: None, transport=llm, renderer=lambda *_: b'image')
+            self.assertEqual(request.call_count, 2)
+            self.assertEqual(state['pages'][0]['transcription'], 'Texte.')
+
+    def test_only_target_pages_are_transcribed_and_merged_with_digital_text(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'mixte.pdf'
+            pdf.write_bytes(pdf_bytes('Texte numerique un.', '', 'Texte numerique trois.'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None, ocr_pages=[2]))
+            llm = FakeInkling()
+            stages = []
+            state = transcribe(pdf, stages.append, transport=llm, renderer=lambda *_: b'image')
+            self.assertEqual(llm.calls, 1)
+            self.assertEqual(stages, ['OCR : 1/1'])
+            self.assertEqual([p['page'] for p in state['pages']], [2])
+            state['approved'] = state['pages']
+            save(sidecar(pdf), state)
+            result = extracted(pdf)
+            order = [result.text.index(part) for part in
+                     ('Texte numerique un.', 'Lina au hangar. Physical page 2.', 'Texte numerique trois.')]
+            self.assertEqual(order, sorted(order))
+            start = result.text.index('Lina au hangar')
+            self.assertEqual(result.page_range(start, start + 10), (2, 2))
+            start = result.text.index('Texte numerique trois')
+            self.assertEqual(result.page_range(start, start + 10), (3, 3))
+            self.assertEqual(result.image_descriptions, [(2, 'Un utilitaire blanc.')])
+            self.assertEqual(result.empty_pages, [])
+
+    def test_partial_approval_leaves_untranscribed_pages_empty(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('', '', ''))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None, ocr_pages=[1, 2, 3]))
+            with self.assertRaises(TimeoutError):
+                transcribe(pdf, lambda _: None, transport=FakeInkling(fail=2), renderer=lambda *_: b'image')
+            state = json.loads(sidecar(pdf).read_text())
+            state['approved'] = state['pages']
+            save(sidecar(pdf), state)
+            result = extracted(pdf)
+            self.assertIn('Physical page 1.', result.text)
+            self.assertEqual(result.empty_pages, [2, 3])
+
+    def test_stop_request_ends_between_pages_and_keeps_completed_ones(self):
+        from ocr import OCRStopped
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('one', 'two', 'three'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            llm = FakeInkling()
+            with self.assertRaises(OCRStopped):
+                transcribe(pdf, lambda _: None, transport=llm, renderer=lambda *_: b'image',
+                           should_stop=lambda: llm.calls >= 1)
+            self.assertEqual(llm.calls, 1)
+            self.assertEqual(len(json.loads(sidecar(pdf).read_text())['pages']), 1)
+            resumed = FakeInkling()
+            state = transcribe(pdf, lambda _: None, transport=resumed, renderer=lambda *_: b'image')
+            self.assertEqual(resumed.calls, 2)
+            self.assertEqual([p['page'] for p in state['pages']], [1, 2, 3])
+
     def test_truncated_output_never_checkpoints_or_publishes(self):
         with tempfile.TemporaryDirectory() as directory:
             pdf = Path(directory) / 'scan.pdf'; pdf.write_bytes(pdf_bytes('one'))
@@ -242,7 +354,7 @@ class OCRWebTests(unittest.TestCase):
             response = self.client.post('/api/dossiers/__ocr_workspace__/ocr-imports',
                                         files={'file': ('photo.pdf', pdf, 'application/pdf')})
             job = response.json()['job']
-            self.service.executor.submit(lambda: None).result(timeout=5)
+            self.service.ocr_executor.submit(lambda: None).result(timeout=5)
 
         doc = job['document_id']
         self.assertEqual(self.service.jobs.get(job['job_id'])['status'], 'review')
@@ -267,3 +379,120 @@ class OCRWebTests(unittest.TestCase):
         self.assertEqual(self.service.retrieve_candidates('A', 'Utilitaire'), [])
         hit, = self.service.retrieve_candidates('B', 'Utilitaire')
         self.assertEqual((hit['text'], hit['page_start']), ('Un utilitaire blanc.', 1))
+
+
+def fake_transcribe(transport=None):
+    """`ocr.transcribe` branché sur un modèle simulé, sans rendu Poppler."""
+    def run(pdf, progress, **options):
+        return transcribe(pdf, progress, transport=transport or FakeInkling(), renderer=lambda *_: b'image', **options)
+    return run
+
+
+class SlowInkling(FakeInkling):
+    """Bloque chaque page jusqu'à `release` : laisse le temps de demander l'arrêt."""
+    def __init__(self):
+        super().__init__()
+        import threading
+        self.release = threading.Event()
+        self.started = threading.Event()
+    def _request(self, path, payload):
+        self.started.set()
+        self.release.wait(5)
+        return super()._request(path, payload)
+
+
+class AutomaticOCRTests(unittest.TestCase):
+    setUp = test_web.WebTests.setUp
+    tearDown = test_web.WebTests.tearDown
+    wait = test_web.WebTests.wait
+
+    def wait_for(self, job, *statuses):
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            current = self.service.jobs.get(job['job_id'])
+            if current['status'] in statuses:
+                return current
+            time.sleep(.01)
+        self.fail(f'État {statuses} non atteint : {current}')
+
+    def upload(self, content):
+        return self.client.post('/api/dossiers/A/imports', files={
+            'file': ('pieces.pdf', content, 'application/pdf')}).json()['job']
+
+    def test_scanned_pages_of_a_digital_pdf_are_transcribed_and_indexed_unreviewed(self):
+        content = pdf_bytes('Lina a ete vue pres du hangar.', '', 'Elle portait un sac rouge.')
+        with patch('ocr.transcribe', fake_transcribe()):
+            job = self.wait(self.upload(content))
+        self.assertEqual(job['status'], 'done', job)
+        self.assertIsNone(job['warning'])
+        doc = job['document_id']
+        artifact = self.service.artifact('A', doc)
+        self.assertEqual(artifact['ocr'], dict(pages=[2], reviewed=False))
+        self.assertIn('Lina au hangar. Physical page 2.', artifact['text'])
+        flags = {hit['page_start']: hit.get('ocr_unreviewed', False)
+                 for hit in self.service.retrieve_candidates('A', 'Lina', candidate_k=10)}
+        self.assertTrue(flags[2])
+        self.assertFalse(flags[1])
+        exact = self.client.post('/api/dossiers/A/search', json={
+            'question': 'hangar', 'mode': 'exact', 'analysis': False}).json()['results']
+        # La recherche par mot exact porte la même mention : son passage couvre les pages 1 et 2.
+        self.assertEqual([(hit['page_start'], hit['page_end'], hit.get('ocr_unreviewed')) for hit in exact],
+                         [(1, 2, True)])
+        # La relecture validée dans le dossier lève la mention.
+        route = f'/api/dossiers/A/documents/{doc}/ocr'
+        state = self.client.get(route).json()
+        self.assertEqual([p['page'] for p in state['pages']], [2])
+        response = self.client.put(route, json={'pages': ['Texte relu.'], 'publish': True, 'destination': 'A'})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(self.wait(job)['status'], 'done')
+        self.assertEqual(self.service.artifact('A', doc)['ocr'], dict(pages=[2], reviewed=True))
+
+    def test_fully_scanned_pdf_is_transcribed_without_the_ocr_workspace(self):
+        with patch('ocr.transcribe', fake_transcribe()):
+            job = self.wait(self.upload(pdf_bytes('', '')))
+        self.assertEqual(job['status'], 'done', job)
+        self.assertEqual(self.service.artifact('A', job['document_id'])['ocr'], dict(pages=[1, 2], reviewed=False))
+
+    def test_stop_then_resume_an_ocr(self):
+        slow = SlowInkling()
+        with patch('ocr.transcribe', fake_transcribe(slow)):
+            job = self.upload(pdf_bytes('', '', ''))
+            self.assertTrue(slow.started.wait(5))
+            stopped = self.client.post(f'/api/jobs/{job["job_id"]}/stop')
+            self.assertEqual(stopped.status_code, 200, stopped.text)
+            slow.release.set()
+            current = self.wait_for(job, 'stopped')
+            self.assertEqual(current['stage'], 'OCR arrêté')
+            self.assertEqual(slow.calls, 1)
+            # Un document arrêté n'est plus occupé : sa suppression serait possible.
+            self.assertEqual(self.client.post(f'/api/jobs/{job["job_id"]}/stop').status_code, 409)
+            self.assertEqual(self.client.post(f'/api/jobs/{job["job_id"]}/resume').status_code, 202)
+            done = self.wait(job)
+        self.assertEqual(done['status'], 'done', done)
+        self.assertEqual(slow.calls, 3)
+
+    def test_index_the_pages_already_transcribed(self):
+        slow = SlowInkling()
+        with patch('ocr.transcribe', fake_transcribe(slow)):
+            job = self.upload(pdf_bytes('Page numerique.', '', ''))
+            self.assertTrue(slow.started.wait(5))
+            self.client.post(f'/api/jobs/{job["job_id"]}/stop')
+            slow.release.set()
+            self.wait_for(job, 'stopped')
+            self.assertEqual(self.client.post(f'/api/jobs/{job["job_id"]}/index-partial').status_code, 202)
+            done = self.wait(job)
+        self.assertEqual(done['status'], 'done', done)
+        self.assertIn('1 page(s) sans texte (3)', done['warning'])
+        self.assertIn('Physical page 2.', self.service.artifact('A', job['document_id'])['text'])
+
+    def test_restart_during_ocr_leaves_a_resumable_document(self):
+        from web.jobs import JobRepository
+        path = self.root / 'restart.sqlite'
+        jobs = JobRepository(path)
+        jobs.create('ocr', 'DOC-ocr', 'A', 'd1', 'scan.pdf')
+        jobs.update('ocr', status='running', stage='OCR : 5/1337')
+        jobs.create('index', 'DOC-index', 'A', 'd2', 'texte.pdf')
+        jobs.update('index', status='running', stage='Découpage thématique par Qwen')
+        jobs = JobRepository(path)
+        self.assertEqual((jobs.get('ocr')['status'], jobs.get('ocr')['stage']), ('stopped', 'OCR interrompu'))
+        self.assertEqual(jobs.get('index')['status'], 'error')

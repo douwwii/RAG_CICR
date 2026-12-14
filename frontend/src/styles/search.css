@@ -1022,3 +1022,19 @@ mark {
     padding: var(--space-4);
   }
 }
+
+/* Passage issu d'un OCR non relu */
+.ocr-unreviewed {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--text-xs, 0.75rem);
+  font-weight: 600;
+}
+
+.search-folder {
+  display: grid;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}

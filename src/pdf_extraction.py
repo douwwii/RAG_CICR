@@ -41,10 +41,12 @@ class ExtractedPDF:
 
 
 def extract_pdf(path: Path | BinaryIO, *, max_pages: int = MAX_DOCUMENT_PAGES,
-                max_characters: int = MAX_DOCUMENT_CHARACTERS) -> ExtractedPDF:
+                max_characters: int = MAX_DOCUMENT_CHARACTERS, allow_empty: bool = False) -> ExtractedPDF:
+    """`allow_empty` accepte un PDF sans aucune page de texte (repérage des pages à océriser)."""
     if isinstance(path, Path):
         with path.open('rb') as stream:
-            return extract_pdf(stream, max_pages=max_pages, max_characters=max_characters)
+            return extract_pdf(stream, max_pages=max_pages, max_characters=max_characters,
+                               allow_empty=allow_empty)
     reader = PdfReader(path)
     if reader.is_encrypted:
         raise ValueError('Les PDF protégés par un mot de passe ne sont pas pris en charge.')
@@ -64,7 +66,7 @@ def extract_pdf(path: Path | BinaryIO, *, max_pages: int = MAX_DOCUMENT_PAGES,
         cursor += len(part)
         if cursor > max_characters:
             raise ValueError(f'Document trop long ({max_characters} caractères maximum).')
-    if not any(span.end > span.start for span in spans):
+    if not allow_empty and not any(span.end > span.start for span in spans):
         raise ValueError('PDF sans texte numérique exploitable sur aucune page : il semble numérisé. '
                          'Transcrivez-le depuis l’onglet OCR.')
     return ExtractedPDF(''.join(parts), spans)
@@ -75,5 +77,5 @@ def empty_pages_warning(pages: list[int]) -> str | None:
     if not pages:
         return None
     shown = ', '.join(map(str, pages[:20])) + (f' et {len(pages) - 20} autres' if len(pages) > 20 else '')
-    return (f'{len(pages)} page(s) sans texte numérique ({shown}) : leur contenu n’est ni indexé ni recherchable. '
-            'Transcrivez le PDF depuis l’onglet OCR pour l’inclure.')
+    return (f'{len(pages)} page(s) sans texte ({shown}) : leur contenu n’est ni indexé ni recherchable. '
+            'Reprenez l’OCR du document pour les inclure.')

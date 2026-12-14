@@ -12,6 +12,7 @@ import type {
   DocumentLanguage,
   Job,
   Source,
+  UploadResult,
   SourceDocument,
   EntityKind,
   EntityProfile,
@@ -151,7 +152,7 @@ export const api = {
     request(scope(id) + `/documents/${encodeURIComponent(document)}/retry`, {
       method: "POST",
     }),
-  createDossier: (title: string, document_language: DocumentLanguage) =>
+  createDossier: (title: string, document_language: DocumentLanguage | null) =>
     request<Dossier>("/dossiers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -174,7 +175,7 @@ export const api = {
     request<SourceDocument[]>(scope(id) + "/documents"),
   search: (id: string, question: string, signal: AbortSignal, document_ids: string[] | null,
     candidate_k: number, top_k: number, diversify: boolean, analysis = true,
-    exact: { mode?: SearchKind; offset?: number; prefix?: boolean } = {}) =>
+    exact: { mode?: SearchKind; offset?: number; prefix?: boolean; folder?: string } = {}) =>
     request<SearchResponse>(scope(id) + "/search", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -185,6 +186,7 @@ export const api = {
         ...(exact.mode && exact.mode !== "semantic" ? { mode: exact.mode } : {}),
         ...(exact.offset ? { offset: exact.offset } : {}),
         ...(exact.prefix ? { prefix: true } : {}),
+        ...(exact.folder ? { folder: exact.folder } : {}),
       }),
       signal,
     }),
@@ -195,15 +197,39 @@ export const api = {
       body: JSON.stringify({ text, language }),
       signal,
     }),
-  upload: (id: string, file: File, original?: File) => {
+  upload: (id: string, file: File, original?: File, folder = "") => {
     const body = new FormData();
     body.append("file", file);
     if (original) body.append("original_pdf", original);
-    return request<{ job: Job; duplicate: boolean }>(scope(id) + "/imports", {
+    if (folder) body.append("folder", folder);
+    return request<UploadResult>(scope(id) + "/imports", {
       method: "POST",
       body,
     });
   },
+  stopOCR: (job: string) =>
+    request<Job>(`/jobs/${encodeURIComponent(job)}/stop`, { method: "POST" }),
+  resumeOCR: (job: string) =>
+    request<Job>(`/jobs/${encodeURIComponent(job)}/resume`, { method: "POST" }),
+  indexPartial: (job: string) =>
+    request<Job>(`/jobs/${encodeURIComponent(job)}/index-partial`, { method: "POST" }),
+  folders: (id: string) => request<{ folders: string[] }>(scope(id) + "/folders"),
+  createFolder: (id: string, path: string) =>
+    request<{ folders: string[] }>(scope(id) + "/folders", sendJson("POST", { path })),
+  renameFolder: (id: string, path: string, new_path: string) =>
+    request<{ folders: string[] }>(scope(id) + "/folders", sendJson("PATCH", { path, new_path })),
+  deleteFolder: (id: string, path: string) =>
+    request<{ folders: string[] }>(
+      scope(id) + "/folders?path=" + encodeURIComponent(path),
+      { method: "DELETE" },
+    ),
+  setDocumentFolder: (id: string, document: string, folder: string) =>
+    request(
+      scope(id) + `/documents/${encodeURIComponent(document)}/folder`,
+      sendJson("POST", { folder }),
+    ),
+  sourceFile: (id: string, document: string) =>
+    "/api" + scope(id) + `/documents/${encodeURIComponent(document)}/source-file`,
   source: (id: string, document: string, signal: AbortSignal, originalPdf = false) =>
     request<Source>(
       scope(id) + `/documents/${encodeURIComponent(document)}/source` +

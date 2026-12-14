@@ -10,6 +10,7 @@ import {
   FileUp,
   LoaderCircle,
   RotateCcw,
+  Square,
   Save,
   ScanText,
   Search,
@@ -30,8 +31,11 @@ export function OCRPanel({
   onOpen,
   onPublished,
   uploadAllowed = true,
+  initialDocument,
 }: {
   uploadAllowed?: boolean;
+  /** Pièce à ouvrir d’emblée (relecture demandée depuis la liste des pièces). */
+  initialDocument?: string;
   dossiers: Dossier[];
   onPublished: (id: string) => void;
   dossier: string;
@@ -41,7 +45,7 @@ export function OCRPanel({
 }) {
   const { t, language } = useLanguage();
   const documentLanguage = dossiers.find((item) => item.dossier_id === dossier)?.document_language;
-  const [id, setId] = useState("");
+  const [id, setId] = useState(initialDocument ?? "");
   const [destination, setDestination] = useState("");
   const [state, setState] = useState<OCRState | null>(null);
   const [page, setPage] = useState(0);
@@ -69,7 +73,7 @@ export function OCRPanel({
         (d) =>
           d.dossier_id === dossier &&
           d.ocr &&
-          ["queued", "running", "review", "error"].includes(d.status),
+          ["queued", "running", "review", "error", "stopped"].includes(d.status),
       );
       if (current) setId(current.document_id);
     } else if (
@@ -232,7 +236,9 @@ export function OCRPanel({
     !!state?.pages.length && state.pages.length === state.page_count;
   const running = doc?.status === "running";
   const queued = doc?.status === "queued";
-  const failed = doc?.status === "error";
+  // Un OCR arrêté se reprend comme un OCR interrompu par une erreur.
+  const stopped = doc?.status === "stopped";
+  const failed = doc?.status === "error" || stopped;
   const published = doc?.status === "done" && !dirty;
   const reading = running && doc.job?.stage.startsWith("OCR :");
   const stagePage = /OCR : (\d+)\/(\d+)/.exec(doc?.job?.stage || "");
@@ -454,12 +460,27 @@ export function OCRPanel({
               />
             </div>
           )}
+          {(running || queued) && doc?.job && (
+            <Button
+              variant="outline"
+              disabled={doc.job.stage === "OCR : arrêt demandé"}
+              onClick={() => {
+                const job = doc.job;
+                if (job) void api.stopOCR(job.job_id).then(reload, () => reload());
+              }}
+            >
+              <Square size={15} aria-hidden="true" />
+              {t("Arrêter l’OCR")}
+            </Button>
+          )}
           {failed && (
             <div className="ocr-failure">
               <p>
                 {t(
-                  doc.job?.error ||
-                    "Vérifiez la connexion au serveur distant, puis réessayez.",
+                  stopped
+                    ? "OCR arrêté. Les pages déjà transcrites sont conservées : reprenez quand vous le souhaitez."
+                    : doc.job?.error ||
+                        "Vérifiez la connexion au serveur distant, puis réessayez.",
                 )}
               </p>
               <Button disabled={busy} onClick={() => void action("retry")}>

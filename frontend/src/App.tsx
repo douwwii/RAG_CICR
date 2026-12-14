@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   NotebookPen,
   Plus,
+  FolderUp,
   ScanText,
   Search,
   SlidersHorizontal,
@@ -25,6 +26,7 @@ import { useServices } from "./hooks/useServices";
 import { Button } from "./components/ui/button";
 import { DocumentList } from "./components/DocumentList";
 import { ImportDialog } from "./components/ImportDialog";
+import { FolderImportDialog } from "./components/FolderImportDialog";
 import { DocumentAnalysisPanel } from "./components/DocumentAnalysisPanel";
 import { GeneralPanel } from "./components/GeneralPanel";
 import { SourceViewer } from "./components/SourceViewer";
@@ -128,6 +130,8 @@ export default function App() {
   const [candidateCount, setCandidateCount] = useState(50);
   const [resultCount, setResultCount] = useState(5);
   const [searchDocuments, setSearchDocuments] = useState<string[]>([]);
+  /** Sous-dossier où limiter la recherche (avec ses descendants) ; vide : tout le dossier. */
+  const [searchFolder, setSearchFolder] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [analysis, setAnalysis] = useState<SearchResponse | null>(null);
   const [recorded, setRecorded] = useState(false);
@@ -135,6 +139,9 @@ export default function App() {
   const [elapsed, setElapsed] = useState(0);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [importing, setImporting] = useState(false);
+  const [folderImporting, setFolderImporting] = useState(false);
+  // Pièce dont la transcription OCR est ouverte depuis la liste des pièces.
+  const [ocrReview, setOcrReview] = useState<string | null>(null);
   const [management, setManagement] = useState<ManagementAction | null>(null);
   const [archived, setArchived] = useState(false);
   const [catalogError, setCatalogError] = useState("");
@@ -154,6 +161,15 @@ export default function App() {
   );
   const [paletteOpen, setPaletteOpen] = useState(false);
   const askOptions = useRef<HTMLDivElement>(null);
+
+  // Relecture demandée depuis la liste des pièces : amener la transcription à l’écran.
+  useEffect(() => {
+    if (tab !== "ocr" || !ocrReview) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById("ocr-history")?.scrollIntoView({ block: "start" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [tab, ocrReview]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -230,6 +246,15 @@ export default function App() {
   const ready = documents.filter(
     (d) => d.dossier_id === dossier && d.status === "done",
   );
+  // Sous-dossiers qui contiennent des pièces prêtes, parents compris.
+  const searchFolders = [
+    ...new Set(
+      ready.flatMap((d) => {
+        const parts = (d.folder ?? "").split("/").filter(Boolean);
+        return parts.map((_, i) => parts.slice(0, i + 1).join("/"));
+      }),
+    ),
+  ].sort((a, b) => a.localeCompare(b));
   const analysisDown = services?.analysis.status === "unreachable";
 
   /** Le carnet, avec une confirmation visible à chaque épinglage. */
@@ -278,6 +303,7 @@ export default function App() {
     controller.current?.abort();
     setQuestion("");
     setSearchDocuments([]);
+    setSearchFolder("");
     setAnalysisDocuments([]);
     setSubmitted("");
     setAnalysis(null);
@@ -315,13 +341,32 @@ export default function App() {
               ? `${selected.length} ${t("sélectionnée(s)")}`
               : explicit
                 ? t("aucune sélectionnée")
-                : t("Toutes les pièces")}
+                : searchFolder
+                  ? searchFolder
+                  : t("Toutes les pièces")}
           </span>
           {!explicit && (
             <span className="sr-only">{t("Limiter à certaines pièces")}</span>
           )}
         </summary>
         <div className="search-document-options">
+          {!explicit && searchFolders.length > 0 && (
+            <label className="search-folder">
+              <span>{t("Sous-dossier")}</span>
+              <select
+                value={searchFolder}
+                disabled={disabled}
+                onChange={(e) => setSearchFolder(e.target.value)}
+              >
+                <option value="">{t("Tout le dossier")}</option>
+                {searchFolders.map((folder) => (
+                  <option key={folder} value={folder}>
+                    {folder}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {ready.length > 1 && (
             <div className="search-document-bulk">
               <button
@@ -445,7 +490,7 @@ export default function App() {
         resultCount,
         diversify,
         !quickRun,
-        { mode: kind, prefix: kind === "exact" && prefix },
+        { mode: kind, prefix: kind === "exact" && prefix, folder: searchFolder || undefined },
       );
       if (request.signal.aborted) return;
       setAnalysis(result);
@@ -741,10 +786,11 @@ export default function App() {
               />
             )}
             {active && documents.some((d) => d.ocr) && (
-              <details className="ocr-history">
-                <summary>{t("Anciennes transcriptions de ce dossier")}</summary>
+              <details id="ocr-history" className="ocr-history" open={ocrReview ? true : undefined}>
+                <summary>{t("Transcriptions de ce dossier")}</summary>
                 <OCRPanel
-                  key={dossier}
+                  key={`${dossier}:${ocrReview ?? ""}`}
+                  initialDocument={ocrReview ?? undefined}
                   uploadAllowed={false}
                   dossier={dossier}
                   dossiers={dossiers}
@@ -823,12 +869,19 @@ export default function App() {
               {active ? (
                 <DocumentList
                   key={dossier}
+                  dossier={dossier}
                   documents={documents}
+                  reload={reload}
                   documentsLoading={documentsLoading}
                   documentError={documentError}
                   archived={!!active.archived}
                   selectedDocument={selection?.document_id}
                   onImport={() => setImporting(true)}
+                  onImportFolder={() => setFolderImporting(true)}
+                  onReviewOCR={(document) => {
+                    setOcrReview(document.document_id);
+                    setTab("ocr");
+                  }}
                   onOpen={setSelection}
                   onMove={(document) =>
                     setManagement({ kind: "move", document })
@@ -845,10 +898,16 @@ export default function App() {
                     t("Pièces du dossier"),
                     undefined,
                     !active.archived && (
-                      <Button type="button" onClick={() => setImporting(true)}>
-                        <Plus size={16} aria-hidden="true" />
-                        {t("Ajouter des pièces")}
-                      </Button>
+                      <>
+                        <Button type="button" variant="outline" onClick={() => setFolderImporting(true)}>
+                          <FolderUp size={16} aria-hidden="true" />
+                          {t("Importer un dossier")}
+                        </Button>
+                        <Button type="button" onClick={() => setImporting(true)}>
+                          <Plus size={16} aria-hidden="true" />
+                          {t("Ajouter des pièces")}
+                        </Button>
+                      </>
                     ),
                   )}
                 />
@@ -951,7 +1010,7 @@ export default function App() {
                     <li>
                       <strong>{t("Ajoutez les pièces de l’affaire.")}</strong>{" "}
                       {t(
-                        "PDF ou fichiers texte. Pour un document scanné, passez par « Numériser un scan ».",
+                        "Importez un dossier complet ou des fichiers : PDF, Word, tableurs, photos, courriels ou textes. Les scans et les photos sont transcrits automatiquement.",
                       )}
                     </li>
                     <li>
@@ -967,10 +1026,16 @@ export default function App() {
                       )}
                     </li>
                   </ol>
-                  <Button type="button" onClick={() => setImporting(true)}>
-                    <Plus size={16} aria-hidden="true" />
-                    {t("Ajouter des pièces")}
-                  </Button>
+                  <div className="empty-state-actions">
+                    <Button type="button" onClick={() => setFolderImporting(true)}>
+                      <FolderUp size={16} aria-hidden="true" />
+                      {t("Importer un dossier")}
+                    </Button>
+                    <Button type="button" variant="outline" onClick={() => setImporting(true)}>
+                      <Plus size={16} aria-hidden="true" />
+                      {t("Ajouter des pièces")}
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <>
@@ -1335,6 +1400,22 @@ export default function App() {
           onScan={() => {
             setImporting(false);
             setTab("ocr");
+          }}
+          onFolder={() => {
+            setImporting(false);
+            setFolderImporting(true);
+          }}
+        />
+      )}
+      {folderImporting && active && (
+        <FolderImportDialog
+          dossier={dossier}
+          title={active.title}
+          onClose={() => setFolderImporting(false)}
+          onImported={reload}
+          onDossierCreated={async (id) => {
+            await loadCatalog(id);
+            setTab("pieces");
           }}
         />
       )}

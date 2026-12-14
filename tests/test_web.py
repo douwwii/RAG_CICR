@@ -87,8 +87,12 @@ class WebTests(unittest.TestCase):
                                   embedder=self.encoder, llm=ExactLLM(), qdrant=QdrantClient(':memory:'))
         self.client_context = TestClient(create_app(lambda: self.service))
         self.client = self.client_context.__enter__()
+        # Jamais de serveur OCR réel dans les tests : un test qui océrise simule `ocr.transcribe`.
+        self.ocr_guard = patch('ocr.transcribe', side_effect=ConnectionError('OCR non simulé dans ce test.'))
+        self.ocr_guard.start()
 
     def tearDown(self):
+        self.ocr_guard.stop()
         self.client_context.__exit__(None, None, None)
         self.temp.cleanup()
 
@@ -1155,28 +1159,32 @@ class WebTests(unittest.TestCase):
         self.assertEqual(bad.status_code, 415)
         missing = self.upload('UNKNOWN')
         self.assertEqual(missing.status_code, 404)
-        with self.assertLogs('web.service', level='ERROR'):
+        # Un PDF sans texte part à l'OCR ; ici le serveur OCR est injoignable.
+        with self.assertLogs('web.service', level='WARNING'):
             blank = self.wait(self.upload(content=pdf_bytes('')).json()['job'])
         self.assertEqual(blank['status'], 'error')
-        self.assertIn('sans texte', blank['error'])
-        self.assertIn('onglet OCR', blank['error'])
+        self.assertIn('OCR', blank['error'])
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': 'Lina'}).json()['results'], [])
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': '  '}).status_code, 422)
         self.assertEqual(self.client.post('/api/dossiers/A/search', json={'question': 'x'}, headers={'Origin': 'https://example.org'}).status_code, 403)
         self.assertEqual(self.client.get('/api/dossiers/A/documents/..%2F..%2Fetc%2Fpasswd/file').status_code, 404)
 
-    def test_pdf_with_a_page_without_text_is_indexed_with_a_warning(self):
+    def test_pdf_with_a_page_without_text_can_be_indexed_without_its_ocr(self):
         content = pdf_bytes('Lina a ete vue pres du hangar.', '', 'Elle portait un sac rouge.')
         extracted = extract_pdf(BytesIO(content))
         self.assertEqual(extracted.empty_pages, [2])
         start = extracted.text.index('Elle portait')
         self.assertEqual(extracted.page_range(start, start + 10), (3, 3))
         self.assertEqual([p.start == p.end for p in extracted.pages], [False, True, False])
-        job = self.wait(self.upload(content=content).json()['job'])
+        # L'OCR de la page 2 échoue (serveur injoignable) : les pages numériques restent indexables.
+        with self.assertLogs('web.service', level='WARNING'):
+            job = self.wait(self.upload(content=content).json()['job'])
+        self.assertEqual(job['status'], 'error', job)
+        self.assertEqual(self.client.post(f'/api/jobs/{job["job_id"]}/index-partial').status_code, 202)
+        job = self.wait(job)
         self.assertEqual(job['status'], 'done', job)
         self.assertEqual(job['page_count'], 3)
-        self.assertIn('1 page(s) sans texte numérique (2)', job['warning'])
-        self.assertIn('onglet OCR', job['warning'])
+        self.assertIn('1 page(s) sans texte (2)', job['warning'])
 
     def test_pdf_over_the_page_limit_is_refused_before_queueing(self):
         with patch('text_extraction.MAX_DOCUMENT_PAGES', 1):

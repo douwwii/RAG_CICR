@@ -1620,11 +1620,6 @@
     "es": "No se selecciona ningún expediente automáticamente. Elija un destino tras la revisión.",
     "ar": "لا يتم اختيار أي ملف تلقائيًا. اختر الوجهة بعد المراجعة."
   },
-  "Anciennes transcriptions de ce dossier": {
-    "en": "Existing transcriptions in this case",
-    "es": "Transcripciones existentes en este expediente",
-    "ar": "النسخ الموجودة في هذا الملف"
-  },
   "L’espace OCR n’est pas encore disponible sur le serveur. Rechargez l’interface après son redémarrage.": {
     "en": "The OCR workspace is not yet available on the server. Reload the interface after restarting it.",
     "es": "El espacio OCR aún no está disponible en el servidor. Recargue la interfaz tras reiniciarlo.",
@@ -2429,11 +2424,6 @@
     "en": "Add the case documents.",
     "es": "Añada las piezas del caso.",
     "ar": "أضف مستندات القضية."
-  },
-  "PDF ou fichiers texte. Pour un document scanné, passez par « Numériser un scan ».": {
-    "en": "PDF or text files. For a scanned document, use “Digitise a scan”.",
-    "es": "PDF o archivos de texto. Para un documento escaneado, use «Digitalizar un escaneo».",
-    "ar": "ملفات PDF أو نصية. للمستند الممسوح ضوئيًا، استخدم «رقمنة مستند ممسوح»."
   },
   "Posez vos questions.": {
     "en": "Ask your questions.",
@@ -4371,5 +4361,455 @@
     "en": "Digitise",
     "es": "Digitalizar",
     "ar": "رقمنة"
+  },
+  "Sous-dossier": {
+    "en": "Subfolder",
+    "es": "Subcarpeta",
+    "ar": "مجلد فرعي"
+  },
+  "sous-dossier": {
+    "en": "subfolder",
+    "es": "subcarpeta",
+    "ar": "مجلد فرعي"
+  },
+  "Tout le dossier": {
+    "en": "Whole case",
+    "es": "Todo el expediente",
+    "ar": "الملف كاملًا"
+  },
+  "Importer un dossier": {
+    "en": "Import a folder",
+    "es": "Importar una carpeta",
+    "ar": "استيراد مجلد"
+  },
+  "Importer un dossier complet": {
+    "en": "Import a whole folder",
+    "es": "Importar una carpeta completa",
+    "ar": "استيراد مجلد كامل"
+  },
+  "Arrêter l’OCR": {
+    "en": "Stop OCR",
+    "es": "Detener el OCR",
+    "ar": "إيقاف التعرف الضوئي"
+  },
+  "Indexer les pages déjà transcrites": {
+    "en": "Index the pages already transcribed",
+    "es": "Indexar las páginas ya transcritas",
+    "ar": "فهرسة الصفحات المنسوخة حتى الآن"
+  },
+  "Ranger dans un sous-dossier…": {
+    "en": "Move to a subfolder…",
+    "es": "Guardar en una subcarpeta…",
+    "ar": "نقل إلى مجلد فرعي…"
+  },
+  "Télécharger le fichier d’origine": {
+    "en": "Download the original file",
+    "es": "Descargar el archivo original",
+    "ar": "تنزيل الملف الأصلي"
+  },
+  "Nouveau sous-dossier": {
+    "en": "New subfolder",
+    "es": "Nueva subcarpeta",
+    "ar": "مجلد فرعي جديد"
+  },
+  "Nouveau sous-dossier…": {
+    "en": "New subfolder…",
+    "es": "Nueva subcarpeta…",
+    "ar": "مجلد فرعي جديد…"
+  },
+  "Renommer ou déplacer…": {
+    "en": "Rename or move…",
+    "es": "Renombrar o mover…",
+    "ar": "إعادة التسمية أو النقل…"
+  },
+  "Renommer ou déplacer le sous-dossier": {
+    "en": "Rename or move the subfolder",
+    "es": "Renombrar o mover la subcarpeta",
+    "ar": "إعادة تسمية المجلد الفرعي أو نقله"
+  },
+  "Supprimer le sous-dossier": {
+    "en": "Delete the subfolder",
+    "es": "Eliminar la subcarpeta",
+    "ar": "حذف المجلد الفرعي"
+  },
+  "Ranger la pièce": {
+    "en": "Move the document",
+    "es": "Guardar el documento",
+    "ar": "نقل المستند"
+  },
+  "Créer": {
+    "en": "Create",
+    "es": "Crear",
+    "ar": "إنشاء"
+  },
+  "Renommer": {
+    "en": "Rename",
+    "es": "Renombrar",
+    "ar": "إعادة التسمية"
+  },
+  "Ranger": {
+    "en": "Move",
+    "es": "Guardar",
+    "ar": "نقل"
+  },
+  "Chemin du sous-dossier": {
+    "en": "Subfolder path",
+    "es": "Ruta de la subcarpeta",
+    "ar": "مسار المجلد الفرعي"
+  },
+  "Vide : racine du dossier": {
+    "en": "Empty: top level of the case",
+    "es": "Vacío: raíz del expediente",
+    "ar": "فارغ: المستوى الأعلى للملف"
+  },
+  "Par exemple : Auditions/2024": {
+    "en": "For example: Hearings/2024",
+    "es": "Por ejemplo: Declaraciones/2024",
+    "ar": "مثال: الاستجوابات/2024"
+  },
+  "Séparez les niveaux par « / ».": {
+    "en": "Separate levels with “/”.",
+    "es": "Separe los niveles con «/».",
+    "ar": "افصل بين المستويات بالرمز «/»."
+  },
+  "OCR arrêté": {
+    "en": "OCR stopped",
+    "es": "OCR detenido",
+    "ar": "توقف التعرف الضوئي"
+  },
+  "OCR en attente": {
+    "en": "OCR waiting",
+    "es": "OCR en espera",
+    "ar": "التعرف الضوئي قيد الانتظار"
+  },
+  "OCR interrompu": {
+    "en": "OCR interrupted",
+    "es": "OCR interrumpido",
+    "ar": "انقطع التعرف الضوئي"
+  },
+  "OCR : arrêt demandé": {
+    "en": "OCR: stop requested",
+    "es": "OCR: detención solicitada",
+    "ar": "التعرف الضوئي: طُلب الإيقاف"
+  },
+  "Recherche des pages scannées": {
+    "en": "Looking for scanned pages",
+    "es": "Buscando páginas escaneadas",
+    "ar": "البحث عن الصفحات الممسوحة ضوئيًا"
+  },
+  "Conversion en PDF": {
+    "en": "Converting to PDF",
+    "es": "Conversión a PDF",
+    "ar": "التحويل إلى PDF"
+  },
+  "OCR non relu": {
+    "en": "Unreviewed OCR",
+    "es": "OCR sin revisar",
+    "ar": "تعرف ضوئي غير مراجَع"
+  },
+  "Texte lu par OCR et pas encore relu : comparez-le au scan avant de le citer.": {
+    "en": "Text read by OCR and not yet reviewed: compare it with the scan before quoting it.",
+    "es": "Texto leído por OCR y aún no revisado: compárelo con el escaneo antes de citarlo.",
+    "ar": "نص قُرئ بالتعرف الضوئي ولم يُراجَع بعد: قارنه بالمسح قبل الاستشهاد به."
+  },
+  "Les scans et les photos sont transcrits automatiquement par Qwen, puis signalés « OCR non relu ».": {
+    "en": "Scans and photos are transcribed automatically by Qwen, then marked “Unreviewed OCR”.",
+    "es": "Los escaneos y las fotos los transcribe automáticamente Qwen y se marcan como «OCR sin revisar».",
+    "ar": "يَنسخ Qwen المسوحات والصور تلقائيًا، ثم تُعلَّم بعبارة «تعرف ضوئي غير مراجَع»."
+  },
+  "Numériser un scan sans l’ajouter au dossier": {
+    "en": "Digitize a scan without adding it to the case",
+    "es": "Digitalizar un escaneo sin añadirlo al expediente",
+    "ar": "رقمنة مسح دون إضافته إلى الملف"
+  },
+  "PDF, Word, Excel, PowerPoint, OpenDocument, photos, courriels, pages web et fichiers texte.": {
+    "en": "PDF, Word, Excel, PowerPoint, OpenDocument, photos, emails, web pages and text files.",
+    "es": "PDF, Word, Excel, PowerPoint, OpenDocument, fotos, correos, páginas web y archivos de texto.",
+    "ar": "PDF وWord وExcel وPowerPoint وOpenDocument والصور والرسائل الإلكترونية وصفحات الويب والملفات النصية."
+  },
+  "PDF de 100 000 pages au plus. Documents de 50 millions de caractères au plus.": {
+    "en": "PDFs of up to 100,000 pages. Documents of up to 50 million characters.",
+    "es": "PDF de hasta 100 000 páginas. Documentos de hasta 50 millones de caracteres.",
+    "ar": "ملفات PDF حتى 100000 صفحة. مستندات حتى 50 مليون حرف."
+  },
+  "Dossier importé": {
+    "en": "Imported folder",
+    "es": "Carpeta importada",
+    "ar": "مجلد مستورد"
+  },
+  "Sillage parcourt le dossier et ses sous-dossiers, indexe tout de suite les pièces qui contiennent du texte, puis transcrit les scans et décrit les photos. Vous pouvez enquêter pendant ce temps.": {
+    "en": "Sillage goes through the folder and its subfolders, indexes documents that contain text right away, then transcribes scans and describes photos. You can investigate in the meantime.",
+    "es": "Sillage recorre la carpeta y sus subcarpetas, indexa de inmediato los documentos que contienen texto y luego transcribe los escaneos y describe las fotos. Mientras tanto puede investigar.",
+    "ar": "يتصفح Sillage المجلد ومجلداته الفرعية، ويفهرس فورًا المستندات التي تحتوي على نص، ثم ينسخ المسوحات ويصف الصور. يمكنك مواصلة التحقيق في الأثناء."
+  },
+  "Lecture du dossier impossible. Choisissez-le avec le bouton.": {
+    "en": "The folder could not be read. Choose it with the button.",
+    "es": "No se pudo leer la carpeta. Elíjala con el botón.",
+    "ar": "تعذّرت قراءة المجلد. اختره باستخدام الزر."
+  },
+  "Déposez un dossier ici": {
+    "en": "Drop a folder here",
+    "es": "Suelte una carpeta aquí",
+    "ar": "أفلت مجلدًا هنا"
+  },
+  "Choisir un autre dossier": {
+    "en": "Choose another folder",
+    "es": "Elegir otra carpeta",
+    "ar": "اختيار مجلد آخر"
+  },
+  "ou cliquez pour le choisir": {
+    "en": "or click to choose it",
+    "es": "o haga clic para elegirla",
+    "ar": "أو انقر لاختياره"
+  },
+  "Bilan avant import": {
+    "en": "Summary before import",
+    "es": "Resumen antes de importar",
+    "ar": "ملخص قبل الاستيراد"
+  },
+  "fichier(s) à importer": {
+    "en": "file(s) to import",
+    "es": "archivo(s) para importar",
+    "ar": "ملف (ملفات) للاستيراد"
+  },
+  "fichier(s) ignoré(s)": {
+    "en": "file(s) skipped",
+    "es": "archivo(s) omitido(s)",
+    "ar": "ملف (ملفات) متجاهَلة"
+  },
+  "Destination": {
+    "en": "Destination",
+    "es": "Destino",
+    "ar": "الوجهة"
+  },
+  "Dans le dossier": {
+    "en": "In the case",
+    "es": "En el expediente",
+    "ar": "في الملف"
+  },
+  "Dans un nouveau dossier d’enquête nommé": {
+    "en": "In a new case named",
+    "es": "En un nuevo expediente llamado",
+    "ar": "في ملف تحقيق جديد باسم"
+  },
+  "Envoi terminé": {
+    "en": "Upload finished",
+    "es": "Envío terminado",
+    "ar": "اكتمل الإرسال"
+  },
+  "Envoi des fichiers": {
+    "en": "Uploading files",
+    "es": "Enviando archivos",
+    "ar": "جارٍ إرسال الملفات"
+  },
+  "pièce(s) reçue(s)": {
+    "en": "document(s) received",
+    "es": "documento(s) recibido(s)",
+    "ar": "مستند (مستندات) مستلمة"
+  },
+  "déjà présente(s)": {
+    "en": "already present",
+    "es": "ya presente(s)",
+    "ar": "موجودة مسبقًا"
+  },
+  "refusée(s)": {
+    "en": "refused",
+    "es": "rechazado(s)",
+    "ar": "مرفوضة"
+  },
+  "ignorée(s)": {
+    "en": "skipped",
+    "es": "omitido(s)",
+    "ar": "متجاهَلة"
+  },
+  "Le traitement se poursuit dans la liste des pièces : la recherche porte sur les pièces prêtes.": {
+    "en": "Processing continues in the document list: search covers the documents that are ready.",
+    "es": "El procesamiento continúa en la lista de documentos: la búsqueda abarca los documentos listos.",
+    "ar": "تتواصل المعالجة في قائمة المستندات: يشمل البحث المستندات الجاهزة."
+  },
+  "Fichiers refusés": {
+    "en": "Refused files",
+    "es": "Archivos rechazados",
+    "ar": "الملفات المرفوضة"
+  },
+  "Arrêter l’envoi": {
+    "en": "Stop uploading",
+    "es": "Detener el envío",
+    "ar": "إيقاف الإرسال"
+  },
+  "Voir les pièces": {
+    "en": "View documents",
+    "es": "Ver los documentos",
+    "ar": "عرض المستندات"
+  },
+  "Lancer l’ingestion": {
+    "en": "Start the import",
+    "es": "Iniciar la importación",
+    "ar": "بدء الاستيراد"
+  },
+  "Documents bureautiques": {
+    "en": "Office documents",
+    "es": "Documentos de oficina",
+    "ar": "مستندات مكتبية"
+  },
+  "Photos et images": {
+    "en": "Photos and images",
+    "es": "Fotos e imágenes",
+    "ar": "صور"
+  },
+  "Courriels": {
+    "en": "Emails",
+    "es": "Correos electrónicos",
+    "ar": "رسائل إلكترونية"
+  },
+  "Fichiers texte": {
+    "en": "Text files",
+    "es": "Archivos de texto",
+    "ar": "ملفات نصية"
+  },
+  "Pages web": {
+    "en": "Web pages",
+    "es": "Páginas web",
+    "ar": "صفحات ويب"
+  },
+  "PDF": {
+    "en": "PDF",
+    "es": "PDF",
+    "ar": "PDF"
+  },
+  "Fichier audio : la transcription audio n’est pas prise en charge.": {
+    "en": "Audio file: audio transcription is not supported.",
+    "es": "Archivo de audio: la transcripción de audio no está disponible.",
+    "ar": "ملف صوتي: نسخ الصوت غير مدعوم."
+  },
+  "Fichier vidéo : la transcription vidéo n’est pas prise en charge.": {
+    "en": "Video file: video transcription is not supported.",
+    "es": "Archivo de vídeo: la transcripción de vídeo no está disponible.",
+    "ar": "ملف فيديو: نسخ الفيديو غير مدعوم."
+  },
+  "Archive : extrayez-la puis importez son contenu.": {
+    "en": "Archive: extract it, then import its contents.",
+    "es": "Archivo comprimido: extráigalo y luego importe su contenido.",
+    "ar": "أرشيف: استخرجه ثم استورد محتواه."
+  },
+  "Programme ou image disque : non pris en charge.": {
+    "en": "Program or disk image: not supported.",
+    "es": "Programa o imagen de disco: no compatible.",
+    "ar": "برنامج أو صورة قرص: غير مدعوم."
+  },
+  "Fichier système ou temporaire ignoré.": {
+    "en": "System or temporary file skipped.",
+    "es": "Archivo de sistema o temporal omitido.",
+    "ar": "تم تجاهل ملف نظام أو ملف مؤقت."
+  },
+  "Fichier vide.": {
+    "en": "Empty file.",
+    "es": "Archivo vacío.",
+    "ar": "ملف فارغ."
+  },
+  "OCR arrêté. Les pages déjà transcrites sont conservées : reprenez quand vous le souhaitez.": {
+    "en": "OCR stopped. Pages already transcribed are kept: resume whenever you like.",
+    "es": "OCR detenido. Las páginas ya transcritas se conservan: reanude cuando quiera.",
+    "ar": "توقف التعرف الضوئي. الصفحات المنسوخة محفوظة: استأنف متى شئت."
+  },
+  "OCR interrompu. Vérifiez le modèle OCR, le tunnel et Poppler, puis reprenez l’OCR ou indexez les pages déjà transcrites.": {
+    "en": "OCR interrupted. Check the OCR model, the tunnel and Poppler, then resume the OCR or index the pages already transcribed.",
+    "es": "OCR interrumpido. Compruebe el modelo de OCR, el túnel y Poppler, y luego reanude el OCR o indexe las páginas ya transcritas.",
+    "ar": "انقطع التعرف الضوئي. تحقق من نموذج التعرف الضوئي والنفق وPoppler، ثم استأنف التعرف الضوئي أو فهرس الصفحات المنسوخة."
+  },
+  "Aucun OCR en cours pour ce document.": {
+    "en": "No OCR in progress for this document.",
+    "es": "No hay ningún OCR en curso para este documento.",
+    "ar": "لا يوجد تعرف ضوئي جارٍ لهذا المستند."
+  },
+  "Seul un OCR arrêté ou en erreur peut être repris.": {
+    "en": "Only a stopped or failed OCR can be resumed.",
+    "es": "Solo se puede reanudar un OCR detenido o con error.",
+    "ar": "لا يمكن استئناف إلا تعرف ضوئي متوقف أو متعثر."
+  },
+  "Ce document est déjà transcrit.": {
+    "en": "This document is already transcribed.",
+    "es": "Este documento ya está transcrito.",
+    "ar": "هذا المستند منسوخ بالفعل."
+  },
+  "Seul un OCR arrêté ou en erreur peut être indexé en l’état.": {
+    "en": "Only a stopped or failed OCR can be indexed as it is.",
+    "es": "Solo se puede indexar tal cual un OCR detenido o con error.",
+    "ar": "لا يمكن فهرسة إلا تعرف ضوئي متوقف أو متعثر على حاله."
+  },
+  "Ce document n’a pas d’OCR.": {
+    "en": "This document has no OCR.",
+    "es": "Este documento no tiene OCR.",
+    "ar": "لا يحتوي هذا المستند على تعرف ضوئي."
+  },
+  "Un sous-dossier ne peut pas être placé dans lui-même.": {
+    "en": "A subfolder cannot be placed inside itself.",
+    "es": "Una subcarpeta no puede colocarse dentro de sí misma.",
+    "ar": "لا يمكن وضع مجلد فرعي داخل نفسه."
+  },
+  "Un sous-dossier porte déjà ce nom.": {
+    "en": "A subfolder already has this name.",
+    "es": "Ya existe una subcarpeta con este nombre.",
+    "ar": "يوجد مجلد فرعي بهذا الاسم بالفعل."
+  },
+  "Ce sous-dossier contient des documents : déplacez-les d’abord.": {
+    "en": "This subfolder contains documents: move them first.",
+    "es": "Esta subcarpeta contiene documentos: muévalos primero.",
+    "ar": "يحتوي هذا المجلد الفرعي على مستندات: انقلها أولًا."
+  },
+  "LibreOffice est absent du serveur : ce document bureautique ne peut pas être converti.": {
+    "en": "LibreOffice is missing on the server: this office document cannot be converted.",
+    "es": "LibreOffice no está instalado en el servidor: este documento de oficina no se puede convertir.",
+    "ar": "LibreOffice غير مثبت على الخادم: لا يمكن تحويل هذا المستند المكتبي."
+  },
+  "Conversion LibreOffice trop longue (plus de 10 minutes).": {
+    "en": "LibreOffice conversion took too long (over 10 minutes).",
+    "es": "La conversión con LibreOffice tardó demasiado (más de 10 minutos).",
+    "ar": "استغرق التحويل عبر LibreOffice وقتًا طويلًا (أكثر من 10 دقائق)."
+  },
+  "LibreOffice n’a pas pu convertir ce document.": {
+    "en": "LibreOffice could not convert this document.",
+    "es": "LibreOffice no pudo convertir este documento.",
+    "ar": "تعذّر على LibreOffice تحويل هذا المستند."
+  },
+  "Image illisible ou format d’image non pris en charge.": {
+    "en": "Unreadable image or unsupported image format.",
+    "es": "Imagen ilegible o formato de imagen no compatible.",
+    "ar": "صورة غير مقروءة أو تنسيق صورة غير مدعوم."
+  },
+  "Courriel Outlook (.msg) : installez extract-msg pour le lire.": {
+    "en": "Outlook email (.msg): install extract-msg to read it.",
+    "es": "Correo de Outlook (.msg): instale extract-msg para leerlo.",
+    "ar": "رسالة Outlook (.msg): ثبّت extract-msg لقراءتها."
+  },
+  "Nom de sous-dossier invalide.": {
+    "en": "Invalid subfolder name.",
+    "es": "Nombre de subcarpeta no válido.",
+    "ar": "اسم مجلد فرعي غير صالح."
+  },
+  "Arborescence trop profonde.": {
+    "en": "Folder tree too deep.",
+    "es": "Árbol de carpetas demasiado profundo.",
+    "ar": "شجرة المجلدات عميقة جدًا."
+  },
+  "Importez un dossier complet ou des fichiers : PDF, Word, tableurs, photos, courriels ou textes. Les scans et les photos sont transcrits automatiquement.": {
+    "en": "Import a whole folder or individual files: PDF, Word, spreadsheets, photos, emails or text. Scans and photos are transcribed automatically.",
+    "es": "Importe una carpeta completa o archivos: PDF, Word, hojas de cálculo, fotos, correos o textos. Los escaneos y las fotos se transcriben automáticamente.",
+    "ar": "استورد مجلدًا كاملًا أو ملفات: PDF أو Word أو جداول بيانات أو صور أو رسائل بريد أو نصوص. تُنسخ المستندات الممسوحة والصور تلقائيًا."
+  },
+  "Mo": {
+    "en": "MB",
+    "es": "MB",
+    "ar": "ميغابايت"
+  },
+  "Transcriptions de ce dossier": {
+    "en": "Transcriptions in this case",
+    "es": "Transcripciones de este expediente",
+    "ar": "النسخ في هذا الملف"
+  },
+  "Relire la transcription": {
+    "en": "Review the transcription",
+    "es": "Revisar la transcripción",
+    "ar": "مراجعة النسخ"
   }
 }

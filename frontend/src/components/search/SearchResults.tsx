@@ -292,6 +292,14 @@ export function SearchResults({
                   {t(relevanceLabel[hit.relevance])}
                 </span>
               )}
+              {hit.ocr_unreviewed && (
+                <span
+                  className="ocr-unreviewed"
+                  title={t("Texte lu par OCR et pas encore relu : comparez-le au scan avant de le citer.")}
+                >
+                  {t("OCR non relu")}
+                </span>
+              )}
             </div>
             {hit.content_kind === "image_description" ? (
               <h4 className="passage-title">{t("Description d’image")}</h4>

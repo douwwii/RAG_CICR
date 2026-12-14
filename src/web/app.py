@@ -20,6 +20,7 @@ from config import MAX_DOCUMENT_PAGES
 from excerpt_translation import translate_excerpt
 from segmentation_schemas import GenerationError
 from text_extraction import InvalidUpload
+from web.folders import normalize_folder
 from web.service import WebService
 from web.chronology import register_routes as register_chronology_routes
 from web.names import register_routes as register_names_routes
@@ -99,6 +100,8 @@ class SearchRequest(BaseModel):
     analysis: bool = Field(default=True, strict=True)
     mode: Literal['semantic', 'exact', 'semantic_exact'] = 'semantic'
     document_ids: list[str] | None = Field(default=None, max_length=200)
+    # Sous-dossier et descendants ; vide ou absent : tout le dossier.
+    folder: str | None = Field(default=None, max_length=3000)
     # Mot exact seulement : pagination des passages (top_k par page) et recherche en début de mot.
     offset: int = Field(default=0, ge=0, le=10_000_000, strict=True)
     prefix: bool = Field(default=False, strict=True)
@@ -154,6 +157,40 @@ class DossierUpdate(BaseModel):
 
 class DocumentMove(BaseModel):
     destination: str = Field(min_length=1, max_length=100)
+
+
+def folder_path(value, *, root=True):
+    path = normalize_folder(value)
+    if not root and not path:
+        raise ValueError('Nommez le sous-dossier.')
+    return path
+
+
+class FolderCreate(BaseModel):
+    path: str = Field(max_length=3000)
+
+    @field_validator('path')
+    @classmethod
+    def valid_path(cls, value):
+        return folder_path(value, root=False)
+
+
+class FolderRename(FolderCreate):
+    new_path: str = Field(max_length=3000)
+
+    @field_validator('new_path')
+    @classmethod
+    def valid_new_path(cls, value):
+        return folder_path(value, root=False)
+
+
+class DocumentFolder(BaseModel):
+    folder: str = Field(max_length=3000)
+
+    @field_validator('folder')
+    @classmethod
+    def valid_folder(cls, value):
+        return folder_path(value)
 
 
 def create_app(factory=WebService):
@@ -253,6 +290,31 @@ def create_app(factory=WebService):
         request.app.state.service.update_dossier(dossier_id, **body.model_dump(exclude_unset=True))
         return {'ok': True}
 
+    @app.get('/api/dossiers/{dossier_id}/folders')
+    def folders(dossier_id: str, request: Request):
+        return {'folders': request.app.state.service.folders(dossier_id)}
+
+    @app.post('/api/dossiers/{dossier_id}/folders', status_code=201)
+    def create_folder(dossier_id: str, body: FolderCreate, request: Request):
+        return {'folders': request.app.state.service.create_folder(dossier_id, body.path)}
+
+    @app.patch('/api/dossiers/{dossier_id}/folders')
+    def rename_folder(dossier_id: str, body: FolderRename, request: Request):
+        return {'folders': request.app.state.service.rename_folder(dossier_id, body.path, body.new_path)}
+
+    @app.delete('/api/dossiers/{dossier_id}/folders')
+    def delete_folder(dossier_id: str, path: str, request: Request):
+        try:
+            path = folder_path(path, root=False)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        return {'folders': request.app.state.service.delete_folder(dossier_id, path)}
+
+    @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/folder')
+    def document_folder(dossier_id: str, document_id: str, body: DocumentFolder, request: Request):
+        request.app.state.service.set_document_folder(dossier_id, document_id, body.folder)
+        return {'ok': True}
+
     @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/move')
     def move_document(dossier_id: str, document_id: str, body: DocumentMove, request: Request):
         request.app.state.service.move_document(dossier_id, document_id, body.destination)
@@ -341,6 +403,7 @@ def create_app(factory=WebService):
                                                          candidate_k=body.candidate_k,
                                                          mode=body.mode, document_ids=body.document_ids,
                                                          diversify=body.diversify, analysis=body.analysis,
+                                                         folder=body.folder,
                                                          **(dict(offset=body.offset, prefix=body.prefix)
                                                             if body.mode == 'exact' else {}))
 
@@ -379,15 +442,20 @@ def create_app(factory=WebService):
 
     @app.post('/api/dossiers/{dossier_id}/imports', status_code=202)
     async def upload(dossier_id: str, request: Request, response: Response, file: UploadFile = File(...),
-                     original_pdf: UploadFile | None = File(None)):
+                     original_pdf: UploadFile | None = File(None), folder: str = Form('', max_length=3000)):
         try:
+            try:
+                folder = folder_path(folder)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
             name = Path((file.filename or '').replace('\\', '/')).name
             name = ''.join(c for c in name if c.isprintable())[:160]
             if original_pdf is not None:
                 await validate_pdf_upload(original_pdf)
             try:
                 result = await run_in_threadpool(request.app.state.service.submit, dossier_id, name, file.file,
-                                               original=original_pdf.file if original_pdf is not None else None)
+                                               original=original_pdf.file if original_pdf is not None else None,
+                                               folder=folder)
             except InvalidUpload as exc:
                 raise HTTPException(415, str(exc)) from exc
             except ValueError as exc:
@@ -413,6 +481,18 @@ def create_app(factory=WebService):
             raise HTTPException(415, 'Seuls les documents importés peuvent être retraités.')
         with Path(document.source_path).open('rb') as stream:
             return service.submit(dossier_id, source['name'], stream)
+
+    @app.post('/api/jobs/{job_id}/stop')
+    def stop_ocr(job_id: str, request: Request):
+        return request.app.state.service.stop_ocr(job_id)
+
+    @app.post('/api/jobs/{job_id}/resume', status_code=202)
+    def resume_ocr(job_id: str, request: Request):
+        return request.app.state.service.resume_ocr(job_id)
+
+    @app.post('/api/jobs/{job_id}/index-partial', status_code=202)
+    def index_partial(job_id: str, request: Request):
+        return request.app.state.service.index_partial(job_id)
 
     @app.get('/api/jobs/{job_id}')
     def job(job_id: str, request: Request):
@@ -451,6 +531,18 @@ def create_app(factory=WebService):
         if result['kind'] != 'pdf':
             raise HTTPException(415, 'Cette source est un document texte.')
         return FileResponse(result['path'], media_type='application/pdf', filename=result['name'], content_disposition_type='inline')
+
+    @app.get('/api/dossiers/{dossier_id}/documents/{document_id}/source-file')
+    def source_file(dossier_id: str, document_id: str, request: Request):
+        """Fichier d'origine d'un document converti en PDF (bureautique, image)."""
+        service = request.app.state.service
+        service.require_dossier(dossier_id, allow_archived=True)
+        job = service.jobs.documents(dossier_id).get(document_id)
+        original = service.converted_source(document_id) if job else None
+        if original is None:
+            raise HTTPException(404, 'Fichier d’origine indisponible.')
+        name = Path(job['filename']).name
+        return FileResponse(original, filename=name if name.lower().endswith(original.suffix) else name + original.suffix)
 
     register_chronology_routes(app)
     register_names_routes(app)

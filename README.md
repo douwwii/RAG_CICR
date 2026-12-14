@@ -1,13 +1,14 @@
 # Sillage — recherche documentaire avec BGE-M3
 
-Sillage permet d’importer des PDF et des fichiers texte dans un dossier, d’y rechercher un passage et d’ouvrir la pièce originale pour le vérifier. Les jeux de démonstration fournis sont fictifs.
+Sillage permet d’importer un dossier complet de pièces (PDF, bureautique, photos, courriels, textes) dans un dossier d’enquête, d’y rechercher un passage et d’ouvrir la pièce originale pour le vérifier. Les scans et les photos sont transcrits automatiquement. Les jeux de démonstration fournis sont fictifs.
 
 | Pour… | Parcours |
 |---|---|
 | Trouver un passage exact | [Recherche sémantique](README-web.md#recherche-sémantique) dans les documents indexés du dossier |
 | Interroger plusieurs pièces ou déposer un fichier pour une question | [Analyse documentaire](README-web.md#analyse-documentaire) avec citations par pièce |
 | Obtenir une vue d’ensemble du dossier | [Vue d’ensemble](README-web.md#vue-densemble) avec synthèses et réponses sourcées |
-| Transcrire un scan | [OCR Inkling](README-web.md#ocr-inkling), relecture puis ajout explicite à la recherche |
+| Importer un dossier de pièces | [Imports](README-web.md#imports) : formats pris en charge, bilan avant envoi, sous-dossiers |
+| Transcrire un scan ou une photo | [OCR](README-web.md#ocr) Qwen 4 automatique, mention « OCR non relu », arrêt et reprise ; relecture possible à tout moment |
 | Savoir qui est nommé dans les pièces, et où | [Noms relevés et profils](README-web.md#noms-relevés-et-profils) : relevé préparé après l’import, profil par nom avec citations, ajout au carnet |
 | Conserver et structurer ses déductions | [Carnet de l’enquêteur](README-web.md#carnet-de-lenquêteur) : passages épinglés, notes, protagonistes, relations, événements, journal des recherches, export, rapport imprimable et sauvegarde |
 
@@ -67,4 +68,4 @@ Les dépendances nécessaires à la suite complète sont dans `requirements-dev.
 
 Le dossier est sélectionné explicitement ; un nom n'est jamais une clé d'identité. Les passages doivent rester alignés avec leur texte source et leurs pages physiques. Un score cosinus ou un jugement Qwen n'est pas une probabilité de vérité.
 
-L’import numérique indexe seulement les pages qui ont un texte extractible et signale les autres dans un avertissement ; un PDF sans aucun texte est refusé. Les scans passent par l’onglet [Numériser un scan](README-web.md#ocr-inkling). Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.
+Les pages sans texte numérique passent à l’[OCR](README-web.md#ocr), dont le texte est indexé sans relecture préalable et signalé « OCR non relu » : une erreur de lecture peut donc atteindre les résultats. L’audio, la vidéo et les archives ne sont pas importés. Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.

@@ -21,6 +21,14 @@ class JobRepository:
             db.execute('CREATE TABLE IF NOT EXISTS dossier_settings (dossier_id TEXT PRIMARY KEY, archived INTEGER NOT NULL DEFAULT 0)')
             if 'document_language' not in {r['name'] for r in db.execute('PRAGMA table_info(dossier_settings)')}:
                 db.execute('ALTER TABLE dossier_settings ADD COLUMN document_language TEXT')
+            # Sous-dossier du document dans son dossier d'enquête (vide : racine) ; voir web/folders.py.
+            if 'folder' not in {r['name'] for r in db.execute('PRAGMA table_info(jobs)')}:
+                db.execute("ALTER TABLE jobs ADD COLUMN folder TEXT NOT NULL DEFAULT ''")
+            db.execute('CREATE TABLE IF NOT EXISTS folders (dossier_id TEXT NOT NULL, path TEXT NOT NULL, '
+                       'PRIMARY KEY (dossier_id, path))')
+            # Un OCR interrompu garde ses pages terminées dans le sidecar : il reste à reprendre.
+            db.execute("UPDATE jobs SET status='stopped', stage='OCR interrompu', error=NULL "
+                       "WHERE status IN ('queued','running') AND stage LIKE 'OCR%'")
             db.execute("UPDATE jobs SET status='error', stage='Interrompu', error='Le serveur a été arrêté pendant cet import. Réimportez le fichier pour réessayer.' WHERE status IN ('queued','running')")
 
     @contextmanager
@@ -43,20 +51,23 @@ class JobRepository:
             return {r['document_id']: dict(r) for r in db.execute('SELECT * FROM jobs WHERE dossier_id=?', (dossier_id,))}
 
     def running(self):
-        """Import en cours de traitement, tous dossiers confondus : la file n'en traite qu'un à la fois."""
+        """Traitements en cours, tous dossiers confondus : un OCR et une indexation au plus."""
         with self.connection() as db:
-            row = db.execute("SELECT * FROM jobs WHERE status='running' LIMIT 1").fetchone()
-            return dict(row) if row else None
+            return [dict(row) for row in db.execute("SELECT * FROM jobs WHERE status='running'")]
 
     def duplicate(self, dossier_id, digest):
         with self.connection() as db:
             row = db.execute('SELECT * FROM jobs WHERE dossier_id=? AND digest=?', (dossier_id, digest)).fetchone()
             return dict(row) if row else None
 
-    def create(self, job_id, document_id, dossier_id, digest, filename):
+    def create(self, job_id, document_id, dossier_id, digest, filename, folder=''):
         with self.connection() as db:
-            db.execute('INSERT INTO jobs(job_id,document_id,dossier_id,digest,filename,status,stage) VALUES(?,?,?,?,?,?,?)',
-                       (job_id, document_id, dossier_id, digest, filename, 'queued', 'En attente'))
+            db.execute('INSERT INTO jobs(job_id,document_id,dossier_id,digest,filename,status,stage,folder) '
+                       'VALUES(?,?,?,?,?,?,?,?)',
+                       (job_id, document_id, dossier_id, digest, filename, 'queued', 'En attente', folder))
+            if folder:
+                from web.folders import create_folder
+                create_folder(self, dossier_id, folder, db=db)
 
     def update(self, job_id, **values):
         allowed = {'status', 'stage', 'error', 'warning', 'page_count', 'passage_count'}
@@ -91,10 +102,12 @@ class JobRepository:
 
     def move_document(self, document_id, destination):
         with self.connection() as db:
-            db.execute('UPDATE jobs SET dossier_id=? WHERE document_id=?', (destination, document_id))
+            # Les sous-dossiers sont propres à chaque dossier : le document arrive à la racine.
+            db.execute("UPDATE jobs SET dossier_id=?, folder='' WHERE document_id=?", (destination, document_id))
 
     def delete_documents(self, document_ids, dossier_id=None):
         with self.connection() as db:
             db.executemany('DELETE FROM jobs WHERE document_id=?', [(d,) for d in document_ids])
             if dossier_id is not None:
                 db.execute('DELETE FROM dossier_settings WHERE dossier_id=?', (dossier_id,))
+                db.execute('DELETE FROM folders WHERE dossier_id=?', (dossier_id,))

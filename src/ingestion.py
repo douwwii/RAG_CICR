@@ -11,6 +11,14 @@ from segmentation import segment_document
 from prompt_languages import PROMPT_SET, prompts_for, validate_language
 
 
+def ocr_unreviewed(artifact, first, last):
+    """Vrai si le passage couvre une page issue d'un OCR non relu."""
+    ocr = artifact.get('ocr')
+    if not ocr or ocr['reviewed'] or first is None:
+        return False
+    return any(page in ocr['pages'] for page in range(first, (last or first) + 1))
+
+
 def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progress, *, model_lock=None, coherent=False,
                document_language=None):
     validate_language(document_language)
@@ -113,10 +121,14 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     if is_ocr:
         from hashlib import sha256
         ocr_state = json.loads(sidecar(path).read_text(encoding='utf-8'))
+        # Un OCR en échec dès sa première page n'a ni empreinte ni modèle : seules les pages numériques sont indexées.
         artifact['ocr_provenance'] = dict(
-            fingerprint=ocr_state['fingerprint'], model=ocr_state['model'],
-            model_digest=ocr_state['model_digest'],
+            fingerprint=ocr_state.get('fingerprint'), model=ocr_state.get('model'),
+            model_digest=ocr_state.get('model_digest'),
             transcription_sha256=sha256(extracted.text.encode('utf-8')).hexdigest())
+        # Pages issues de l'OCR et relecture : les résultats signalent un texte OCR non relu.
+        from ocr import targets
+        artifact['ocr'] = dict(pages=targets(ocr_state), reviewed=ocr_state.get('reviewed', True))
         if image_descriptions:
             artifact['image_descriptions'] = ''.join(image_descriptions)
     temporary = artifact_path.with_suffix('.tmp')
@@ -134,7 +146,7 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
                        'en extraits techniques du texte original.')
         else:
             warning = 'Découpage thématique indisponible : extraits techniques du texte original.'
-    if not is_text and not is_ocr:
+    if not is_text:
         empty = empty_pages_warning(extracted.empty_pages)
         warning = ' '.join(filter(None, (empty, warning))) or None
     return len(extracted.pages), len(passages), warning

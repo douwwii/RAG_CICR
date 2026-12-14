@@ -3,3 +3,7 @@ fastapi>=0.115,<1
 uvicorn>=0.34,<1
 python-multipart>=0.0.20,<1
 pypdf>=6,<8
+# Import de dossiers : photos en PDF (dont HEIC) et courriels Outlook.
+pillow>=11,<14
+pillow-heif>=1,<2
+extract-msg>=0.50,<1

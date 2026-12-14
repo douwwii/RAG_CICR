@@ -4,7 +4,7 @@ Installer, lancer et utiliser l’application. Les composants et les contrats so
 
 ## Installation
 
-Prérequis : Python 3.10+, Node.js 22.12+, pnpm, et `pdftoppm` (Poppler) pour l’OCR. Depuis la racine :
+Prérequis : Python 3.10+, Node.js 22.12+, pnpm, `pdftoppm` (Poppler) pour l’OCR et LibreOffice (`soffice`) pour convertir les fichiers bureautiques. Sans LibreOffice, ces fichiers échouent à l’import avec un message explicite ; les autres formats ne sont pas touchés. Depuis la racine :
 
 ```bash
 python3 -m venv .venv
@@ -39,7 +39,7 @@ Sur un poste déjà installé, conserver `catalogue.sqlite` et `web_data/` : auc
 
 Ouvrir **http://127.0.0.1:5173**. `Ctrl+C` arrête l’interface (port 5173) et l’API (port 8000). Le lanceur refuse de démarrer si un port est occupé : un seul backend doit ouvrir le stockage Qdrant local.
 
-Contrôler le profil chargé avec `curl --fail http://127.0.0.1:8000/api/health` : la référence indique `retrieval.model=BAAI/bge-m3` et `retrieval.preparation=contexte_coherent`. Ce contrôle ne teste pas la connexion à Qwen ; `GET /api/health/services` l’indique pour Qwen et Inkling (`ok`, `unreachable` ou `unknown`, sonde de 3 s mise en cache 15 s).
+Contrôler le profil chargé avec `curl --fail http://127.0.0.1:8000/api/health` : la référence indique `retrieval.model=BAAI/bge-m3` et `retrieval.preparation=contexte_coherent`. Ce contrôle ne teste pas la connexion à Qwen ; `GET /api/health/services` l’indique pour Qwen et le modèle OCR (`ok`, `unreachable` ou `unknown`, sonde de 3 s mise en cache 15 s).
 
 Lancement manuel, dans deux terminaux : `.venv/bin/python -m uvicorn web.app:app --app-dir src --host 127.0.0.1 --port 8000`, puis `cd frontend && pnpm dev`.
 
@@ -63,7 +63,7 @@ Variables facultatives, à définir **avant** le démarrage :
 |---|---|---|
 | `SPOC_OLLAMA_URL` | URL locale du tunnel | `http://127.0.0.1:11435` |
 | `SPOC_OLLAMA_MODEL` | Modèle Qwen | `qwen4:35b-a3b-nvfp4` |
-| `SPOC_OCR_URL`, `SPOC_OCR_MODEL` | Serveur et modèle vision Inkling | même tunnel, `inkling-2-mini:26b-a5b-nvfp4` |
+| `SPOC_OCR_URL`, `SPOC_OCR_MODEL` | Serveur et modèle vision de l’OCR | même tunnel, `qwen4:35b-a3b-nvfp4` |
 | `SPOC_RERANK_CANDIDATES` | Candidats par défaut côté serveur (1 à 100) | 50 |
 | `SPOC_SEGMENTATION` | Découpage des PDF : `copy` (Qwen recopie le texte, points de coupe en secours) ou `cuts` (points de coupe d’emblée, sans recopie) | `copy` |
 | `SPOC_WEB_DATA` | Répertoire de travail web | `web_data/` |
@@ -82,17 +82,26 @@ Régénérer ces PDF : `.venv/bin/python scripts/create_demo_pdfs.py`.
 
 ## Imports
 
-- **PDF numériques** : jusqu’à 100 000 pages et 50 millions de caractères extraits (pypdf), plafonds de sécurité mémoire fixés dans [config.py](src/config.py). Un PDF protégé, illisible ou trop long en pages est refusé dès l’envoi ; un excès de caractères n’apparaît qu’à l’extraction, après la mise en file. Une page sans texte numérique (page scannée d’un PDF partiellement océrisé) n’empêche pas l’import : les autres pages sont indexées et la tâche se termine avec un avertissement qui liste les pages absentes, dont le contenu n’est ni recherchable ni lu par les analyses. Un PDF sans aucune page de texte est refusé à l’extraction : passer par l’[OCR](#ocr-inkling) pour un scan. Qwen propose le découpage ; les frontières sont ancrées sur le texte source, qui est conservé en entier. Si la proposition est invalide ou tronquée (limite de génération atteinte), la partie concernée est indexée en extraits techniques avec un avertissement ; seule une panne réseau donne une erreur à réessayer.
-- **Fichiers texte** (toute extension, UTF-8 ou UTF-16/32 avec BOM, 50 millions de caractères) : découpage local par paragraphes et phrases autour de 1 400 caractères, sans Qwen et sans pages. Markdown et HTML restent du texte brut. Word, Excel, ODT et archives ne sont pas extraits.
+L’onglet **Pièces** propose « Importer un dossier » et « Ajouter des pièces ». L’enquêteur choisit un dossier de son disque (ou le dépose) : Sillage parcourt tous ses fichiers, sous-dossiers compris, et affiche un bilan avant l’envoi (nombre de fichiers par type, taille, fichiers ignorés avec leur raison). La destination est le dossier d’enquête actif, où le dossier choisi devient un sous-dossier, ou un nouveau dossier d’enquête portant son nom. L’arborescence du disque est reproduite en [sous-dossiers](#gestion-des-dossiers-et-des-documents). Les fichiers sont envoyés un par un ; « Arrêter l’envoi » laisse les fichiers déjà reçus suivre leur traitement. Un fichier identique déjà présent dans le dossier d’enquête n’est pas importé deux fois.
+
+- **Formats** ([file_formats.py](src/file_formats.py)) :
+  - PDF : texte extrait par pypdf ; les pages sans texte passent à l’[OCR](#ocr) automatiquement.
+  - Bureautique (Word, ODT, RTF, WordPerfect, Pages, PowerPoint, ODP, Keynote, Excel, ODS, Numbers) : converti en PDF par LibreOffice (10 minutes au plus par fichier), puis traité comme un PDF. Le fichier d’origine reste téléchargeable depuis le menu de la pièce. Un grand tableur se découpe en pages peu lisibles.
+  - Images (JPEG, PNG, TIFF multipage, BMP, GIF, WebP, HEIC) : une page de PDF par image, orientée selon l’EXIF, puis OCR : le modèle transcrit le texte visible et décrit la photo.
+  - Courriels (`.eml`, `.msg` Outlook) : en-têtes et corps indexés comme texte ; chaque pièce jointe devient une pièce à part, nommée « courriel › pièce jointe », dans le même sous-dossier.
+  - HTML : converti en texte (scripts et styles retirés).
+  - Texte (UTF-8 ou UTF-16/32 avec BOM, toute autre extension non listée) : découpage local par paragraphes et phrases autour de 1 400 caractères, sans Qwen et sans pages. Markdown, CSV et JSON restent du texte brut. Un fichier binaire non reconnu est refusé.
+  - Ignorés et listés au bilan : audio, vidéo, archives (à extraire d’abord), programmes et fichiers système (`.DS_Store`, `Thumbs.db`…).
+- **PDF numériques** : jusqu’à 100 000 pages et 50 millions de caractères extraits (pypdf), plafonds de sécurité mémoire fixés dans [config.py](src/config.py). Un PDF protégé, illisible ou trop long en pages est refusé dès l’envoi ; un excès de caractères n’apparaît qu’à l’extraction, après la mise en file. Les pages sans texte numérique sont transcrites par l’OCR, puis fusionnées avec le texte des autres pages ; un PDF entièrement scanné passe tout entier à l’OCR. Qwen propose le découpage ; les frontières sont ancrées sur le texte source, qui est conservé en entier. Si la proposition est invalide ou tronquée (limite de génération atteinte), la partie concernée est indexée en extraits techniques avec un avertissement ; seule une panne réseau donne une erreur à réessayer.
 - **Documents longs** : au-delà de 8 000 caractères, le découpage Qwen procède par fenêtres de 6 000 caractères avec contexte. Chaque fenêtre terminée, y compris en repli, est sauvegardée ; après une panne, réimporter le même fichier dans le même dossier reprend les fenêtres compatibles. Une fenêtre en repli ne retire pas les titres des autres. Quand la recopie d’une fenêtre est refusée deux fois ou tronquée, Qwen reçoit le texte en phrases numérotées et n’indique plus que le numéro où commence chaque passage : le repli technique ne subsiste que si cette réponse est elle-même inutilisable. Une fenêtre restée en repli lors d’un import antérieur est ainsi retentée quand la pièce est redécoupée. Un PDF de 4 millions de caractères représente plus de 700 fenêtres, donc plusieurs heures de découpage ; la synthèse, puis la chronologie et le relevé des noms (un appel Qwen par tranche de 4 500 caractères chacun) s’y ajoutent.
 - **Transcription avec PDF original** : importer le fichier Markdown et joindre son PDF dans « PDF original de la transcription ». Les titres `## Page N` doivent suivre les pages physiques. Pour une transcription déjà importée : `POST /api/dossiers/<dossier>/documents/<document>/original-pdf` avec un champ `file`.
-- **File d’import** : séquentielle, journalisée dans `web_data/jobs.sqlite`. Un import interrompu devient une erreur au redémarrage ; « Réessayer » réutilise le fichier reçu. Un doublon dans le même dossier renvoie vers l’existant. Un import en attente affiche le nom de l’import en cours qui le précède, tous dossiers confondus : un très gros document occupe la file pendant tout son découpage.
+- **Files de traitement** : deux files séquentielles, journalisées dans `web_data/jobs.sqlite`, l’une pour l’indexation, l’autre pour l’OCR. Une pièce numérique n’attend donc jamais derrière un long OCR : l’enquête peut commencer pendant que les scans se transcrivent. Un import interrompu devient une erreur au redémarrage ; « Réessayer » réutilise le fichier reçu. Un OCR interrompu par un redémarrage devient « OCR interrompu », à reprendre explicitement. Un doublon dans le même dossier renvoie vers l’existant. Une tâche en attente affiche le nom de celle qui la précède dans sa file, tous dossiers confondus.
 
 Les passages trop longs sont subdivisés avec le tokenizer de BGE-M3, sans troncature. Un document n’est recherchable qu’une fois sa tâche terminée.
 
 ### Durée des imports
 
-Aucun délai local n’est imposé à un import : la segmentation Qwen et l’OCR attendent sans limite, indépendamment des délais des recherches. Une panne de connexion ou une limite du serveur distant peut toujours interrompre le traitement ; une génération qui boucle peut rester en cours.
+Aucun délai local n’est imposé à un import : la segmentation Qwen et l’OCR attendent sans limite, indépendamment des délais des recherches. Une panne de connexion ou une limite du serveur distant peut toujours interrompre le traitement. Une page d’OCR dont la réponse recommence au début est coupée après sa première série de sections ; une autre génération qui boucle peut rester en cours jusqu’à « Arrêter l’OCR ».
 
 ## Recherche sémantique
 
@@ -194,21 +203,30 @@ Limites : les oublis du modèle sont invisibles, la couverture ne compte que les
 
 API : `GET` et `POST /api/dossiers/{id}/overview`, `GET` et `POST /api/dossiers/{id}/chronology`, `POST /api/dossiers/{id}/general/questions`.
 
-## OCR Inkling
+## OCR
 
-L’onglet **Numériser un scan** transcrit un scan avec le modèle vision Inkling, sur le serveur du tunnel. Il travaille dans un espace de préparation indépendant des dossiers.
+L’OCR utilise le modèle vision Qwen 4 (`SPOC_OCR_MODEL`), sur le serveur du tunnel. Les pages sont rendues une à une à 200 DPI et lues séquentiellement ; chaque page terminée est sauvegardée. Comptez environ 80 secondes par page, dont 50 à 75 secondes fixes par appel au serveur ([mesure](wiki/Sources.md#décisions-issues-des-mesures-passées)).
 
-1. Choisir un PDF puis « Lancer la transcription ». Les pages sont rendues une à une à 200 DPI et lues séquentiellement ; chaque page terminée est sauvegardée.
+**Dans un dossier d’enquête**, l’OCR est automatique : un scan, une photo ou les pages scannées d’un PDF sont transcrits dès l’import, puis indexés sans relecture préalable. Les résultats de recherche issus de ces pages portent la mention **OCR non relu**. Depuis le menu de la pièce :
+
+- **Arrêter l’OCR** (aussi sur la ligne de la pièce) : interrompt la page en cours en une seconde environ ; les pages terminées sont conservées et la pièce passe à « OCR arrêté ».
+- **Reprendre l’OCR** : continue depuis les pages terminées.
+- **Indexer les pages déjà transcrites** : rend la pièce recherchable sans attendre la fin ; les pages manquantes sont signalées dans l’avertissement de la tâche. Une reprise ultérieure n’est pas prise en charge : réimporter la pièce pour la compléter.
+- **Relire la transcription** (pièce prête) : ouvre l’onglet **Numériser un scan** sur cette pièce, sous « Transcriptions de ce dossier » ; publier la correction réindexe la pièce et retire la mention « OCR non relu ».
+
+**L’onglet Numériser un scan** garde le parcours avec relecture obligatoire, dans un espace de préparation indépendant des dossiers :
+
+1. Choisir un PDF puis « Lancer la transcription ».
 2. Le document passe à l’état **OCR à vérifier** et reste exclu de la recherche. Comparer chaque page au scan, corriger la transcription et les descriptions d’image (une ligne vide sépare deux photos).
 3. « Ajouter à la recherche » exige de choisir un dossier de destination, puis indexe le texte et les descriptions approuvés. Les résultats ouvrent la page d’origine.
 
 Après une erreur ou un redémarrage, « Reprendre la transcription » continue depuis les pages terminées ; « Relire cette page » remplace une seule page. Corriger un document déjà publié le retire de la recherche jusqu’à la publication suivante.
 
-Le fichier `web_data/<document_id>.ocr.json`, adjacent au PDF, conserve réponses brutes, corrections et version approuvée. Une reconstruction d’index réutilise la version approuvée sans relancer Inkling. Les exports Markdown et JSON sont disponibles dans l’onglet.
+Une réponse invalide ou tronquée est redemandée une fois. Le fichier `web_data/<document_id>.ocr.json`, adjacent au PDF, conserve réponses brutes, corrections, version approuvée et, pour un PDF partiellement scanné, la liste des pages transcrites. Une reconstruction d’index réutilise la version approuvée sans relancer l’OCR. Les exports Markdown et JSON sont disponibles dans l’onglet.
 
 ### Préparation OCR indépendante
 
-Les nouvelles transcriptions appartiennent au dossier technique `__ocr_workspace__`, invisible dans la liste des dossiers. Les transcriptions rattachées à un dossier par une version antérieure restent accessibles sous « Anciennes transcriptions de ce dossier ». Ne pas interrompre un OCR en cours sans décision explicite.
+Les nouvelles transcriptions appartiennent au dossier technique `__ocr_workspace__`, invisible dans la liste des dossiers. Les transcriptions des pièces d’un dossier d’enquête (OCR automatique ou version antérieure) sont accessibles sous « Transcriptions de ce dossier », ou par « Relire la transcription » dans le menu de la pièce. Ne pas interrompre un OCR en cours sans décision explicite : utiliser « Arrêter l’OCR », qui conserve les pages terminées, plutôt que d’arrêter le serveur.
 
 ## Carnet de l’enquêteur
 
@@ -249,6 +267,7 @@ API : `GET` et `POST /api/dossiers/{id}/names` (relevé, préparation), `GET /ap
 Le dossier actif se choisit dans la palette des dossiers : bouton du dossier dans la barre haute, ou `Ctrl K`. Elle retrouve, ouvre, crée et gère les dossiers en cours ou archivés. L’onglet **Pièces** liste les documents du dossier, avec leur état et leur nombre de pages, l’import, le déplacement et la suppression.
 
 - **Dossiers** : créer, renommer, archiver et restaurer. Un dossier archivé reste lisible mais refuse imports et recherches.
+- **Sous-dossiers** : l’onglet **Pièces** affiche les pièces en arborescence. « Nouveau sous-dossier », puis, depuis le menu d’un sous-dossier : créer un sous-dossier, renommer ou déplacer (le chemin complet, par exemple `Auditions/2025`), supprimer s’il est vide. « Ranger dans un sous-dossier » déplace une pièce. Une recherche couvre tout le dossier d’enquête ou un sous-dossier et ses descendants (sélecteur des pièces) ; la vue d’ensemble, la chronologie, le relevé des noms et l’analyse documentaire restent à l’échelle du dossier d’enquête. Les sous-dossiers sont rangés dans `web_data/jobs.sqlite`, sans toucher au catalogue ; déplacer une pièce vers un autre dossier d’enquête la remet à la racine.
 - **Déplacer** un document transfère ses passages, son journal d’import et ses associations vers un autre dossier actif. Un import en cours ou un doublon dans la destination est refusé. Les passages épinglés dans le [carnet](#carnet-de-lenquêteur) restent dans le dossier d’origine, signalés « Pièce déplacée vers un autre dossier ».
 - **Supprimer** un document ou un dossier demande une confirmation explicite (`confirmed=true` côté API) et est refusé pendant un import (HTTP 409). La suppression retire catalogue, passages, tâches, fichiers reçus et artefacts actifs ; elle ne purge ni les sauvegardes ni les anciennes générations d’index. Les passages épinglés d’un document supprimé restent lisibles dans le carnet ; supprimer un dossier supprime aussi son carnet.
 
@@ -269,4 +288,4 @@ La migration écrit une génération distincte dans `web_data/indexes/`, vérifi
 
 ## Vérifications
 
-Les commandes de test sont dans le [README](README.md#vérifications). Les tests utilisent de vrais stockages SQLite et Qdrant temporaires avec des modèles simulés : ils vérifient les contrats, pas la qualité de BGE-M3, de Qwen ou d’Inkling.
+Les commandes de test sont dans le [README](README.md#vérifications). Les tests utilisent de vrais stockages SQLite et Qdrant temporaires avec des modèles simulés : ils vérifient les contrats, pas la qualité de BGE-M3 ou de Qwen.

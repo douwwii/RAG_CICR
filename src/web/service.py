@@ -17,16 +17,17 @@ from catalog import Catalog
 from common import CATALOG_FILE, DATA_FILE
 from config import MAX_DOCUMENT_CHARACTERS, ROOT, OllamaConfig
 from file_storage import sha256_stream, store_upload
-from ingestion import ingest_pdf
+from ingestion import ingest_pdf, ocr_unreviewed
 from ollama_client import OllamaClient
 from passage_index import PassageIndex
 from qdrant_store import QdrantVectorStore
 from schemas import DocumentMetadata
-from text_extraction import inspect_upload, transcript_page_starts
+from text_extraction import InvalidUpload, inspect_upload, transcript_page_starts
 from search import retrieve
 from query_rewriting import rewrite_question
 from reranking import rerank, cache_key as reranking_key
 from web.jobs import JobRepository
+from web.management import ImportInProgressError
 from web.index_config import WebIndexConfig, create_embedder
 
 OCR_WORKSPACE = '__ocr_workspace__'
@@ -77,8 +78,15 @@ class WebService(Management):
         self.recover_move()
         self.recover_delete()
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='pdf-ingestion')
+        # File OCR distincte : un long OCR ne retarde jamais l'indexation des pièces numériques.
+        self.ocr_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='ocr')
+        self.stop_requests = set()
+        self.closing = False
 
     def close(self):
+        # L'OCR en cours s'arrête après sa page : il reste repris au prochain démarrage.
+        self.closing = True
+        self.ocr_executor.shutdown(wait=True)
         self.executor.shutdown(wait=True)
         self.general.executor.shutdown(wait=True)
         self.client.close()
@@ -123,11 +131,16 @@ class WebService(Management):
                 if job['status'] == 'done' and not (self.artifact_path / (document_id + '.json')).exists():
                     job.update(status='not_indexed', stage='Non indexé dans cette version',
                                warning='Réimportez ce document pour l’indexer dans cette version.')
-            # Un import en attente dit derrière quel import il patiente : la file est unique.
+            # Un traitement en attente dit derrière quel traitement de sa file il patiente.
             running = self.jobs.running()
             for job in jobs.values():
-                if job['status'] == 'queued' and running and running['job_id'] != job['job_id']:
-                    job['blocked_by'] = dict(filename=running['filename'], stage=running['stage'])
+                if job['status'] != 'queued':
+                    continue
+                ocr = job['stage'].startswith('OCR')
+                ahead = next((r for r in running if r['stage'].startswith('OCR') == ocr
+                              and r['job_id'] != job['job_id']), None)
+                if ahead:
+                    job['blocked_by'] = dict(filename=ahead['filename'], stage=ahead['stage'])
             legacy = [doc for doc in documents if doc.document_id not in jobs]
             indexed = self.legacy_ids(dossier_id) if legacy else set()
             from data_loader import load_field_records
@@ -149,15 +162,35 @@ class WebService(Management):
                          ('done' if d.document_id in indexed else 'not_indexed'),
                          job=self.jobs.public(jobs[d.document_id]) if d.document_id in jobs else None,
                          has_pdf=d.source_kind == 'pdf' and d.document_id in jobs,
+                         folder=jobs[d.document_id]['folder'] if d.document_id in jobs else '',
+                         has_source_file=d.document_id in jobs and self.converted_source(d.document_id) is not None,
                          ocr=d.source_kind == 'pdf' and Path(d.source_path).with_suffix('.ocr.json').exists())
                     for d in documents]
 
-    def submit(self, dossier_id, filename, content, *, ocr=False, original=None):
+    def submit(self, dossier_id, filename, content, *, ocr=False, original=None, folder='', fmt=None):
+        """Enregistre un fichier et le met en file. `fmt` force le circuit (sinon déduit du nom) :
+        un courriel donne un document texte et un document par pièce jointe."""
         if ocr and dossier_id != OCR_WORKSPACE:
             raise ValueError('Lancez la transcription depuis l’espace OCR indépendant.')
         self.require_dossier(dossier_id)
         stream = BytesIO(content) if isinstance(content, bytes) else content
-        kind, text = inspect_upload(filename, stream)
+        from file_formats import classify, html_to_text
+        fmt = fmt or ('pdf' if ocr else classify(filename))
+        if original is not None and fmt != 'text':
+            raise ValueError('Le rattachement requiert une transcription textuelle importée.')
+        if fmt == 'email':
+            return self.submit_email(dossier_id, filename, stream, folder)
+        if fmt == 'html':
+            stream, fmt = BytesIO(html_to_text(stream.read()).encode('utf-8')), 'text'
+        # Bureautique et images : l'original est conservé et converti en PDF dans la file d'indexation.
+        converted = Path(filename).suffix.lower() if fmt in {'office', 'image'} else None
+        if converted:
+            if not stream.read(1):
+                raise InvalidUpload('Fichier vide.')
+            stream.seek(0)
+            kind, text = 'pdf', None
+        else:
+            kind, text = inspect_upload(filename, stream)
         if original is not None:
             if kind != 'text' or ocr:
                 raise ValueError('Le rattachement requiert une transcription textuelle importée.')
@@ -185,10 +218,10 @@ class WebService(Management):
                 try:
                     if original is not None:
                         self.store_original_pdf(document_id, original)
-                    store_upload(path, stream)
+                    store_upload(self.data_path / f'{document_id}.source{converted}' if converted else path, stream)
                     with Catalog(self.catalog_path) as catalog:
                         catalog.register(documents=[source])
-                    self.jobs.create(job_id, document_id, dossier_id, digest, filename)
+                    self.jobs.create(job_id, document_id, dossier_id, digest, filename, folder)
                 except Exception:
                     if original is not None:
                         self.original_pdf(document_id).unlink(missing_ok=True)
@@ -198,22 +231,153 @@ class WebService(Management):
             if ocr and not ocr_path.exists():
                 save(ocr_path, dict(pages=[], revisions=[], approved=None))
             needs_ocr = ocr_path.exists() and (ocr or not json.loads(ocr_path.read_text()).get('approved'))
-            worker = self.process_ocr if needs_ocr else self.process
-            self.executor.submit(worker, job_id, source)
+            if needs_ocr:
+                self.queue_ocr(job_id, source)
+            else:
+                self.executor.submit(self.process, job_id, source)
             return dict(job=self.jobs.public(self.jobs.get(job_id)), duplicate=False)
 
+    def folders(self, dossier_id):
+        from web.folders import list_folders
+        self.require_dossier(dossier_id, allow_archived=True)
+        return list_folders(self.jobs, dossier_id)
+
+    def create_folder(self, dossier_id, path):
+        from web.folders import create_folder
+        self.require_dossier(dossier_id)
+        with self.lock:
+            create_folder(self.jobs, dossier_id, path)
+        return self.folders(dossier_id)
+
+    def rename_folder(self, dossier_id, path, new_path):
+        from web.folders import rename_folder
+        self.require_dossier(dossier_id)
+        with self.lock:
+            rename_folder(self.jobs, dossier_id, path, new_path)
+        return self.folders(dossier_id)
+
+    def delete_folder(self, dossier_id, path):
+        from web.folders import delete_folder
+        self.require_dossier(dossier_id)
+        with self.lock:
+            delete_folder(self.jobs, dossier_id, path)
+        return self.folders(dossier_id)
+
+    def set_document_folder(self, dossier_id, document_id, folder):
+        from web.folders import set_document_folder
+        self.require_dossier(dossier_id)
+        with self.lock:
+            set_document_folder(self.jobs, dossier_id, document_id, folder)
+
+    def submit_email(self, dossier_id, filename, stream, folder):
+        """Courriel : son texte est un document ; chaque pièce jointe lisible en est un autre, dans
+        le même sous-dossier. Une pièce jointe refusée est signalée sans bloquer le courriel."""
+        from file_formats import email_parts
+        text, attachments = email_parts(filename, stream.read())
+        result = self.submit(dossier_id, filename, text.encode('utf-8'), folder=folder, fmt='text')
+        result['attachments'] = []
+        for attachment in attachments:
+            name = ''.join(c for c in Path(attachment.name.replace('\\', '/')).name if c.isprintable())
+            name = f'{filename} › {name or "piece-jointe"}'[-160:]
+            try:
+                child = self.submit(dossier_id, name, attachment.content, folder=folder)
+                result['attachments'].append(dict(name=name, job=child['job'], duplicate=child['duplicate']))
+            except ValueError as exc:
+                result['attachments'].append(dict(name=name, error=str(exc)))
+        return result
+
+    def converted_source(self, document_id):
+        """Fichier d'origine d'un document converti en PDF (bureautique, image), ou None."""
+        return next(iter(sorted(self.data_path.glob(document_id + '.source.*'))), None)
+
+    def queue_ocr(self, job_id, source):
+        self.stop_requests.discard(job_id)
+        self.jobs.update(job_id, status='queued', stage='OCR en attente', error=None)
+        self.ocr_executor.submit(self.process_ocr, job_id, source)
+
+    def queue_index(self, job_id, source):
+        self.jobs.update(job_id, status='queued', stage='En attente', error=None)
+        self.executor.submit(self.process, job_id, source)
+
+    def ocr_job(self, job_id):
+        job = self.jobs.get(job_id)
+        if job is None:
+            raise FileNotFoundError(job_id)
+        self.require_dossier(job['dossier_id'])
+        with Catalog(self.catalog_path, read_only=True) as catalog:
+            source = catalog.get_document(job['dossier_id'], job['document_id'])
+        from ocr import sidecar
+        path = sidecar(Path(source.source_path)) if source and source.source_kind == 'pdf' else None
+        if path is None or not path.exists():
+            raise ImportInProgressError('Ce document n’a pas d’OCR.')
+        return job, source, path
+
+    def stop_ocr(self, job_id):
+        """Arrête un OCR après la page en cours, ou avant son début s'il attend."""
+        with self.lock:
+            job, _, _ = self.ocr_job(job_id)
+            if job['status'] not in {'queued', 'running'} or not job['stage'].startswith('OCR'):
+                raise ImportInProgressError('Aucun OCR en cours pour ce document.')
+            self.stop_requests.add(job_id)
+            self.jobs.update(job_id, stage='OCR : arrêt demandé')
+        return self.jobs.public(self.jobs.get(job_id))
+
+    def resume_ocr(self, job_id):
+        """Reprend un OCR arrêté ou en erreur à partir de la page suivante."""
+        with self.lock:
+            job, source, path = self.ocr_job(job_id)
+            if job['status'] not in {'stopped', 'error'}:
+                raise ImportInProgressError('Seul un OCR arrêté ou en erreur peut être repris.')
+            state = json.loads(path.read_text(encoding='utf-8'))
+            if state.get('approved'):
+                raise ImportInProgressError('Ce document est déjà transcrit.')
+            self.queue_ocr(job_id, source)
+        return self.jobs.public(self.jobs.get(job_id))
+
+    def index_partial(self, job_id):
+        """Indexe un PDF dont l'OCR est arrêté ou en erreur avec les pages déjà transcrites ;
+        les pages restantes sont signalées comme absentes."""
+        from ocr import save
+        with self.lock:
+            job, source, path = self.ocr_job(job_id)
+            state = json.loads(path.read_text(encoding='utf-8'))
+            if job['status'] not in {'stopped', 'error'} or state.get('ocr_pages') is None:
+                raise ImportInProgressError('Seul un OCR arrêté ou en erreur peut être indexé en l’état.')
+            state['approved'] = state['pages']
+            state['reviewed'] = False
+            save(path, state)
+            self.queue_index(job_id, source)
+        return self.jobs.public(self.jobs.get(job_id))
+
     def process_ocr(self, job_id, source):
-        from ocr import transcribe
+        from ocr import OCRStopped, save, sidecar, transcribe
         try:
             state = transcribe(Path(source.source_path), lambda stage:
                 self.jobs.update(job_id, status='running', stage=stage),
-                language=self.jobs.language(source.dossier_id))
-            self.jobs.update(job_id, status='review', stage='OCR à vérifier',
-                             page_count=state['page_count'], error=None)
+                language=self.jobs.language(source.dossier_id),
+                should_stop=lambda: self.closing or job_id in self.stop_requests)
+        except OCRStopped:
+            self.stop_requests.discard(job_id)
+            self.jobs.update(job_id, status='stopped', error=None,
+                             stage='OCR interrompu' if self.closing else 'OCR arrêté')
+            return
         except Exception:
             log.warning('Échec OCR %s', job_id)
             self.jobs.update(job_id, status='error', stage='Erreur OCR',
-                error='OCR interrompu. Vérifiez Inkling, le tunnel et Poppler puis réessayez.')
+                error='OCR interrompu. Vérifiez le modèle OCR, le tunnel et Poppler, puis reprenez l’OCR '
+                      'ou indexez les pages déjà transcrites.')
+            return
+        if source.dossier_id == OCR_WORKSPACE:
+            # Espace OCR indépendant : relecture puis publication explicite vers un dossier.
+            self.jobs.update(job_id, status='review', stage='OCR à vérifier',
+                             page_count=state['page_count'], error=None)
+            return
+        # Dossier d'enquête : indexation directe, signalée « OCR non relu » jusqu'à une relecture validée.
+        with self.lock:
+            state['approved'] = state['pages']
+            state['reviewed'] = False
+            save(sidecar(Path(source.source_path)), state)
+            self.queue_index(job_id, source)
 
     def ocr_state(self, dossier_id, document_id):
         from ocr import sidecar
@@ -222,7 +386,7 @@ class WebService(Management):
 
     def edit_ocr(self, dossier_id, document_id, pages=None, *, image_descriptions=None,
                  publish=False, retry=False, retry_page=None, destination=None):
-        from ocr import MAX_IMAGE_DESCRIPTION_LENGTH, sidecar, save
+        from ocr import MAX_IMAGE_DESCRIPTION_LENGTH, sidecar, save, targets
         self.require_dossier(dossier_id)
         if publish:
             if not destination or destination == OCR_WORKSPACE:
@@ -250,7 +414,7 @@ class WebService(Management):
                     state['retry_page'] = retry_page
                 state['approved'] = None
             else:
-                if len(state['pages']) != state['page_count']:
+                if len(state['pages']) != len(targets(state)):
                     raise ValueError('OCR incomplet.')
                 edits = [('transcription', pages), ('image_description', image_descriptions)]
                 edits = [(field, values) for field, values in edits if values is not None]
@@ -264,6 +428,8 @@ class WebService(Management):
                         for page, value in zip(state['pages'], values, strict=True):
                             page[field] = value
                 state['approved'] = state['pages'] if publish else None
+                if publish:
+                    state['reviewed'] = True
                 if publish and not any(p['transcription'].strip() or p.get('image_description', '').strip()
                                        for p in state['pages']):
                     raise ValueError('Aucune transcription ni description d’image à indexer.')
@@ -276,13 +442,35 @@ class WebService(Management):
             if publish or retry:
                 with Catalog(self.catalog_path, read_only=True) as catalog:
                     source = catalog.get_document(dossier_id, document_id)
-                self.executor.submit(self.process_ocr if retry else self.process, job['job_id'], source)
+                if retry:
+                    self.queue_ocr(job['job_id'], source)
+                else:
+                    self.executor.submit(self.process, job['job_id'], source)
         return {'ok': True, 'dossier_id': dossier_id}
 
     def process(self, job_id, source):
         def progress(stage):
             self.jobs.update(job_id, status='running', stage=stage)
         try:
+            if source.source_kind == 'pdf' and not Path(source.source_path).exists():
+                original = self.converted_source(source.document_id)
+                if original is not None:
+                    progress('Conversion en PDF')
+                    from file_formats import convert_to_pdf
+                    convert_to_pdf(original, Path(source.source_path))
+            if source.source_kind == 'pdf' and source.dossier_id != OCR_WORKSPACE:
+                from ocr import save, sidecar
+                ocr_path = sidecar(Path(source.source_path))
+                if not ocr_path.exists():
+                    progress('Recherche des pages scannées')
+                    from pdf_extraction import extract_pdf
+                    empty = extract_pdf(Path(source.source_path), allow_empty=True).empty_pages
+                    if empty:
+                        with self.lock:
+                            save(ocr_path, dict(pages=[], revisions=[], approved=None, ocr_pages=empty,
+                                                reviewed=False))
+                            self.queue_ocr(job_id, source)
+                        return
             progress('Chargement du modèle d’embedding')
             with self.lock:
                 embedder = self.encoder()
@@ -347,6 +535,8 @@ class WebService(Management):
                     name=ready[p.document_id]['filename'], kind=documents[p.document_id].source_kind)
         if image_description:
             hit['content_kind'] = p.content_kind
+        if ocr_unreviewed(artifact, p.page_start, p.page_end):
+            hit['ocr_unreviewed'] = True
         if hit['kind'] == 'text' and self.original_pdf(p.document_id).is_file():
             starts = transcript_page_starts(source_text)
             last = bisect_right(starts, p.end - 1)
@@ -437,9 +627,15 @@ class WebService(Management):
             return sorted(selected, key=lambda r: r['score'], reverse=True)
 
     def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None, diversify=False,
-                        analysis=True, offset=0, prefix=False):
+                        analysis=True, offset=0, prefix=False, folder=None):
         if not 1 <= top_k <= 100:
             raise ValueError('Entre 1 et 100 résultats sont requis.')
+        if folder:
+            # Sous-dossier et descendants, en intersection avec une sélection explicite.
+            from web.folders import folder_documents, normalize_folder
+            self.require_dossier(dossier_id, allow_archived=True)
+            scope = folder_documents(self.jobs, dossier_id, normalize_folder(folder))
+            document_ids = sorted(scope if document_ids is None else scope & set(document_ids))
         if mode == 'exact':
             # Mot exact : toutes les occurrences, sans Qwen ni encodeur ; top_k est la taille de page.
             from web.exact_search import exact_search
@@ -554,9 +750,13 @@ class WebService(Management):
             raise ValueError('Source non autorisée.')
         if doc.source_kind == 'pdf':
             job = self.jobs.documents(dossier_id).get(document_id)
-            if not job or path != self.data_path / (document_id + '.pdf'):
+            if not job or path != self.data_path / (document_id + '.pdf') or not path.is_file():
                 raise FileNotFoundError('PDF indisponible.')
-            return dict(kind='pdf', path=path, name=job['filename'])
+            name = job['filename']
+            # Document converti (bureautique, image) : le lecteur reçoit le PDF produit.
+            if not name.lower().endswith('.pdf'):
+                name = Path(name).stem + '.pdf'
+            return dict(kind='pdf', path=path, name=name)
         if doc.source_kind == 'text':
             job = self.jobs.documents(dossier_id).get(document_id)
             if not job or path != self.data_path / (document_id + '.txt'):

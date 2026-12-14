@@ -4,6 +4,7 @@ import {
   AlertCircle,
   CheckCircle2,
   FileUp,
+  FolderUp,
   LoaderCircle,
   Upload,
   X,
@@ -16,6 +17,7 @@ export function ImportDialog({
   onClose,
   onImported,
   onScan,
+  onFolder,
 }: {
   dossier: string;
   title: string;
@@ -23,6 +25,8 @@ export function ImportDialog({
   onImported: () => Promise<void>;
   /** Ouvre l’outil de numérisation pour un document scanné. */
   onScan?: () => void;
+  /** Ouvre l’import d’un dossier complet. */
+  onFolder?: () => void;
 }) {
   const { t } = useLanguage();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -125,7 +129,9 @@ export function ImportDialog({
             ? `${(file.size / 1024).toFixed(0)} KB · ${t("Prêt à envoyer")}`
             : t("ou cliquez pour choisir un fichier")}
         </span>
-        <small>{t("PDF ou fichier texte (TXT, MD, CSV…)")}</small>
+        <small>
+          {t("PDF, Word, Excel, PowerPoint, OpenDocument, photos, courriels, pages web et fichiers texte.")}
+        </small>
       </button>
       <input
         ref={input}
@@ -134,13 +140,24 @@ export function ImportDialog({
         onChange={(e) => select(e.target.files?.[0])}
       />
       <p className="import-limit">
-        {t("PDF de 100 000 pages au plus, dont le texte peut être sélectionné. PDF et fichiers texte de 50 millions de caractères au plus.")}
+        {t("PDF de 100 000 pages au plus. Documents de 50 millions de caractères au plus.")}
       </p>
-      {onScan && (
-        <p className="import-scan">
-          {t("Un document scanné (photo, photocopie) doit d’abord être transcrit.")}{" "}
-          <button type="button" className="link-button" disabled={busy} onClick={onScan}>{t("Numériser un scan")}</button>
-        </p>
+      <p className="import-scan">
+        {t("Les scans et les photos sont transcrits automatiquement par Qwen, puis signalés « OCR non relu ».")}
+        {onScan && (
+          <>
+            {" "}
+            <button type="button" className="link-button" disabled={busy} onClick={onScan}>
+              {t("Numériser un scan sans l’ajouter au dossier")}
+            </button>
+          </>
+        )}
+      </p>
+      {onFolder && (
+        <Button type="button" variant="outline" disabled={busy} onClick={onFolder}>
+          <FolderUp size={16} aria-hidden="true" />
+          {t("Importer un dossier complet")}
+        </Button>
       )}
       {file && !file.name.toLowerCase().endsWith(".pdf") && (
         <div className="import-original">

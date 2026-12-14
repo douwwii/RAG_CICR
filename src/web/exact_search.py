@@ -20,6 +20,7 @@ from qdrant_client import models
 
 from catalog import Catalog
 from ollama_client import OllamaClient
+from ingestion import ocr_unreviewed
 from passage_index import passage_id as span_id
 from query_rewriting import rewrite_question
 from text_extraction import transcript_page_starts
@@ -274,6 +275,7 @@ class Prepared:
     def __init__(self, artifact):
         passages = artifact['passages']
         self.pages = artifact.get('pages') or []
+        self.ocr = dict(ocr=artifact['ocr']) if artifact.get('ocr') else {}
         self.page_starts = [p['start'] for p in self.pages]
         self.spaces = [Space(artifact['text'], [p for p in passages if p.get('content_kind') != 'image_description'])]
         images = artifact.get('image_descriptions') or ''
@@ -447,6 +449,8 @@ class _Universe:
             page = hit['page_start']
         elif self.pages_known(document_id):
             page = prepared.page_of(spans[0][0]) if spans else hit['page_start']
+        if ocr_unreviewed(prepared.ocr, hit['page_start'], hit['page_end']):
+            hit['ocr_unreviewed'] = True
         if hit['kind'] == 'text' and self.service.original_pdf(document_id).is_file() and not image:
             starts = prepared.transcript_starts()
             last = bisect_right(starts, end - 1)
