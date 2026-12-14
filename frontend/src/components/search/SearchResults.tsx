@@ -5,6 +5,7 @@ import { usePersistentState } from "../../hooks/usePersistentState";
 import { Button } from "../ui/button";
 import { PinButton } from "../PinButton";
 import { SearchAssessment } from "../SearchAssessment";
+import { audioTime } from "../AudioPlayer";
 import {
   ExcerptText,
   ExcerptTranslations,
@@ -299,6 +300,14 @@ export function SearchResults({
                 >
                   {t("OCR non relu")}
                 </span>
+              )}
+              {hit.audio_ms !== undefined && (
+                <span className="passage-page" title={t("Passage audio")} dir="ltr">
+                  {audioTime(hit.audio_ms)}
+                </span>
+              )}
+              {hit.audio_unreviewed && (
+                <span className="ocr-unreviewed">{t("Transcription non relue")}</span>
               )}
             </div>
             {hit.content_kind === "image_description" ? (

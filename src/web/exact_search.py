@@ -20,6 +20,7 @@ from qdrant_client import models
 
 from catalog import Catalog
 from ollama_client import OllamaClient
+from audio_transcription import search_metadata
 from ingestion import ocr_unreviewed
 from passage_index import passage_id as span_id
 from query_rewriting import rewrite_question
@@ -276,6 +277,7 @@ class Prepared:
         passages = artifact['passages']
         self.pages = artifact.get('pages') or []
         self.ocr = dict(ocr=artifact['ocr']) if artifact.get('ocr') else {}
+        self.audio = artifact.get('audio')
         self.page_starts = [p['start'] for p in self.pages]
         self.spaces = [Space(artifact['text'], [p for p in passages if p.get('content_kind') != 'image_description'])]
         images = artifact.get('image_descriptions') or ''
@@ -451,6 +453,7 @@ class _Universe:
             page = prepared.page_of(spans[0][0]) if spans else hit['page_start']
         if ocr_unreviewed(prepared.ocr, hit['page_start'], hit['page_end']):
             hit['ocr_unreviewed'] = True
+        hit.update(search_metadata(prepared.audio, spans[0][0] if spans else start))
         if hit['kind'] == 'text' and self.service.original_pdf(document_id).is_file() and not image:
             starts = prepared.transcript_starts()
             last = bisect_right(starts, end - 1)
@@ -677,11 +680,13 @@ def fused_candidates(service, dossier_id, question, candidate_k=30, *, document_
                                                                            ('exact', identifier in lexical)) if present])
         unit = unit_of.get(identifier) or _locate(universe, hit)
         if unit is not None:
-            _, space, record = universe.spaces[unit[0]]
+            document_id, space, record = universe.spaces[unit[0]]
             start, end = (0, len(space.text)) if record is not None else \
                 (space.passages[unit[1]]['start'], space.passages[unit[1]]['end'])
             spans = sorted(span for m in matchers for span in m.find(space.folded[start:end], space.ignored))
             hit.update(start=start, end=end, matches=[[start + s, start + e] for s, e in _disjoint(spans)])
+            if hit['matches'] and document_id in universe.prepared:
+                hit.update(search_metadata(universe.prepared[document_id].audio, hit['matches'][0][0]))
         results.append(hit)
     return results, info
 

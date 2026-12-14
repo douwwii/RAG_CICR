@@ -1,4 +1,3 @@
-import { OCRPanel } from "./components/OCRPanel";
 import { DeleteDialog } from "./components/DeleteDialog";
 import type { DeleteTarget } from "./components/DeleteDialog";
 import { useEffect, useRef, useState } from "react";
@@ -12,7 +11,6 @@ import {
   NotebookPen,
   Plus,
   FolderUp,
-  ScanText,
   Search,
   SlidersHorizontal,
   X,
@@ -24,7 +22,19 @@ import { useDocuments } from "./hooks/useDocuments";
 import { usePersistentState } from "./hooks/usePersistentState";
 import { useServices } from "./hooks/useServices";
 import { Button } from "./components/ui/button";
-import { DocumentList } from "./components/DocumentList";
+import { ImagesTab } from "./components/pieces/ImagesTab";
+import { AudioTab } from "./components/pieces/AudioTab";
+import { PagesTab } from "./components/pieces/PagesTab";
+import {
+  LinksTab,
+  hasLinks,
+  pieceLinks,
+  useImportReports,
+} from "./components/pieces/LinksTab";
+import { PieceSheet } from "./components/pieces/PieceSheet";
+import { PiecesView } from "./components/pieces/PiecesView";
+import { SummaryTab } from "./components/pieces/SummaryTab";
+import { usePieceRoute } from "./components/pieces/usePieceRoute";
 import { ImportDialog } from "./components/ImportDialog";
 import { FolderImportDialog } from "./components/FolderImportDialog";
 import { DocumentAnalysisPanel } from "./components/DocumentAnalysisPanel";
@@ -59,8 +69,8 @@ import type {
   WorkspaceItem,
 } from "./types";
 
-type Tab = "search" | "ocr" | "general" | "workspace" | "pieces";
-const tabs: Tab[] = ["general", "search", "workspace", "pieces", "ocr"];
+type Tab = "search" | "general" | "workspace" | "pieces";
+const tabs: Tab[] = ["general", "search", "workspace", "pieces"];
 /** Profil à ouvrir dans le carnet depuis un autre onglet ; sans cible, la liste des noms. */
 export type ProfileRequest = {
   target: ProfileTarget | null;
@@ -90,8 +100,6 @@ export default function App() {
   const { t } = useLanguage();
   const notify = useToast();
   const services = useServices();
-  const ocrWorkspace = "__ocr_workspace__";
-  const ocrDocuments = useDocuments(ocrWorkspace);
   const [tab, setTab] = usePersistentState<Tab>("sillage-tab", "search", (v) =>
     tabs.includes(v as Tab),
   );
@@ -140,8 +148,8 @@ export default function App() {
   const [selection, setSelection] = useState<Selection | null>(null);
   const [importing, setImporting] = useState(false);
   const [folderImporting, setFolderImporting] = useState(false);
-  // Pièce dont la transcription OCR est ouverte depuis la liste des pièces.
-  const [ocrReview, setOcrReview] = useState<string | null>(null);
+  // Pièce ouverte dans l’onglet Pièces (dans l’adresse : ?piece=…&vue=…&page=…).
+  const pieceRoute = usePieceRoute();
   const [management, setManagement] = useState<ManagementAction | null>(null);
   const [archived, setArchived] = useState(false);
   const [catalogError, setCatalogError] = useState("");
@@ -162,14 +170,12 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const askOptions = useRef<HTMLDivElement>(null);
 
-  // Relecture demandée depuis la liste des pièces : amener la transcription à l’écran.
+  // Lien direct vers une pièce : l’onglet Pièces s’ouvre sur sa fiche.
   useEffect(() => {
-    if (tab !== "ocr" || !ocrReview) return;
-    const frame = requestAnimationFrame(() =>
-      document.getElementById("ocr-history")?.scrollIntoView({ block: "start" }),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [tab, ocrReview]);
+    if (pieceRoute.piece) setTab("pieces");
+    // Au chargement seulement : ensuite, l’onglet suit les choix de l’enquêteur.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -231,6 +237,7 @@ export default function App() {
     loading: documentsLoading,
     reload,
   } = useDocuments(dossier);
+  const importReports = useImportReports(dossier, documents.length);
   const workspace = useWorkspace(dossier);
   const active = dossiers.find((d) => d.dossier_id === dossier);
   // Mode « Sens + mot exact » : un terme entre guillemets absent des pièces vide la recherche.
@@ -314,12 +321,6 @@ export default function App() {
   function changeDossier(id: string) {
     clearSearch();
     setDossier(id);
-  }
-  function openPublishedDossier(id: string) {
-    setArchived(false);
-    changeDossier(id);
-    setSearchMode("specific");
-    setTab("search");
   }
   function documentPicker(disabled: boolean, explicit = false) {
     const selected = explicit ? analysisDocuments : searchDocuments;
@@ -564,6 +565,12 @@ export default function App() {
       setError((e as Error).message);
     }
   }
+  /** Fiche d’une pièce du dossier actif, à une page précise si elle est connue. */
+  function openPiece(documentId: string, page?: number, audio = false) {
+    setSelection(null);
+    setTab("pieces");
+    pieceRoute.open(documentId, audio ? "audio" : page ? "pages" : "resume", audio ? null : page ?? null);
+  }
   function open(hit: Hit) {
     setSelection({
       dossier_id: hit.dossier_id,
@@ -573,6 +580,9 @@ export default function App() {
       has_original_pdf: hit.has_original_pdf,
       text: hit.text,
       content_kind: hit.content_kind,
+      start: hit.start,
+      end: hit.end,
+      audio_ms: hit.audio_ms,
     });
   }
   async function pinHit(hit: Hit) {
@@ -640,12 +650,6 @@ export default function App() {
     { id: "search", label: "Rechercher", icon: Search },
     { id: "workspace", label: "Carnet", icon: NotebookPen, count: pinnedCount },
     { id: "pieces", label: "Pièces", icon: Files, count: documents.length },
-    {
-      id: "ocr",
-      label: "Numériser un scan",
-      short: "Numériser",
-      icon: ScanText,
-    },
   ];
   const kindHint =
     searchKinds.find((item) => item.kind === searchKind)?.hint ?? "";
@@ -764,45 +768,6 @@ export default function App() {
       />
       <div className="stage">
         <main id="main" className="stage-main" tabIndex={-1}>
-          <div hidden={tab !== "ocr"} className="view view-ocr">
-            {viewHeader(
-              t("Numériser un scan"),
-              "Transformez un document scanné en texte, relisez-le, puis ajoutez-le à un dossier.",
-            )}
-            {ocrDocuments.error ? (
-              <p className="error-message" role="alert">
-                {t(
-                  "L’espace OCR n’est pas encore disponible sur le serveur. Rechargez l’interface après son redémarrage.",
-                )}
-              </p>
-            ) : (
-              <OCRPanel
-                dossier={ocrWorkspace}
-                dossiers={dossiers}
-                documents={ocrDocuments.documents}
-                reload={ocrDocuments.reload}
-                onPublished={openPublishedDossier}
-                onOpen={(s) => setSelection({ ...s, dossier_id: ocrWorkspace })}
-              />
-            )}
-            {active && documents.some((d) => d.ocr) && (
-              <details id="ocr-history" className="ocr-history" open={ocrReview ? true : undefined}>
-                <summary>{t("Transcriptions de ce dossier")}</summary>
-                <OCRPanel
-                  key={`${dossier}:${ocrReview ?? ""}`}
-                  initialDocument={ocrReview ?? undefined}
-                  uploadAllowed={false}
-                  dossier={dossier}
-                  dossiers={dossiers}
-                  documents={documents}
-                  reload={reload}
-                  onPublished={openPublishedDossier}
-                  onOpen={setSelection}
-                />
-              </details>
-            )}
-          </div>
-
           {tab === "general" && (
             <div className="view view-general">
               {active
@@ -867,25 +832,19 @@ export default function App() {
           {tab === "pieces" && (
             <div className="view view-pieces">
               {active ? (
-                <DocumentList
+                <PiecesView
                   key={dossier}
                   dossier={dossier}
+                  dossiers={dossiers}
                   documents={documents}
                   reload={reload}
                   documentsLoading={documentsLoading}
                   documentError={documentError}
                   archived={!!active.archived}
-                  selectedDocument={selection?.document_id}
+                  route={pieceRoute}
                   onImport={() => setImporting(true)}
                   onImportFolder={() => setFolderImporting(true)}
-                  onReviewOCR={(document) => {
-                    setOcrReview(document.document_id);
-                    setTab("ocr");
-                  }}
-                  onOpen={setSelection}
-                  onMove={(document) =>
-                    setManagement({ kind: "move", document })
-                  }
+                  onMove={(document) => setManagement({ kind: "move", document })}
                   onDelete={(doc) =>
                     setDeleting({
                       dossier,
@@ -894,22 +853,88 @@ export default function App() {
                     })
                   }
                   retryDocument={retryDocument}
-                  header={viewHeader(
-                    t("Pièces du dossier"),
-                    undefined,
-                    !active.archived && (
-                      <>
-                        <Button type="button" variant="outline" onClick={() => setFolderImporting(true)}>
-                          <FolderUp size={16} aria-hidden="true" />
-                          {t("Importer un dossier")}
-                        </Button>
-                        <Button type="button" onClick={() => setImporting(true)}>
-                          <Plus size={16} aria-hidden="true" />
-                          {t("Ajouter des pièces")}
-                        </Button>
-                      </>
-                    ),
+                  renderSheet={(doc, context) => (
+                    <PieceSheet
+                      document={doc}
+                      ordered={context.ordered}
+                      actions={context.actions}
+                      view={pieceRoute.view}
+                      onView={(view) => pieceRoute.show(view)}
+                      onNavigate={(next) =>
+                        pieceRoute.open(next.document_id, pieceRoute.view)
+                      }
+                      tabs={{
+                        resume: (
+                          <SummaryTab
+                            dossier={dossier}
+                            document={doc}
+                            notebook={workspace.data?.items}
+                            notebookError={workspace.error}
+                            readOnly={!!active.archived}
+                            onSearchIn={(piece) => {
+                              setSearchDocuments([piece.document_id]);
+                              setSearchMode("specific");
+                              setTab("search");
+                              requestAnimationFrame(() =>
+                                questionField.current?.focus(),
+                              );
+                            }}
+                            onAnalyse={(piece) => {
+                              setAnalysisDocuments([piece.document_id]);
+                              setSearchMode("document");
+                              setTab("search");
+                            }}
+                            onOpenName={(id) => {
+                              setProfileRequest({
+                                target: { type: "name", id },
+                                nonce: Date.now(),
+                              });
+                              setTab("workspace");
+                            }}
+                            onOpenSelection={setSelection}
+                            onPublished={reload}
+                          />
+                        ),
+                        audio: doc.audio ? (
+                          <AudioTab
+                            key={doc.document_id}
+                            dossier={dossier}
+                            document={doc}
+                            readOnly={!!active.archived}
+                            onPublished={reload}
+                          />
+                        ) : undefined,
+                        pages: !doc.audio ? (
+                          <PagesTab
+                            dossier={dossier}
+                            document={doc}
+                            page={pieceRoute.page}
+                            readOnly={!!active.archived}
+                            onPage={(page) => pieceRoute.show("pages", page)}
+                            onChanged={reload}
+                          />
+                        ) : undefined,
+                        images: doc.ocr ? (
+                          <ImagesTab
+                            dossier={dossier}
+                            document={doc}
+                            readOnly={!!active.archived}
+                            onOpenPage={(page) => pieceRoute.show("pages", page)}
+                          />
+                        ) : undefined,
+                        liens: (() => {
+                          const links = pieceLinks(doc, documents, importReports);
+                          return hasLinks(links) ? (
+                            <LinksTab
+                              links={links}
+                              onOpen={(other) => pieceRoute.open(other.document_id)}
+                            />
+                          ) : undefined;
+                        })(),
+                      }}
+                    />
                   )}
+                  header={viewHeader(t("Pièces du dossier"))}
                 />
               ) : (
                 noDossier
@@ -1358,6 +1383,11 @@ export default function App() {
               : undefined
           }
           onClose={() => setSelection(null)}
+          onOpenPiece={
+            selection && !selection.local && selectionDossier === dossier
+              ? openPiece
+              : undefined
+          }
           pinning={
             canPinSelection
               ? {
@@ -1397,10 +1427,6 @@ export default function App() {
           title={active.title}
           onClose={() => setImporting(false)}
           onImported={reload}
-          onScan={() => {
-            setImporting(false);
-            setTab("ocr");
-          }}
           onFolder={() => {
             setImporting(false);
             setFolderImporting(true);

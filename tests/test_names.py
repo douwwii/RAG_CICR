@@ -236,6 +236,17 @@ class AssembleTests(unittest.TestCase):
             (frozenset({'Tal Sarrin', 'Sarrin'}), 'partial'),
         })
 
+    def test_name_summary_lists_documents(self):
+        from web.names import summary
+        units = []
+        for index, (text, payload) in enumerate(PAYLOADS.items()):
+            source = dict(document_id=f'd{index}', name=f'p{index}.txt', start=0, end=len(text), text=text)
+            units.append((f'u{index}', source, [verify(ExtractedName(**item), source)[0] for item in payload]))
+        names, _ = assemble(units)
+        samir = summary(next(n for n in names if n['name'] == 'Samir Aboud'))
+        self.assertNotIn('documents', samir)
+        self.assertEqual(sorted(samir['document_ids']), ['d0', 'd1'])
+
     def test_spellings_of_the_same_key_share_one_name(self):
         text = 'SAMIR ABOUD est cite. Samir Aboud est cite. Samir Aboud revient.'
         units = []

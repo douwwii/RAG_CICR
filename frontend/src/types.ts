@@ -30,10 +30,55 @@ export interface SourceDocument {
   job: Job | null;
   has_pdf: boolean;
   ocr?: boolean;
+  audio?: boolean;
+  audio_unreviewed?: boolean;
+  audio_revision?: string | null;
   /** Sous-dossier dans le dossier d’enquête (« Auditions/2024 »), vide à la racine. */
   folder?: string;
-  /** Document converti en PDF (bureautique, image) dont l’original est téléchargeable. */
+  /** Pièce convertie (bureautique, image, audio) dont l’original est téléchargeable. */
   has_source_file?: boolean;
+  /** Courriel dont cette pièce est une pièce jointe. */
+  parent_document_id?: string | null;
+  /** Date d’import (UTC, ISO 8601). */
+  created_at?: string | null;
+  /** Pages OCR transcrites et pas encore relues. */
+  unreviewed_pages?: number;
+}
+/** Page physique d’une pièce PDF, avec son texte publié et l’éventuel brouillon de correction OCR. */
+export type PieceOrigin = "digital" | "ocr";
+export interface PiecePage {
+  page: number;
+  origin: PieceOrigin;
+  text: string;
+  /** null pour une page numérique. */
+  reviewed: boolean | null;
+  /** Page OCR : transcription publiée seule (le texte indexé peut y ajouter la description d’image). */
+  transcription?: string;
+  observations?: string;
+  image_description?: string;
+  draft?: { transcription: string; image_description: string };
+  retrying?: boolean;
+  error?: string;
+}
+/** État de l’ingestion d’un dossier, calculé par le serveur. */
+export interface Ingestion {
+  ready: number;
+  waiting_index: number;
+  waiting_ocr: number;
+  waiting_audio: number;
+  audio_running: { document_id: string; name: string; stage: string } | null;
+  attention: number;
+  ocr: { document_id: string; name: string; page: number; pages: number } | null;
+  ocr_pages_left: number;
+  eta_seconds: number | null;
+}
+/** Bilan d’un import de dossier : fichiers ignorés et doublons. */
+export interface ImportReport {
+  report_id: number;
+  created_at: string;
+  root: string;
+  ignored: { path: string; reason: string }[];
+  duplicates: { path: string; document_id: string }[];
 }
 /** Résultat de l’envoi d’un fichier ; un courriel liste aussi ses pièces jointes. */
 export interface UploadResult {
@@ -60,6 +105,8 @@ export interface Hit {
   content_kind?: "image_description";
   /** Passage issu d’un OCR qui n’a pas encore été relu. */
   ocr_unreviewed?: boolean;
+  audio_unreviewed?: boolean;
+  audio_ms?: number;
   /** Modes exacts : positions du passage et des occurrences dans le texte source (fin exclue). */
   start?: number;
   end?: number;
@@ -135,6 +182,7 @@ export type AnalysisEvent =
   | { event: "end" };
 
 export interface Selection {
+  audio_ms?: number;
   start?: number;
   end?: number;
   local?: { source: Source; pdf?: File };
@@ -150,6 +198,23 @@ export interface Source {
   kind: "pdf" | "text";
   name: string;
   text?: string;
+  audio?: AudioTranscript;
+}
+
+export interface AudioCue {
+  index: number;
+  start: number;
+  end: number;
+  start_ms: number;
+  end_ms: number;
+  text: string;
+}
+
+export interface AudioTranscript {
+  model: string;
+  reviewed: boolean;
+  revision: string;
+  cues: AudioCue[];
 }
 
 export interface SearchResponse {
@@ -283,6 +348,8 @@ export interface NameSummary {
   /** Protagoniste du carnet qui porte cette écriture, le cas échéant. */
   entity_id: string | null;
   ignored: boolean;
+  /** Pièces où le nom est relevé. */
+  document_ids: string[];
 }
 export interface NamesOverview {
   revision: string;

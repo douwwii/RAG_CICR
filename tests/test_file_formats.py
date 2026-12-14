@@ -40,11 +40,12 @@ class ClassificationTests(unittest.TestCase):
     def test_each_family_has_its_circuit_and_refusals_give_a_reason(self):
         expected = {'scan.PDF': 'pdf', 'notes.txt': 'text', 'sans-extension': 'text', 'page.html': 'html',
                     'audition.docx': 'office', 'tableau.xlsx': 'office', 'lettre.rtf': 'office',
-                    'photo.JPG': 'image', 'iphone.heic': 'image', 'mail.eml': 'email', 'outlook.msg': 'email'}
+                    'photo.JPG': 'image', 'iphone.heic': 'image', 'mail.eml': 'email', 'outlook.msg': 'email',
+                    'appel.MP3': 'audio', 'audition.opus': 'audio'}
         for name, kind in expected.items():
             with self.subTest(name=name):
                 self.assertEqual(classify(name), kind)
-        for name, reason in (('appel.mp3', 'audio'), ('video.mov', 'vidéo'), ('pieces.zip', 'Archive'),
+        for name, reason in (('video.mov', 'vidéo'), ('pieces.zip', 'Archive'),
                              ('.DS_Store', 'système'), ('Thumbs.db', 'système'), ('~$audition.docx', 'système')):
             with self.subTest(name=name), self.assertRaisesRegex(InvalidUpload, reason):
                 classify(name)
@@ -100,9 +101,9 @@ class FormatImportTests(unittest.TestCase):
         return self.client.post('/api/dossiers/A/imports', data={'folder': folder}, files={'file': (name, content)})
 
     def test_unsupported_files_are_refused_with_their_reason(self):
-        response = self.post('appel.mp3', b'ID3')
+        response = self.post('video.mov', b'video')
         self.assertEqual(response.status_code, 415)
-        self.assertIn('audio', response.json()['detail'])
+        self.assertIn('vidéo', response.json()['detail'])
 
     def test_html_is_indexed_as_text(self):
         job = self.wait(self.post('page.html', b'<p>Lina a vu le camion.</p><script>x()</script>').json()['job'])
@@ -114,7 +115,7 @@ class FormatImportTests(unittest.TestCase):
             job = self.wait(self.post('photo.jpg', png()).json()['job'])
         self.assertEqual(job['status'], 'done', job)
         doc = job['document_id']
-        self.assertEqual(self.service.artifact('A', doc)['ocr'], dict(pages=[1], reviewed=False))
+        self.assertEqual(self.service.artifact('A', doc)['ocr'], dict(pages=[1], reviewed_pages=[]))
         documents = {d['document_id']: d for d in self.client.get('/api/dossiers/A/documents').json()}
         self.assertTrue(documents[doc]['has_source_file'])
         original = self.client.get(f'/api/dossiers/A/documents/{doc}/source-file')
@@ -133,16 +134,19 @@ class FormatImportTests(unittest.TestCase):
     def test_email_body_and_attachments_become_documents_in_the_same_folder(self):
         content = eml([('pv.pdf', pdf_bytes('Proces-verbal du hangar.'), 'application', 'pdf'),
                        ('appel.mp3', b'ID3', 'audio', 'mpeg')])
-        response = self.post('mail.eml', content, folder='Courriels')
-        self.assertEqual(response.status_code, 202, response.text)
-        body = response.json()
-        self.assertEqual(self.wait(body['job'])['status'], 'done')
-        pdf, audio = body['attachments']
-        self.assertEqual(pdf['name'], 'mail.eml › pv.pdf')
-        self.assertEqual(self.wait(pdf['job'])['status'], 'done')
-        self.assertIn('audio', audio['error'])
+        with patch('audio_transcription.transcribe', side_effect=ValueError('Audio de test illisible.')), \
+                self.assertLogs('web.audio', level='ERROR'):
+            response = self.post('mail.eml', content, folder='Courriels')
+            self.assertEqual(response.status_code, 202, response.text)
+            body = response.json()
+            self.assertEqual(self.wait(body['job'])['status'], 'done')
+            pdf, audio = body['attachments']
+            self.assertEqual(pdf['name'], 'mail.eml › pv.pdf')
+            self.assertEqual(self.wait(pdf['job'])['status'], 'done')
+            self.assertEqual(self.wait(audio['job'])['status'], 'error')
         documents = {d['name']: d['folder'] for d in self.client.get('/api/dossiers/A/documents').json()}
-        self.assertEqual(documents, {'mail.eml': 'Courriels', 'mail.eml › pv.pdf': 'Courriels'})
+        self.assertEqual(documents, {'mail.eml': 'Courriels', 'mail.eml › pv.pdf': 'Courriels',
+                                     'mail.eml › appel.mp3': 'Courriels'})
 
 
 if __name__ == '__main__':

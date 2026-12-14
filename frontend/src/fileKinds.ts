@@ -2,7 +2,7 @@
  * Classement des fichiers d’un dossier à importer, aligné sur src/file_formats.py :
  * le bilan affiché avant l’envoi annonce les mêmes refus que le serveur.
  */
-export type FileFamily = "pdf" | "text" | "office" | "image" | "email" | "html";
+export type FileFamily = "pdf" | "text" | "office" | "image" | "email" | "html" | "audio";
 
 const families: Record<Exclude<FileFamily, "text">, string[]> = {
   pdf: [".pdf"],
@@ -38,11 +38,11 @@ const families: Record<Exclude<FileFamily, "text">, string[]> = {
     ".heif",
   ],
   email: [".eml", ".msg"],
+  audio: [".mp3", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".flac", ".wma", ".amr"],
 };
 
 /** Raisons de refus, libellés traduits par l’appelant. */
 export const ignoredReasons = {
-  audio: "Fichier audio : la transcription audio n’est pas prise en charge.",
   video: "Fichier vidéo : la transcription vidéo n’est pas prise en charge.",
   archive: "Archive : extrayez-la puis importez son contenu.",
   program: "Programme ou image disque : non pris en charge.",
@@ -52,18 +52,6 @@ export const ignoredReasons = {
 
 const ignored: Record<string, keyof typeof ignoredReasons> = Object.fromEntries(
   [
-    ...[
-      ".mp3",
-      ".wav",
-      ".m4a",
-      ".aac",
-      ".ogg",
-      ".oga",
-      ".opus",
-      ".flac",
-      ".wma",
-      ".amr",
-    ].map((e) => [e, "audio"]),
     ...[
       ".mp4",
       ".mov",
@@ -102,6 +90,10 @@ const systemFiles = new Set([
 export function extension(name: string) {
   const dot = name.lastIndexOf(".");
   return dot > 0 ? name.slice(dot).toLowerCase() : "";
+}
+
+export function isAudioFile(name: string) {
+  return families.audio.includes(extension(name));
 }
 
 /** Famille d’un fichier, ou la raison de son refus. */

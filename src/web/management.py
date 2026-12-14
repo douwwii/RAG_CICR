@@ -181,6 +181,8 @@ class Management:
                     paths.append(Path(doc.source_path).with_suffix('.ocr.json'))
                     paths.extend(self.data_path.glob(doc.document_id + '.source.*'))
                     if doc.source_kind == 'text':
+                        from audio_transcription import playback_path, state_path
+                        paths.extend([playback_path(doc.source_path), state_path(doc.source_path)])
                         paths.append(self.original_pdf(doc.document_id))
                 for path in paths:
                     if path.exists() and path.resolve().is_relative_to(self.data_path):

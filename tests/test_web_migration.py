@@ -111,6 +111,25 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v2-es')
         self.assertEqual(''.join(p['text'] for p in artifact['passages']), artifact['text'])
 
+    def test_rebuild_preserves_audio_cues_and_uses_original_digest(self):
+        from qdrant_client import QdrantClient
+        from test_audio_import import fake_transcribe
+        data = self.path / 'data'
+        service = WebService(catalog_path=self.catalog, data_path=data, embedder=self.encoder,
+                             llm=ExactLLM(), qdrant=QdrantClient(':memory:'))
+        try:
+            with patch('audio_transcription.transcribe', side_effect=fake_transcribe):
+                job = service.submit('DOS001', 'appel.wav', b'original audio')['job']
+                service.audio_executor.submit(lambda: None).result(timeout=5)
+        finally:
+            service.close()
+        with patch('web.migrate_index.load_field_records', return_value=self.records):
+            config, _, _ = build_index(data, self.catalog, embedder=self.encoder, llm=ExactLLM())
+        artifact = json.loads((config.artifact_path / (job['document_id'] + '.json')).read_text())
+        self.assertFalse(artifact['audio']['reviewed'])
+        self.assertEqual(artifact['audio']['cues'][1]['start_ms'], 6000)
+        self.assertIn('Lina tomó el tren', artifact['text'])
+
     def test_person_context_does_not_rewrite_source_or_identifiers(self):
         with Catalog(self.catalog,read_only=True) as catalog:
             records=prepare_index_records(self.records,catalog,DATA_FILE,include_person_context=True)

@@ -4,7 +4,6 @@ Exécuter serveur arrêté : python -m web.migrate_index (PYTHONPATH=src).
 """
 import argparse
 from contextlib import closing
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -14,15 +13,18 @@ from uuid import uuid4
 
 from qdrant_client import QdrantClient
 
+import audio_transcription as audio
 from catalog import Catalog
 from catalog_index import prepare_index_records
 from common import CATALOG_FILE, DATA_FILE
 from config import ROOT, VectorStoreConfig, OllamaConfig
 from data_loader import load_field_records
+from file_storage import sha256_stream
 from ingestion import ingest_pdf
 from ollama_client import OllamaClient
 from passage_index import PassageIndex
 from qdrant_store import QdrantVectorStore
+from web.audio import is_audio
 from web.index_config import WebIndexConfig, BGE_CONFIG, CONTEXT_VERSION, create_embedder
 
 
@@ -73,13 +75,25 @@ def build_index(data_path, catalog_path, *, embedder=None, llm=None):
             if source is None or source.source_kind not in {'pdf', 'text'}:
                 raise ValueError('Source indexée introuvable dans le catalogue.')
             path = Path(source.source_path).resolve()
-            if path != data_path / (source.document_id + ('.pdf' if source.source_kind == 'pdf' else '.txt')) or sha256(path.read_bytes()).hexdigest() != job['digest']:
+            if path != data_path / (source.document_id + ('.pdf' if source.source_kind == 'pdf' else '.txt')):
+                raise ValueError('Source indexée hors du stockage des imports.')
+            audio_metadata = None
+            original = path
+            if is_audio(job['filename']):
+                original = data_path / (source.document_id + '.source' + Path(job['filename']).suffix.lower())
+                state = json.loads(audio.state_path(path).read_text(encoding='utf-8'))
+                transcript, audio_metadata = audio.render(state)
+                if transcript != path.read_bytes():
+                    raise ValueError('La transcription audio ne correspond plus à la version publiée.')
+            with original.open('rb') as stream:
+                digest = sha256_stream(stream)
+            if digest != job['digest']:
                 raise ValueError('Le document original ne correspond plus à son empreinte.')
             print('Réindexation :', job['filename'], flush=True)
             pages, passages, warning = ingest_pdf(path, source, llm, encoder, index,
                 config.artifact_path / (source.document_id + '.json'),
                 lambda stage: print('  ' + stage, flush=True), coherent=True,
-                document_language=languages.get(job['dossier_id']))
+                document_language=languages.get(job['dossier_id']), audio=audio_metadata)
             if warning:
                 raise ValueError('Migration non activée : le découpage cohérent est en repli.')
             counts[job['job_id']] = dict(page_count=pages, passage_count=passages)

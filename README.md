@@ -8,7 +8,8 @@ Sillage permet d’importer un dossier complet de pièces (PDF, bureautique, pho
 | Interroger plusieurs pièces ou déposer un fichier pour une question | [Analyse documentaire](README-web.md#analyse-documentaire) avec citations par pièce |
 | Obtenir une vue d’ensemble du dossier | [Vue d’ensemble](README-web.md#vue-densemble) avec synthèses et réponses sourcées |
 | Importer un dossier de pièces | [Imports](README-web.md#imports) : formats pris en charge, bilan avant envoi, sous-dossiers |
-| Transcrire un scan ou une photo | [OCR](README-web.md#ocr) Qwen 4 automatique, mention « OCR non relu », arrêt et reprise ; relecture possible à tout moment |
+| Transcrire un scan ou une photo | [OCR](README-web.md#ocr) Qwen 4 automatique, mention « OCR non relu », arrêt et reprise ; relecture page par page à tout moment |
+| Suivre l’ingestion et parcourir chaque pièce | [Onglet Pièces](README-web.md#onglet-pièces) : avancement, actions groupées, fiche de la pièce (résumé, original et texte côte à côte, images, liens) |
 | Savoir qui est nommé dans les pièces, et où | [Noms relevés et profils](README-web.md#noms-relevés-et-profils) : relevé préparé après l’import, profil par nom avec citations, ajout au carnet |
 | Conserver et structurer ses déductions | [Carnet de l’enquêteur](README-web.md#carnet-de-lenquêteur) : passages épinglés, notes, protagonistes, relations, événements, journal des recherches, export, rapport imprimable et sauvegarde |
 
@@ -68,4 +69,4 @@ Les dépendances nécessaires à la suite complète sont dans `requirements-dev.
 
 Le dossier est sélectionné explicitement ; un nom n'est jamais une clé d'identité. Les passages doivent rester alignés avec leur texte source et leurs pages physiques. Un score cosinus ou un jugement Qwen n'est pas une probabilité de vérité.
 
-Les pages sans texte numérique passent à l’[OCR](README-web.md#ocr), dont le texte est indexé sans relecture préalable et signalé « OCR non relu » : une erreur de lecture peut donc atteindre les résultats. L’audio, la vidéo et les archives ne sont pas importés. Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.
+Un PDF dont au moins une page n’a pas de texte numérique passe en entier à l’[OCR](README-web.md#ocr). Les enregistrements pris en charge passent à la [transcription audio locale](README-web.md#transcription-audio). Ces transcriptions sont indexées dès leur préparation et signalées tant qu’elles n’ont pas été relues. La vidéo et les archives ne sont pas importées. Le service local n'a pas d'authentification et n'est pas destiné à être publié tel quel. Les petits corpus d'évaluation ne démontrent pas une fiabilité générale.

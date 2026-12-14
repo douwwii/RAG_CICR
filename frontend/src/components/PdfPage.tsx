@@ -15,9 +15,11 @@ interface Props {
   onLoad: (count: number) => void;
   onText: (text: string) => void;
   onError: () => void;
+  /** Dimensions d’origine de la page, pour l’ajuster à la hauteur disponible. */
+  onSize?: (width: number, height: number) => void;
 }
 
-export default function PdfPage({ file, page, width, onLoad, onText, onError }: Props) {
+export default function PdfPage({ file, page, width, onLoad, onText, onError, onSize }: Props) {
   const { t } = useLanguage();
   return (
     <Document
@@ -31,6 +33,7 @@ export default function PdfPage({ file, page, width, onLoad, onText, onError }: 
         pageNumber={page}
         width={width}
         onLoadError={onError}
+        onLoadSuccess={(loaded) => onSize?.(loaded.originalWidth, loaded.originalHeight)}
         error={null}
         onGetTextSuccess={({ items }) => {
           onText(items.flatMap((item) =>

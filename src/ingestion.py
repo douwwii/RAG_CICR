@@ -11,16 +11,25 @@ from segmentation import segment_document
 from prompt_languages import PROMPT_SET, prompts_for, validate_language
 
 
+def reviewed_pages(ocr):
+    """Pages OCR relues d'un artefact ou d'un sidecar. Un ancien drapeau `reviewed` vaut pour
+    toutes les pages (vrai) ou aucune (faux) ; absent, la version approuvée compte comme relue."""
+    if 'reviewed_pages' in ocr:
+        return set(ocr['reviewed_pages'])
+    return set(ocr.get('pages') or ()) if ocr.get('reviewed', True) else set()
+
+
 def ocr_unreviewed(artifact, first, last):
     """Vrai si le passage couvre une page issue d'un OCR non relu."""
     ocr = artifact.get('ocr')
-    if not ocr or ocr['reviewed'] or first is None:
+    if not ocr or first is None:
         return False
-    return any(page in ocr['pages'] for page in range(first, (last or first) + 1))
+    done = reviewed_pages(ocr)
+    return any(page in ocr['pages'] and page not in done for page in range(first, (last or first) + 1))
 
 
 def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progress, *, model_lock=None, coherent=False,
-               document_language=None):
+               document_language=None, audio=None):
     validate_language(document_language)
     # Les imports, y compris les reconstructions, n’ont pas de délai de réponse LLM.
     from ollama_client import OllamaClient
@@ -118,6 +127,8 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
                     text=extracted.text, pages=[asdict(p) for p in extracted.pages],
                     segmentation=run.model_dump() if run else None,
                     passages=[p.model_dump(exclude_defaults=True) for p in passages])
+    if audio is not None:
+        artifact['audio'] = audio
     if is_ocr:
         from hashlib import sha256
         ocr_state = json.loads(sidecar(path).read_text(encoding='utf-8'))
@@ -128,7 +139,9 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
             transcription_sha256=sha256(extracted.text.encode('utf-8')).hexdigest())
         # Pages issues de l'OCR et relecture : les résultats signalent un texte OCR non relu.
         from ocr import targets
-        artifact['ocr'] = dict(pages=targets(ocr_state), reviewed=ocr_state.get('reviewed', True))
+        pages = targets(ocr_state)
+        done = reviewed_pages(dict(ocr_state, pages=pages))
+        artifact['ocr'] = dict(pages=pages, reviewed_pages=[page for page in pages if page in done])
         if image_descriptions:
             artifact['image_descriptions'] = ''.join(image_descriptions)
     temporary = artifact_path.with_suffix('.tmp')

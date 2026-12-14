@@ -12,7 +12,7 @@ export function HelpDialog() {
       icon: Compass,
       title: t("Premiers pas"),
       paragraphs: [
-        t("1. Créez un dossier pour l’affaire, puis ajoutez-y les pièces (PDF ou fichiers texte). Un document scanné passe d’abord par « Numériser un scan »."),
+        t("1. Créez un dossier pour l’affaire, puis importez un dossier complet ou des pièces depuis l’onglet « Pièces ». Les scans et les photos sont transcrits automatiquement."),
         t("2. Dans « Rechercher », posez une question en langage courant. Ouvrez chaque passage avec « Voir dans le document » pour le vérifier dans la pièce d’origine."),
         t("3. Épinglez ce qui compte : le passage est copié mot pour mot dans le carnet, avec sa pièce et sa page. Donnez-lui un statut et votre annotation."),
         t("4. Le journal du carnet garde automatiquement la trace de chaque recherche. Exportez un rapport imprimable quand vous devez rendre compte."),
@@ -48,16 +48,18 @@ export function HelpDialog() {
     },
     {
       icon: ScanText,
-      title: t("Numériser un scan"),
+      title: t("Pièces et transcription"),
       paragraphs: [
-        t("Transcrivez un PDF scanné : le service de transcription lit chaque page. Relisez et corrigez le texte page par page, puis choisissez le dossier où l’ajouter. Rien n’est ajouté à la recherche sans votre vérification."),
+        t("L’onglet « Pièces » importe un dossier complet (PDF, bureautique, photos, courriels), montre l’avancement et ce qui reste à régler, et ouvre la fiche de chaque pièce : résumé, pages, images et liens."),
+        t("Les scans et les photos sont transcrits automatiquement et indexés tout de suite, avec la mention « OCR non relu ». Dans l’onglet « Pages » de la fiche, comparez l’original et le texte, corrigez si besoin, puis marquez la page relue."),
+        t("L’audio est transcrit automatiquement. Depuis un résultat, le lecteur se place au passage trouvé. Dans « Transcription », vous pouvez réécouter, corriger et publier."),
       ],
     },
     {
       icon: FolderOpen,
       title: t("Dossiers et pièces"),
       paragraphs: [
-        t("Le bouton ⚙ d’un dossier permet de le renommer, de choisir la langue principale de ses pièces, de l’archiver ou de le supprimer. Le menu ⋯ d’une pièce permet de la déplacer ou de la supprimer."),
+        t("Le bouton ⚙ d’un dossier permet de le renommer, de choisir la langue principale de ses pièces, de l’archiver ou de le supprimer. Dans l’onglet « Pièces », le menu ⋯ d’une pièce, ou la sélection de plusieurs pièces, permet de les ranger, de les déplacer ou de les supprimer."),
         t("Sillage se souvient du dossier et de l’onglet ouverts : vous reprenez là où vous vous étiez arrêté."),
       ],
     },

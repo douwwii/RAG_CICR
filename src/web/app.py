@@ -8,18 +8,20 @@ from urllib.request import urlopen
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi import Path as PathParam
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 from pypdf.errors import PyPdfError
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from catalog import Catalog, DossierNotFoundError
-from config import MAX_DOCUMENT_PAGES
+from catalog import DossierNotFoundError
+from config import MAX_DOCUMENT_CHARACTERS, MAX_DOCUMENT_PAGES
 from excerpt_translation import translate_excerpt
 from segmentation_schemas import GenerationError
 from text_extraction import InvalidUpload
+from web.audio import is_audio
 from web.folders import normalize_folder
 from web.service import WebService
 from web.chronology import register_routes as register_chronology_routes
@@ -90,6 +92,34 @@ class OCREdit(BaseModel):
     publish: bool = False
     retry: bool = False
     retry_page: int | None = Field(default=None, ge=1, le=MAX_DOCUMENT_PAGES)
+
+
+class AudioEdition(BaseModel):
+    revision: str = Field(min_length=1, max_length=50)
+    edits: dict[int, str] = Field(default_factory=dict, max_length=20000)
+    reviewed: bool
+
+
+class IgnoredFile(BaseModel):
+    path: str = Field(min_length=1, max_length=1000)
+    reason: str = Field(min_length=1, max_length=300)
+
+
+class DuplicateFile(BaseModel):
+    path: str = Field(min_length=1, max_length=1000)
+    document_id: str = Field(min_length=1, max_length=100)
+
+
+class ImportReport(BaseModel):
+    root: str = Field(min_length=1, max_length=1000)
+    ignored: list[IgnoredFile] = Field(default_factory=list, max_length=2000)
+    duplicates: list[DuplicateFile] = Field(default_factory=list, max_length=2000)
+
+
+class PageEdit(BaseModel):
+    transcription: str | None = Field(default=None, max_length=MAX_DOCUMENT_CHARACTERS)
+    image_description: str | None = Field(default=None, max_length=2000)  # ocr.MAX_IMAGE_DESCRIPTION_LENGTH
+    reviewed: bool | None = None
 
 
 class SearchRequest(BaseModel):
@@ -440,6 +470,42 @@ def create_app(factory=WebService):
     def ocr_edit(dossier_id: str, document_id: str, body: OCREdit, request: Request):
         return request.app.state.service.edit_ocr(dossier_id, document_id, **body.model_dump())
 
+    @app.get('/api/dossiers/{dossier_id}/ingestion')
+    def ingestion(dossier_id: str, request: Request):
+        return request.app.state.service.ingestion(dossier_id)
+
+    @app.get('/api/dossiers/{dossier_id}/import-reports')
+    def import_reports(dossier_id: str, request: Request):
+        return request.app.state.service.import_reports(dossier_id)
+
+    @app.post('/api/dossiers/{dossier_id}/import-reports', status_code=201)
+    def save_import_report(dossier_id: str, body: ImportReport, request: Request):
+        report = body.model_dump()
+        return request.app.state.service.save_import_report(dossier_id, report['root'], report['ignored'],
+                                                            report['duplicates'])
+
+    @app.get('/api/dossiers/{dossier_id}/documents/{document_id}/pages')
+    def piece_pages(dossier_id: str, document_id: str, request: Request):
+        return request.app.state.service.pages(dossier_id, document_id)
+
+    @app.put('/api/dossiers/{dossier_id}/documents/{document_id}/ocr/pages/{page}')
+    def piece_page_edit(dossier_id: str, document_id: str, body: PageEdit, request: Request,
+                        page: int = PathParam(ge=1, le=MAX_DOCUMENT_PAGES)):
+        return request.app.state.service.edit_page(dossier_id, document_id, page, **body.model_dump())
+
+    @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/ocr/publish', status_code=202)
+    def piece_publish(dossier_id: str, document_id: str, request: Request):
+        return request.app.state.service.publish_drafts(dossier_id, document_id)
+
+    @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/audio/publish', status_code=202)
+    def audio_publish(dossier_id: str, document_id: str, body: AudioEdition, request: Request):
+        return request.app.state.service.publish_audio(dossier_id, document_id, **body.model_dump())
+
+    @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/ocr/pages/{page}/retry', status_code=202)
+    def piece_page_retry(dossier_id: str, document_id: str, request: Request,
+                         page: int = PathParam(ge=1, le=MAX_DOCUMENT_PAGES)):
+        return request.app.state.service.retry_page(dossier_id, document_id, page)
+
     @app.post('/api/dossiers/{dossier_id}/imports', status_code=202)
     async def upload(dossier_id: str, request: Request, response: Response, file: UploadFile = File(...),
                      original_pdf: UploadFile | None = File(None), folder: str = Form('', max_length=3000)):
@@ -473,12 +539,20 @@ def create_app(factory=WebService):
     @app.post('/api/dossiers/{dossier_id}/documents/{document_id}/retry', status_code=202)
     def retry_import(dossier_id: str, document_id: str, request: Request):
         service = request.app.state.service
-        service.require_dossier(dossier_id)
-        source = service.source(dossier_id, document_id)
-        with Catalog(service.catalog_path, read_only=True) as catalog:
-            document = catalog.get_document(dossier_id, document_id)
-        if document_id not in service.jobs.documents(dossier_id):
+        document = next((doc for doc in service.require_dossier(dossier_id)
+                         if doc.document_id == document_id), None)
+        if document is None:
+            raise FileNotFoundError('Document absent de ce dossier.')
+        job = service.jobs.documents(dossier_id).get(document_id)
+        if not job:
             raise HTTPException(415, 'Seuls les documents importés peuvent être retraités.')
+        if is_audio(job['filename']):
+            original = service.converted_source(document_id)
+            if original is None:
+                raise FileNotFoundError('Enregistrement original indisponible.')
+            with original.open('rb') as stream:
+                return service.submit(dossier_id, job['filename'], stream)
+        source = service.source(dossier_id, document_id)
         with Path(document.source_path).open('rb') as stream:
             return service.submit(dossier_id, source['name'], stream)
 
@@ -534,7 +608,7 @@ def create_app(factory=WebService):
 
     @app.get('/api/dossiers/{dossier_id}/documents/{document_id}/source-file')
     def source_file(dossier_id: str, document_id: str, request: Request):
-        """Fichier d'origine d'un document converti en PDF (bureautique, image)."""
+        """Fichier d'origine d'une pièce convertie (bureautique, image ou audio)."""
         service = request.app.state.service
         service.require_dossier(dossier_id, allow_archived=True)
         job = service.jobs.documents(dossier_id).get(document_id)
@@ -543,6 +617,27 @@ def create_app(factory=WebService):
             raise HTTPException(404, 'Fichier d’origine indisponible.')
         name = Path(job['filename']).name
         return FileResponse(original, filename=name if name.lower().endswith(original.suffix) else name + original.suffix)
+
+    @app.get('/api/dossiers/{dossier_id}/documents/{document_id}/audio')
+    def audio_playback(dossier_id: str, document_id: str, request: Request):
+        path = request.app.state.service.audio_playback(dossier_id, document_id)
+        return FileResponse(path, media_type='audio/mpeg')
+
+    @app.get('/api/dossiers/{dossier_id}/documents/{document_id}/audio/transcript.txt')
+    def audio_text(dossier_id: str, document_id: str, request: Request):
+        source = request.app.state.service.source(dossier_id, document_id)
+        if not source.get('audio'):
+            raise FileNotFoundError('Transcription audio indisponible.')
+
+        def timestamp(ms):
+            hours, remaining = divmod(ms, 3600000)
+            minutes, remaining = divmod(remaining, 60000)
+            seconds, fraction = divmod(remaining, 1000)
+            return f'{hours:02}:{minutes:02}:{seconds:02}.{fraction:03}'
+
+        text = '\n\n'.join(f"[{timestamp(cue['start_ms'])} → {timestamp(cue['end_ms'])}] {cue['text']}"
+                           for cue in source['audio']['cues'] if cue['text'])
+        return PlainTextResponse(text + '\n')
 
     register_chronology_routes(app)
     register_names_routes(app)

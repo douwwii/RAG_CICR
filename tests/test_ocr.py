@@ -5,7 +5,7 @@ import sys
 import tempfile
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from config import OllamaConfig
 from ocr import client as ocr_client, transcribe, save, sidecar, extracted, parse_page
@@ -212,7 +212,7 @@ class OCRTests(unittest.TestCase):
             self.assertEqual(request.call_count, 2)
             self.assertEqual(state['pages'][0]['transcription'], 'Texte.')
 
-    def test_only_target_pages_are_transcribed_and_merged_with_digital_text(self):
+    def test_older_partial_selection_is_extended_to_the_whole_document(self):
         with tempfile.TemporaryDirectory() as directory:
             pdf = Path(directory) / 'mixte.pdf'
             pdf.write_bytes(pdf_bytes('Texte numerique un.', '', 'Texte numerique trois.'))
@@ -220,11 +220,19 @@ class OCRTests(unittest.TestCase):
             llm = FakeInkling()
             stages = []
             state = transcribe(pdf, stages.append, transport=llm, renderer=lambda *_: b'image')
-            self.assertEqual(llm.calls, 1)
-            self.assertEqual(stages, ['OCR : 1/1'])
-            self.assertEqual([p['page'] for p in state['pages']], [2])
-            state['approved'] = state['pages']
-            save(sidecar(pdf), state)
+            self.assertEqual(llm.calls, 3)
+            self.assertEqual(stages, ['OCR : 1/3', 'OCR : 2/3', 'OCR : 3/3'])
+            self.assertEqual(state['ocr_pages'], [1, 2, 3])
+            self.assertEqual([p['page'] for p in state['pages']], [1, 2, 3])
+
+    def test_older_partial_transcription_is_merged_with_digital_text(self):
+        """Pièce transcrite avant l’OCR du document entier : seule sa page 2 vient de l’OCR."""
+        from ocr import transcribe_page
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'mixte.pdf'
+            pdf.write_bytes(pdf_bytes('Texte numerique un.', '', 'Texte numerique trois.'))
+            page = dict(page=2, **transcribe_page(pdf, 2, transport=FakeInkling(), renderer=lambda *_: b'image'))
+            save(sidecar(pdf), dict(pages=[page], revisions=[], approved=[page], ocr_pages=[2]))
             result = extracted(pdf)
             order = [result.text.index(part) for part in
                      ('Texte numerique un.', 'Lina au hangar. Physical page 2.', 'Texte numerique trois.')]
@@ -388,6 +396,37 @@ def fake_transcribe(transport=None):
     return run
 
 
+class PageDurationTests(unittest.TestCase):
+    def test_page_duration_is_recorded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('', ''))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            state = transcribe(pdf, lambda _: None, transport=FakeInkling(), renderer=lambda *_: b'image')
+        self.assertEqual(len(state['pages']), 2)
+        for page in state['pages']:
+            self.assertIsInstance(page['seconds'], float)
+            self.assertGreaterEqual(page['seconds'], 0)
+
+
+class ReviewFlagTests(unittest.TestCase):
+    def test_reviewed_pages_flag_only_the_unreviewed_page(self):
+        from ingestion import ocr_unreviewed
+        artifact = dict(ocr=dict(pages=[2, 3], reviewed_pages=[2]))
+        self.assertFalse(ocr_unreviewed(artifact, 1, 1))
+        self.assertFalse(ocr_unreviewed(artifact, 2, 2))
+        self.assertTrue(ocr_unreviewed(artifact, 3, 3))
+        self.assertTrue(ocr_unreviewed(artifact, 1, 3))
+        self.assertFalse(ocr_unreviewed(artifact, None, None))
+
+    def test_legacy_reviewed_boolean_is_read(self):
+        from ingestion import ocr_unreviewed, reviewed_pages
+        self.assertEqual(reviewed_pages(dict(pages=[1, 2], reviewed=True)), {1, 2})
+        self.assertEqual(reviewed_pages(dict(pages=[1, 2], reviewed=False)), set())
+        self.assertFalse(ocr_unreviewed(dict(ocr=dict(pages=[1], reviewed=True)), 1, 1))
+        self.assertTrue(ocr_unreviewed(dict(ocr=dict(pages=[1], reviewed=False)), 1, 1))
+
+
 class SlowInkling(FakeInkling):
     """Bloque chaque page jusqu'à `release` : laisse le temps de demander l'arrêt."""
     def __init__(self):
@@ -419,7 +458,7 @@ class AutomaticOCRTests(unittest.TestCase):
         return self.client.post('/api/dossiers/A/imports', files={
             'file': ('pieces.pdf', content, 'application/pdf')}).json()['job']
 
-    def test_scanned_pages_of_a_digital_pdf_are_transcribed_and_indexed_unreviewed(self):
+    def test_a_pdf_with_one_scanned_page_is_transcribed_entirely(self):
         content = pdf_bytes('Lina a ete vue pres du hangar.', '', 'Elle portait un sac rouge.')
         with patch('ocr.transcribe', fake_transcribe()):
             job = self.wait(self.upload(content))
@@ -427,31 +466,36 @@ class AutomaticOCRTests(unittest.TestCase):
         self.assertIsNone(job['warning'])
         doc = job['document_id']
         artifact = self.service.artifact('A', doc)
-        self.assertEqual(artifact['ocr'], dict(pages=[2], reviewed=False))
-        self.assertIn('Lina au hangar. Physical page 2.', artifact['text'])
+        self.assertEqual(artifact['ocr'], dict(pages=[1, 2, 3], reviewed_pages=[]))
+        for number in (1, 2, 3):
+            self.assertIn(f'Physical page {number}.', artifact['text'])
+        # Le texte numérique d'origine est remplacé par la transcription.
+        self.assertNotIn('sac rouge', artifact['text'])
         flags = {hit['page_start']: hit.get('ocr_unreviewed', False)
                  for hit in self.service.retrieve_candidates('A', 'Lina', candidate_k=10)}
-        self.assertTrue(flags[2])
-        self.assertFalse(flags[1])
-        exact = self.client.post('/api/dossiers/A/search', json={
-            'question': 'hangar', 'mode': 'exact', 'analysis': False}).json()['results']
-        # La recherche par mot exact porte la même mention : son passage couvre les pages 1 et 2.
-        self.assertEqual([(hit['page_start'], hit['page_end'], hit.get('ocr_unreviewed')) for hit in exact],
-                         [(1, 2, True)])
+        self.assertTrue(all(flags.values()))
         # La relecture validée dans le dossier lève la mention.
         route = f'/api/dossiers/A/documents/{doc}/ocr'
-        state = self.client.get(route).json()
-        self.assertEqual([p['page'] for p in state['pages']], [2])
-        response = self.client.put(route, json={'pages': ['Texte relu.'], 'publish': True, 'destination': 'A'})
+        self.assertEqual([p['page'] for p in self.client.get(route).json()['pages']], [1, 2, 3])
+        response = self.client.put(route, json={'pages': ['Un.', 'Deux.', 'Trois.'], 'publish': True,
+                                                'destination': 'A'})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(self.wait(job)['status'], 'done')
-        self.assertEqual(self.service.artifact('A', doc)['ocr'], dict(pages=[2], reviewed=True))
+        self.assertEqual(self.service.artifact('A', doc)['ocr'], dict(pages=[1, 2, 3], reviewed_pages=[1, 2, 3]))
+
+    def test_a_fully_digital_pdf_is_not_transcribed(self):
+        transcribe = Mock()
+        with patch('ocr.transcribe', transcribe):
+            job = self.wait(self.upload(pdf_bytes('Page une.', 'Page deux.')))
+        self.assertEqual(job['status'], 'done', job)
+        transcribe.assert_not_called()
+        self.assertNotIn('ocr', self.service.artifact('A', job['document_id']))
 
     def test_fully_scanned_pdf_is_transcribed_without_the_ocr_workspace(self):
         with patch('ocr.transcribe', fake_transcribe()):
             job = self.wait(self.upload(pdf_bytes('', '')))
         self.assertEqual(job['status'], 'done', job)
-        self.assertEqual(self.service.artifact('A', job['document_id'])['ocr'], dict(pages=[1, 2], reviewed=False))
+        self.assertEqual(self.service.artifact('A', job['document_id'])['ocr'], dict(pages=[1, 2], reviewed_pages=[]))
 
     def test_stop_then_resume_an_ocr(self):
         slow = SlowInkling()
@@ -471,10 +515,30 @@ class AutomaticOCRTests(unittest.TestCase):
         self.assertEqual(done['status'], 'done', done)
         self.assertEqual(slow.calls, 3)
 
+    def test_resuming_an_older_partial_selection_transcribes_the_whole_document(self):
+        """Pièce enregistrée avant l’OCR du document entier : la reprise étend la sélection."""
+        slow = SlowInkling()
+        with patch('ocr.transcribe', fake_transcribe(slow)):
+            with patch('ocr.pages_to_transcribe', lambda extraction: extraction.empty_pages):
+                job = self.upload(pdf_bytes('Texte un.', '', '', 'Texte quatre.'))
+                self.assertTrue(slow.started.wait(5))
+                self.client.post(f'/api/jobs/{job["job_id"]}/stop')
+                slow.release.set()
+                self.wait_for(job, 'stopped')
+            self.assertEqual(slow.calls, 1)
+            self.assertEqual(self.client.post(f'/api/jobs/{job["job_id"]}/resume').status_code, 202)
+            done = self.wait(job)
+        self.assertEqual(done['status'], 'done', done)
+        self.assertEqual(slow.calls, 4)  # la page 2 déjà lue n’est pas relue
+        artifact = self.service.artifact('A', job['document_id'])
+        self.assertEqual(artifact['ocr']['pages'], [1, 2, 3, 4])
+        for number in (1, 2, 3, 4):
+            self.assertIn(f'Physical page {number}.', artifact['text'])
+
     def test_index_the_pages_already_transcribed(self):
         slow = SlowInkling()
         with patch('ocr.transcribe', fake_transcribe(slow)):
-            job = self.upload(pdf_bytes('Page numerique.', '', ''))
+            job = self.upload(pdf_bytes('Page numerique.', '', 'Page numerique trois.'))
             self.assertTrue(slow.started.wait(5))
             self.client.post(f'/api/jobs/{job["job_id"]}/stop')
             slow.release.set()
@@ -482,8 +546,11 @@ class AutomaticOCRTests(unittest.TestCase):
             self.assertEqual(self.client.post(f'/api/jobs/{job["job_id"]}/index-partial').status_code, 202)
             done = self.wait(job)
         self.assertEqual(done['status'], 'done', done)
-        self.assertIn('1 page(s) sans texte (3)', done['warning'])
-        self.assertIn('Physical page 2.', self.service.artifact('A', job['document_id'])['text'])
+        # Page 1 transcrite ; page 2 sans texte et pas encore transcrite ; page 3 garde son texte numérique.
+        self.assertIn('1 page(s) sans texte (2)', done['warning'])
+        text = self.service.artifact('A', job['document_id'])['text']
+        self.assertIn('Physical page 1.', text)
+        self.assertIn('Page numerique trois.', text)
 
     def test_restart_during_ocr_leaves_a_resumable_document(self):
         from web.jobs import JobRepository

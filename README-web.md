@@ -85,23 +85,32 @@ Régénérer ces PDF : `.venv/bin/python scripts/create_demo_pdfs.py`.
 L’onglet **Pièces** propose « Importer un dossier » et « Ajouter des pièces ». L’enquêteur choisit un dossier de son disque (ou le dépose) : Sillage parcourt tous ses fichiers, sous-dossiers compris, et affiche un bilan avant l’envoi (nombre de fichiers par type, taille, fichiers ignorés avec leur raison). La destination est le dossier d’enquête actif, où le dossier choisi devient un sous-dossier, ou un nouveau dossier d’enquête portant son nom. L’arborescence du disque est reproduite en [sous-dossiers](#gestion-des-dossiers-et-des-documents). Les fichiers sont envoyés un par un ; « Arrêter l’envoi » laisse les fichiers déjà reçus suivre leur traitement. Un fichier identique déjà présent dans le dossier d’enquête n’est pas importé deux fois.
 
 - **Formats** ([file_formats.py](src/file_formats.py)) :
-  - PDF : texte extrait par pypdf ; les pages sans texte passent à l’[OCR](#ocr) automatiquement.
+  - PDF : entièrement numérique, son texte est extrait par pypdf ; dès qu’une page n’a pas de texte numérique, tout le document passe à l’[OCR](#ocr) automatiquement.
   - Bureautique (Word, ODT, RTF, WordPerfect, Pages, PowerPoint, ODP, Keynote, Excel, ODS, Numbers) : converti en PDF par LibreOffice (10 minutes au plus par fichier), puis traité comme un PDF. Le fichier d’origine reste téléchargeable depuis le menu de la pièce. Un grand tableur se découpe en pages peu lisibles.
   - Images (JPEG, PNG, TIFF multipage, BMP, GIF, WebP, HEIC) : une page de PDF par image, orientée selon l’EXIF, puis OCR : le modèle transcrit le texte visible et décrit la photo.
   - Courriels (`.eml`, `.msg` Outlook) : en-têtes et corps indexés comme texte ; chaque pièce jointe devient une pièce à part, nommée « courriel › pièce jointe », dans le même sous-dossier.
   - HTML : converti en texte (scripts et styles retirés).
+  - Audio (MP3, WAV, M4A, AAC, OGG, OGA, Opus, FLAC, WMA, AMR) : original conservé et [transcription locale horodatée](#transcription-audio), jusqu’à deux heures par fichier.
   - Texte (UTF-8 ou UTF-16/32 avec BOM, toute autre extension non listée) : découpage local par paragraphes et phrases autour de 1 400 caractères, sans Qwen et sans pages. Markdown, CSV et JSON restent du texte brut. Un fichier binaire non reconnu est refusé.
-  - Ignorés et listés au bilan : audio, vidéo, archives (à extraire d’abord), programmes et fichiers système (`.DS_Store`, `Thumbs.db`…).
+  - Ignorés et listés au bilan : vidéo, archives (à extraire d’abord), programmes et fichiers système (`.DS_Store`, `Thumbs.db`…).
 - **PDF numériques** : jusqu’à 100 000 pages et 50 millions de caractères extraits (pypdf), plafonds de sécurité mémoire fixés dans [config.py](src/config.py). Un PDF protégé, illisible ou trop long en pages est refusé dès l’envoi ; un excès de caractères n’apparaît qu’à l’extraction, après la mise en file. Les pages sans texte numérique sont transcrites par l’OCR, puis fusionnées avec le texte des autres pages ; un PDF entièrement scanné passe tout entier à l’OCR. Qwen propose le découpage ; les frontières sont ancrées sur le texte source, qui est conservé en entier. Si la proposition est invalide ou tronquée (limite de génération atteinte), la partie concernée est indexée en extraits techniques avec un avertissement ; seule une panne réseau donne une erreur à réessayer.
 - **Documents longs** : au-delà de 8 000 caractères, le découpage Qwen procède par fenêtres de 6 000 caractères avec contexte. Chaque fenêtre terminée, y compris en repli, est sauvegardée ; après une panne, réimporter le même fichier dans le même dossier reprend les fenêtres compatibles. Une fenêtre en repli ne retire pas les titres des autres. Quand la recopie d’une fenêtre est refusée deux fois ou tronquée, Qwen reçoit le texte en phrases numérotées et n’indique plus que le numéro où commence chaque passage : le repli technique ne subsiste que si cette réponse est elle-même inutilisable. Une fenêtre restée en repli lors d’un import antérieur est ainsi retentée quand la pièce est redécoupée. Un PDF de 4 millions de caractères représente plus de 700 fenêtres, donc plusieurs heures de découpage ; la synthèse, puis la chronologie et le relevé des noms (un appel Qwen par tranche de 4 500 caractères chacun) s’y ajoutent.
 - **Transcription avec PDF original** : importer le fichier Markdown et joindre son PDF dans « PDF original de la transcription ». Les titres `## Page N` doivent suivre les pages physiques. Pour une transcription déjà importée : `POST /api/dossiers/<dossier>/documents/<document>/original-pdf` avec un champ `file`.
-- **Files de traitement** : deux files séquentielles, journalisées dans `web_data/jobs.sqlite`, l’une pour l’indexation, l’autre pour l’OCR. Une pièce numérique n’attend donc jamais derrière un long OCR : l’enquête peut commencer pendant que les scans se transcrivent. Un import interrompu devient une erreur au redémarrage ; « Réessayer » réutilise le fichier reçu. Un OCR interrompu par un redémarrage devient « OCR interrompu », à reprendre explicitement. Un doublon dans le même dossier renvoie vers l’existant. Une tâche en attente affiche le nom de celle qui la précède dans sa file, tous dossiers confondus.
+- **Files de traitement** : l’indexation, l’OCR et l’audio ont chacun une file séquentielle, journalisée dans `web_data/jobs.sqlite`. L’indexation des pièces numériques avance pendant les transcriptions. Un import interrompu devient une erreur au redémarrage. Pour le relancer depuis **Pièces**, réutilisez le fichier déjà reçu avec **Relancer la préparation**. L’OCR interrompu dispose de sa propre action **Reprendre l’OCR**. Un doublon dans le même dossier renvoie vers l’existant. Une tâche en attente affiche celle qui la précède dans sa file, tous dossiers confondus.
 
 Les passages trop longs sont subdivisés avec le tokenizer de BGE-M3, sans troncature. Un document n’est recherchable qu’une fois sa tâche terminée.
 
 ### Durée des imports
 
-Aucun délai local n’est imposé à un import : la segmentation Qwen et l’OCR attendent sans limite, indépendamment des délais des recherches. Une panne de connexion ou une limite du serveur distant peut toujours interrompre le traitement. Une page d’OCR dont la réponse recommence au début est coupée après sa première série de sections ; une autre génération qui boucle peut rester en cours jusqu’à « Arrêter l’OCR ».
+La segmentation Qwen et l’OCR attendent sans délai local, indépendamment des délais des recherches. Une panne de connexion ou une limite du serveur distant peut toujours interrompre le traitement. Une page d’OCR dont la réponse recommence au début est coupée après sa première série de sections ; une autre génération qui boucle peut rester en cours jusqu’à « Arrêter l’OCR ». Pour l’audio, chaque conversion dispose de dix minutes et la transcription de trois heures.
+
+### Transcription audio
+
+Sillage transcrit les enregistrements importés individuellement ou dans un dossier. Il conserve le fichier d’origine et utilise la langue documentaire du dossier lorsqu’elle est renseignée. Les recherches par sens et par mot exact, l’analyse de pièce et la vue d’ensemble exploitent le texte publié. Les résultats signalent **Transcription non relue**. Ouvrir un résultat audio place le lecteur au début de l’extrait, ou au mot trouvé si son horodatage est disponible.
+
+Dans **Pièces → Transcription**, choisir un passage cale le lecteur à son début. Corriger les passages, cocher **J’ai relu toute la transcription** après vérification complète, puis utiliser **Publier dans la recherche**. La nouvelle version devient recherchable une fois l’indexation terminée. La transcription horodatée peut être téléchargée en TXT et l’original reste disponible depuis le menu de la pièce. Les horodatages des passages corrigés restent accessibles au niveau du passage. Les voix ne sont pas étiquetées.
+
+La transcription utilise FFmpeg (avec l’encodeur `libmp3lame`) et CrispASR 0.8.59 avec le modèle Cohere Transcribe 2 2B Q5_K, sur le processeur du serveur Sillage. Par défaut, placer le dossier de distribution de CrispASR dans `web_data/audio-runtime/crispasr/` et le modèle dans `web_data/audio-runtime/cohere-transcribe-2-q5_k.gguf`. Les variables `SPOC_AUDIO_CRISPASR` et `SPOC_AUDIO_MODEL` permettent de spécifier d’autres chemins. L’original audio est traité localement. Une analyse Qwen peut recevoir le texte indexé, selon la configuration du dossier. Si le moteur ou le modèle est absent, l’original est conservé et la préparation peut être relancée depuis **Pièces** après configuration.
 
 ## Recherche sémantique
 
@@ -207,26 +216,42 @@ API : `GET` et `POST /api/dossiers/{id}/overview`, `GET` et `POST /api/dossiers/
 
 L’OCR utilise le modèle vision Qwen 4 (`SPOC_OCR_MODEL`), sur le serveur du tunnel. Les pages sont rendues une à une à 200 DPI et lues séquentiellement ; chaque page terminée est sauvegardée. Comptez environ 80 secondes par page, dont 50 à 75 secondes fixes par appel au serveur ([mesure](wiki/Sources.md#décisions-issues-des-mesures-passées)).
 
-**Dans un dossier d’enquête**, l’OCR est automatique : un scan, une photo ou les pages scannées d’un PDF sont transcrits dès l’import, puis indexés sans relecture préalable. Les résultats de recherche issus de ces pages portent la mention **OCR non relu**. Depuis le menu de la pièce :
+**Dans un dossier d’enquête**, l’OCR est automatique : un scan, une photo ou un PDF dont au moins une page n’a pas de texte numérique est transcrit en entier dès l’import, puis indexé sans relecture préalable. Seul un PDF entièrement numérique n’est pas transcrit : une page numérique d’un document en partie scanné est souvent une image avec une couche de texte incomplète. Une pièce importée avant ce changement, dont l’OCR n’est pas terminé (en attente ou arrêté), est transcrite en entier à son démarrage ou à sa reprise, en gardant les pages déjà lues ; une pièce déjà prête garde son OCR des seules pages sans texte : la réimporter pour transcrire tout le document. Les résultats de recherche issus de ces pages portent la mention **OCR non relu**. Depuis le menu de la pièce :
 
 - **Arrêter l’OCR** (aussi sur la ligne de la pièce) : interrompt la page en cours en une seconde environ ; les pages terminées sont conservées et la pièce passe à « OCR arrêté ».
 - **Reprendre l’OCR** : continue depuis les pages terminées.
-- **Indexer les pages déjà transcrites** : rend la pièce recherchable sans attendre la fin ; les pages manquantes sont signalées dans l’avertissement de la tâche. Une reprise ultérieure n’est pas prise en charge : réimporter la pièce pour la compléter.
-- **Relire la transcription** (pièce prête) : ouvre l’onglet **Numériser un scan** sur cette pièce, sous « Transcriptions de ce dossier » ; publier la correction réindexe la pièce et retire la mention « OCR non relu ».
+- **Indexer les pages déjà transcrites** : rend la pièce recherchable sans attendre la fin ; une page pas encore transcrite garde son texte numérique, et les pages restées sans texte sont signalées dans l’avertissement de la tâche. Une reprise ultérieure n’est pas prise en charge : réimporter la pièce pour la compléter.
+- **Relire la transcription** (pièce prête) : ouvre l’onglet **Pages** de la [fiche de la pièce](#fiche-dune-pièce).
 
-**L’onglet Numériser un scan** garde le parcours avec relecture obligatoire, dans un espace de préparation indépendant des dossiers :
+**Relecture page par page**, dans l’onglet **Pages** de la fiche : l’original et le texte sont côte à côte. Sur une page OCR :
 
-1. Choisir un PDF puis « Lancer la transcription ».
-2. Le document passe à l’état **OCR à vérifier** et reste exclu de la recherche. Comparer chaque page au scan, corriger la transcription et les descriptions d’image (une ligne vide sépare deux photos).
-3. « Ajouter à la recherche » exige de choisir un dossier de destination, puis indexe le texte et les descriptions approuvés. Les résultats ouvrent la page d’origine.
+- **Page relue** retire la mention « OCR non relu » de cette page seulement, aussitôt et sans réindexer la pièce.
+- Corriger la transcription ou la description des images enregistre un brouillon 800 ms après la dernière frappe ; le brouillon survit à un changement de pièce ou à un redémarrage.
+- **Relire cette page** redemande la page à Qwen, dans la file OCR ; le résultat devient un brouillon à accepter.
+- **Annuler mes modifications** revient à la version publiée.
+- **Mettre à jour la recherche** publie tous les brouillons de la pièce, marque ces pages relues et réindexe la pièce une seule fois ; la pièce sort de la recherche le temps de la mise à jour.
 
-Après une erreur ou un redémarrage, « Reprendre la transcription » continue depuis les pages terminées ; « Relire cette page » remplace une seule page. Corriger un document déjà publié le retire de la recherche jusqu’à la publication suivante.
+Une réponse invalide ou tronquée est redemandée une fois. Le fichier `web_data/<document_id>.ocr.json`, adjacent au PDF, conserve réponses brutes, durée de chaque page, brouillons, version approuvée, pages relues (`reviewed_pages`) et la liste des pages à transcrire (`ocr_pages`). Une reconstruction d’index réutilise la version approuvée sans relancer l’OCR. Ne pas interrompre un OCR en cours sans décision explicite : utiliser « Arrêter l’OCR », qui conserve les pages terminées, plutôt que d’arrêter le serveur.
 
-Une réponse invalide ou tronquée est redemandée une fois. Le fichier `web_data/<document_id>.ocr.json`, adjacent au PDF, conserve réponses brutes, corrections, version approuvée et, pour un PDF partiellement scanné, la liste des pages transcrites. Une reconstruction d’index réutilise la version approuvée sans relancer l’OCR. Les exports Markdown et JSON sont disponibles dans l’onglet.
+L’ancien onglet **Numériser un scan** a été retiré : pour transcrire un document hors enquête, créer un dossier dédié. Les transcriptions encore « à vérifier » d’une version antérieure restent dans l’arbre de leur dossier ; « Ajouter à la recherche » dans leur fiche les indexe. L’API de préparation (`/api/dossiers/{dossier_id}/ocr-imports`, dossier technique `__ocr_workspace__`) est conservée sans interface.
 
-### Préparation OCR indépendante
+## Onglet Pièces
 
-Les nouvelles transcriptions appartiennent au dossier technique `__ocr_workspace__`, invisible dans la liste des dossiers. Les transcriptions des pièces d’un dossier d’enquête (OCR automatique ou version antérieure) sont accessibles sous « Transcriptions de ce dossier », ou par « Relire la transcription » dans le menu de la pièce. Ne pas interrompre un OCR en cours sans décision explicite : utiliser « Arrêter l’OCR », qui conserve les pages terminées, plutôt que d’arrêter le serveur.
+L’onglet se compose d’un bandeau d’ingestion, de l’arbre des pièces et de la fiche de la pièce ouverte. La pièce ouverte, sa vue et sa page sont dans l’adresse (`?piece=…&vue=…&page=…`) : le bouton Retour du navigateur fonctionne et un lien rouvre la même page.
+
+- **Bandeau d’ingestion** : pièces prêtes, en attente d’indexation, en attente d’OCR et à régler (bouton qui filtre l’arbre) ; OCR en cours avec sa page et une estimation du temps restant (moyenne des pages déjà lues dans le dossier, 80 s à défaut) ; fichiers ignorés et doublons du dernier import, conservés d’une session à l’autre (20 derniers rapports par dossier).
+- **Arbre** : filtre par nom et pastilles (à régler, OCR non relu, scans et photos, courriels, bureautique). Au-delà de 200 pièces, les sous-dossiers sont repliés. Cases à cocher, Maj+clic pour une plage : ranger, déplacer vers un autre dossier, reprendre ou arrêter l’OCR, supprimer plusieurs pièces ; les échecs restent sélectionnés.
+
+### Fiche d’une pièce
+
+En-tête : nom, sous-dossier, état, pièce précédente et suivante dans l’ordre de l’arbre (`Alt ↑` / `Alt ↓`) et menu d’actions. Onglets :
+
+- **Résumé** : provenance (fichier d’origine, conversion, OCR, pages, passages, date d’import, avertissement), résumé de la pièce tiré de la synthèse du dossier, noms et dates relevés dans la pièce, passages au carnet ; « Rechercher dans cette pièce », « Analyser cette pièce », téléchargement de l’original. Chaque bloc a son propre chargement : une préparation manquante n’empêche pas le reste.
+- **Pages** (« Texte » pour une pièce texte) : vignettes, original et texte côte à côte, zoom ; correction de l’OCR décrite dans [OCR](#ocr).
+- **Images** (pièces OCR) : descriptions des photos rédigées par Qwen, modifiables comme dans Pages.
+- **Liens** : courriel d’origine et pièces jointes, copies identiques écartées à l’import. Les pièces jointes importées avant cette version n’ont pas de lien vers leur courriel.
+
+Le lecteur de passage, ouvert depuis la recherche, le carnet, la chronologie ou un profil, propose « Fiche de la pièce », qui ouvre la fiche à la page lue.
 
 ## Carnet de l’enquêteur
 
@@ -264,7 +289,7 @@ API : `GET` et `POST /api/dossiers/{id}/names` (relevé, préparation), `GET /ap
 
 ## Gestion des dossiers et des documents
 
-Le dossier actif se choisit dans la palette des dossiers : bouton du dossier dans la barre haute, ou `Ctrl K`. Elle retrouve, ouvre, crée et gère les dossiers en cours ou archivés. L’onglet **Pièces** liste les documents du dossier, avec leur état et leur nombre de pages, l’import, le déplacement et la suppression.
+Le dossier actif se choisit dans la palette des dossiers : bouton du dossier dans la barre haute, ou `Ctrl K`. Elle retrouve, ouvre, crée et gère les dossiers en cours ou archivés. L’onglet **Pièces** réunit l’ingestion, la gestion et la consultation des pièces du dossier actif ([détail](#onglet-pièces)).
 
 - **Dossiers** : créer, renommer, archiver et restaurer. Un dossier archivé reste lisible mais refuse imports et recherches.
 - **Sous-dossiers** : l’onglet **Pièces** affiche les pièces en arborescence. « Nouveau sous-dossier », puis, depuis le menu d’un sous-dossier : créer un sous-dossier, renommer ou déplacer (le chemin complet, par exemple `Auditions/2025`), supprimer s’il est vide. « Ranger dans un sous-dossier » déplace une pièce. Une recherche couvre tout le dossier d’enquête ou un sous-dossier et ses descendants (sélecteur des pièces) ; la vue d’ensemble, la chronologie, le relevé des noms et l’analyse documentaire restent à l’échelle du dossier d’enquête. Les sous-dossiers sont rangés dans `web_data/jobs.sqlite`, sans toucher au catalogue ; déplacer une pièce vers un autre dossier d’enquête la remet à la racine.

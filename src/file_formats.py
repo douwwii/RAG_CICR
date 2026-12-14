@@ -1,12 +1,13 @@
 """Formats acceptés à l'import et conversions vers les deux circuits existants (PDF et texte).
 
-- PDF : circuit PDF, avec OCR des pages sans texte.
+- PDF : circuit PDF ; OCR de tout le document dès qu’une page n’a pas de texte numérique.
 - Texte (TXT, MD, CSV…) et extension inconnue : décodés comme texte (refus si binaire).
 - HTML : texte extrait, indexé comme texte.
 - Bureautique : converti en PDF par LibreOffice sans interface.
 - Images : converties en PDF (une page par image), puis océrisées et décrites.
 - Courriels EML et MSG : en-têtes et corps en texte ; chaque pièce jointe est un document à part.
-- Audio, vidéo, archives et fichiers système : refusés avec leur raison.
+- Audio : transcrit localement puis indexé comme texte.
+- Vidéo, archives et fichiers système : refusés avec leur raison.
 """
 from dataclasses import dataclass
 from email import policy
@@ -28,9 +29,8 @@ OFFICE = {'.doc', '.docx', '.docm', '.odt', '.rtf', '.wpd', '.pages', '.ppt', '.
           '.xls', '.xlsx', '.xlsm', '.ods', '.numbers'}
 IMAGE = {'.jpg', '.jpeg', '.png', '.tif', '.tiff', '.bmp', '.gif', '.webp', '.heic', '.heif'}
 EMAIL = {'.eml', '.msg'}
+AUDIO = {'.mp3', '.wav', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.flac', '.wma', '.amr'}
 IGNORED = {
-    **dict.fromkeys(('.mp3', '.wav', '.m4a', '.aac', '.ogg', '.oga', '.opus', '.flac', '.wma', '.amr'),
-                    'Fichier audio : la transcription audio n’est pas prise en charge.'),
     **dict.fromkeys(('.mp4', '.mov', '.avi', '.mkv', '.webm', '.wmv', '.m4v', '.3gp', '.mpg', '.mpeg'),
                     'Fichier vidéo : la transcription vidéo n’est pas prise en charge.'),
     **dict.fromkeys(('.zip', '.rar', '.7z', '.tar', '.gz', '.tgz', '.bz2', '.xz'),
@@ -49,7 +49,7 @@ class Attachment:
 
 
 def classify(filename):
-    """Circuit d'un fichier selon son nom : pdf, text, html, office, image ou email.
+    """Circuit d'un fichier selon son nom : pdf, text, html, office, image, email ou audio.
     Un fichier refusé lève InvalidUpload avec sa raison."""
     name = Path(filename.replace('\\', '/')).name
     suffix = Path(name).suffix.lower()
@@ -59,7 +59,7 @@ def classify(filename):
         raise InvalidUpload(IGNORED[suffix])
     if suffix == '.pdf':
         return 'pdf'
-    for kind, suffixes in (('html', HTML), ('office', OFFICE), ('image', IMAGE), ('email', EMAIL)):
+    for kind, suffixes in (('html', HTML), ('office', OFFICE), ('image', IMAGE), ('email', EMAIL), ('audio', AUDIO)):
         if suffix in suffixes:
             return kind
     # Texte connu ou extension inconnue : décodé comme texte, refusé s'il est binaire.

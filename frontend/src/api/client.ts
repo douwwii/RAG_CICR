@@ -13,6 +13,9 @@ import type {
   Job,
   Source,
   UploadResult,
+  ImportReport,
+  Ingestion,
+  PiecePage,
   SourceDocument,
   EntityKind,
   EntityProfile,
@@ -228,8 +231,31 @@ export const api = {
       scope(id) + `/documents/${encodeURIComponent(document)}/folder`,
       sendJson("POST", { folder }),
     ),
+  pages: (id: string, document: string) =>
+    request<PiecePage[]>(scope(id) + `/documents/${encodeURIComponent(document)}/pages`),
+  editPage: (id: string, document: string, page: number,
+             body: { transcription?: string; image_description?: string; reviewed?: boolean }) =>
+    request<PiecePage>(scope(id) + `/documents/${encodeURIComponent(document)}/ocr/pages/${page}`,
+                       sendJson("PUT", body)),
+  publishDrafts: (id: string, document: string) =>
+    request<Job>(scope(id) + `/documents/${encodeURIComponent(document)}/ocr/publish`, { method: "POST" }),
+  retryPage: (id: string, document: string, page: number) =>
+    request<{ ok: boolean }>(scope(id) + `/documents/${encodeURIComponent(document)}/ocr/pages/${page}/retry`,
+                             { method: "POST" }),
+  ingestion: (id: string) => request<Ingestion>(scope(id) + "/ingestion"),
+  importReports: (id: string) => request<ImportReport[]>(scope(id) + "/import-reports"),
+  saveImportReport: (id: string, report: Pick<ImportReport, "root" | "ignored" | "duplicates">) =>
+    request<ImportReport>(scope(id) + "/import-reports", sendJson("POST", report)),
   sourceFile: (id: string, document: string) =>
     "/api" + scope(id) + `/documents/${encodeURIComponent(document)}/source-file`,
+  audio: (id: string, document: string) =>
+    "/api" + scope(id) + `/documents/${encodeURIComponent(document)}/audio`,
+  audioText: (id: string, document: string) =>
+    "/api" + scope(id) + `/documents/${encodeURIComponent(document)}/audio/transcript.txt`,
+  publishAudio: (id: string, document: string,
+                 body: { revision: string; edits: Record<number, string>; reviewed: boolean }) =>
+    request<Job>(scope(id) + `/documents/${encodeURIComponent(document)}/audio/publish`,
+                 sendJson("POST", body)),
   source: (id: string, document: string, signal: AbortSignal, originalPdf = false) =>
     request<Source>(
       scope(id) + `/documents/${encodeURIComponent(document)}/source` +

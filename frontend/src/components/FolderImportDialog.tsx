@@ -19,6 +19,7 @@ import {
 import { Button } from "./ui/button";
 
 const familyLabels: Record<FileFamily, string> = {
+  audio: "Audio",
   pdf: "PDF",
   office: "Documents bureautiques",
   image: "Photos et images",
@@ -117,6 +118,8 @@ export function FolderImportDialog({
     // d’enquête porte déjà son nom.
     const keepRoot = target === "current";
     const result: Report = { sent: 0, duplicates: 0, failures: [] };
+    // Doublons conservés pour le bilan de l’onglet Pièces : chemin du fichier → pièce existante.
+    const duplicates: { path: string; document_id: string }[] = [];
     setProgress({ done: 0, total: plan.accepted.length });
     for (const [index, item] of plan.accepted.entries()) {
       if (cancelled.current) break;
@@ -127,15 +130,21 @@ export function FolderImportDialog({
           undefined,
           folderOf(item.path, keepRoot),
         );
-        if (response.duplicate) result.duplicates++;
-        else result.sent++;
+        if (response.duplicate) {
+          result.duplicates++;
+          duplicates.push({ path: item.path, document_id: response.job.document_id });
+        } else result.sent++;
         for (const attachment of response.attachments ?? []) {
           if (attachment.error)
             result.failures.push({
               path: attachment.name,
               error: attachment.error,
             });
-          else if (attachment.duplicate) result.duplicates++;
+          else if (attachment.duplicate) {
+            result.duplicates++;
+            if (attachment.job)
+              duplicates.push({ path: attachment.name, document_id: attachment.job.document_id });
+          }
           else result.sent++;
         }
       } catch (e) {
@@ -144,6 +153,19 @@ export function FolderImportDialog({
       setProgress({ done: index + 1, total: plan.accepted.length });
     }
     setReport(result);
+    // Bilan conservé par le serveur : fichiers ignorés, échecs d’envoi et doublons.
+    await api
+      .saveImportReport(destination, {
+        root: root || t("Dossier importé"),
+        ignored: [
+          ...plan.ignored.map(({ path, reason }) => ({ path, reason })),
+          ...result.failures.map(({ path, error }) => ({ path, reason: error })),
+        ]
+          .slice(0, 2000)
+          .map(({ path, reason }) => ({ path: path.slice(-1000), reason: reason.slice(0, 300) })),
+        duplicates: duplicates.slice(0, 2000).map((item) => ({ ...item, path: item.path.slice(-1000) })),
+      })
+      .catch(() => undefined);
     if (destination !== dossier) await onDossierCreated(destination);
     else await onImported();
   }
@@ -175,7 +197,7 @@ export function FolderImportDialog({
       <h2 id="folder-import-title">{t("Importer un dossier complet")}</h2>
       <p className="muted">
         {t(
-          "Sillage parcourt le dossier et ses sous-dossiers, indexe tout de suite les pièces qui contiennent du texte, puis transcrit les scans et décrit les photos. Vous pouvez enquêter pendant ce temps.",
+          "Sillage conserve les sous-dossiers et transcrit les scans, photos et enregistrements audio en arrière-plan.",
         )}
       </p>
 
@@ -220,7 +242,7 @@ export function FolderImportDialog({
             </span>
             <small>
               {t(
-                "PDF, Word, Excel, PowerPoint, OpenDocument, photos, courriels, pages web et fichiers texte.",
+                "PDF, bureautique, photos, courriels, pages web, audio et fichiers texte.",
               )}
             </small>
           </button>

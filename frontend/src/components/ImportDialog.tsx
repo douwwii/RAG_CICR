@@ -10,13 +10,13 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../api/client";
+import { isAudioFile } from "../fileKinds";
 import { Button } from "./ui/button";
 export function ImportDialog({
   dossier,
   title,
   onClose,
   onImported,
-  onScan,
   onFolder,
 }: {
   dossier: string;
@@ -24,7 +24,6 @@ export function ImportDialog({
   onClose: () => void;
   onImported: () => Promise<void>;
   /** Ouvre l’outil de numérisation pour un document scanné. */
-  onScan?: () => void;
   /** Ouvre l’import d’un dossier complet. */
   onFolder?: () => void;
 }) {
@@ -130,7 +129,7 @@ export function ImportDialog({
             : t("ou cliquez pour choisir un fichier")}
         </span>
         <small>
-          {t("PDF, Word, Excel, PowerPoint, OpenDocument, photos, courriels, pages web et fichiers texte.")}
+          {t("PDF, bureautique, photos, courriels, pages web, audio et fichiers texte.")}
         </small>
       </button>
       <input
@@ -144,14 +143,6 @@ export function ImportDialog({
       </p>
       <p className="import-scan">
         {t("Les scans et les photos sont transcrits automatiquement par Qwen, puis signalés « OCR non relu ».")}
-        {onScan && (
-          <>
-            {" "}
-            <button type="button" className="link-button" disabled={busy} onClick={onScan}>
-              {t("Numériser un scan sans l’ajouter au dossier")}
-            </button>
-          </>
-        )}
       </p>
       {onFolder && (
         <Button type="button" variant="outline" disabled={busy} onClick={onFolder}>
@@ -159,7 +150,7 @@ export function ImportDialog({
           {t("Importer un dossier complet")}
         </Button>
       )}
-      {file && !file.name.toLowerCase().endsWith(".pdf") && (
+      {file && !file.name.toLowerCase().endsWith(".pdf") && !isAudioFile(file.name) && (
         <div className="import-original">
           <label htmlFor="import-original-file">
             {t("PDF original de la transcription (facultatif)")}

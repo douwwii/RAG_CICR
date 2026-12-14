@@ -1,4 +1,119 @@
 {
+  "Importez un dossier complet ou des fichiers. Les scans, photos et enregistrements audio sont transcrits automatiquement.": {
+    "en": "Import a whole folder or individual files. Scans, photos and audio recordings are transcribed automatically.",
+    "es": "Importe una carpeta completa o archivos individuales. Las imágenes escaneadas, las fotos y las grabaciones se transcriben automáticamente.",
+    "ar": "استورد مجلدًا كاملًا أو ملفات منفردة. تُنسَخ تلقائيًا الملفات الممسوحة ضوئيًا والصور والتسجيلات الصوتية."
+  },
+  "L’audio est transcrit automatiquement. Depuis un résultat, le lecteur se place au passage trouvé. Dans « Transcription », vous pouvez réécouter, corriger et publier.": {
+    "en": "Audio is transcribed automatically. Opening a result takes the player to the matching excerpt. In Transcript, you can listen, edit and publish.",
+    "es": "El audio se transcribe automáticamente. Al abrir un resultado, el reproductor va al fragmento encontrado. Desde Transcripción, puede escuchar, corregir y publicar.",
+    "ar": "يُنسَخ الصوت تلقائيًا. عند فتح نتيجة ينتقل المشغّل إلى المقطع المطابق. ومن تبويب «النسخ» يمكنك الاستماع والتصحيح والنشر."
+  },
+  "Audio": {
+    "en": "Audio",
+    "es": "Audio",
+    "ar": "صوت"
+  },
+  "Transcription non relue": {
+    "en": "Unreviewed transcript",
+    "es": "Transcripción sin revisar",
+    "ar": "نسخ غير مُراجَع"
+  },
+  "Enregistrement audio": {
+    "en": "Audio recording",
+    "es": "Grabación de audio",
+    "ar": "تسجيل صوتي"
+  },
+  "Passage audio": {
+    "en": "Audio excerpt",
+    "es": "Fragmento de audio",
+    "ar": "مقطع صوتي"
+  },
+  "J’ai relu toute la transcription.": {
+    "en": "I reviewed the entire transcript.",
+    "es": "He revisado toda la transcripción.",
+    "ar": "راجعت النص المفرغ بالكامل."
+  },
+  "Publier dans la recherche": {
+    "en": "Publish to search",
+    "es": "Publicar en la búsqueda",
+    "ar": "النشر في البحث"
+  },
+  "Télécharger la transcription horodatée": {
+    "en": "Download timestamped transcript",
+    "es": "Descargar la transcripción con marcas de tiempo",
+    "ar": "تنزيل النص المفرغ بالتوقيت"
+  },
+  "transcrit par Cohere Transcribe 2": {
+    "en": "transcribed by Cohere Transcribe 2",
+    "es": "transcrito por Cohere Transcribe 2",
+    "ar": "نُسِخ بواسطة Cohere Transcribe 2"
+  },
+  "PDF, bureautique, photos, courriels, pages web, audio et fichiers texte.": {
+    "en": "PDFs, office documents, photos, emails, web pages, audio and text files.",
+    "es": "PDF, documentos ofimáticos, fotos, correos, páginas web, audio y archivos de texto.",
+    "ar": "ملفات PDF والمستندات المكتبية والصور ورسائل البريد وصفحات الويب والصوت والملفات النصية."
+  },
+  "Audio en attente": {
+    "en": "Audio queued",
+    "es": "Audio en espera",
+    "ar": "الصوت في قائمة الانتظار"
+  },
+  "Audio : préparation": {
+    "en": "Preparing audio",
+    "es": "Preparando el audio",
+    "ar": "تحضير الصوت"
+  },
+  "Audio : transcription Cohere": {
+    "en": "Transcribing audio with Cohere",
+    "es": "Transcribiendo el audio con Cohere",
+    "ar": "نسخ الصوت بواسطة Cohere"
+  },
+  "Audio interrompu": {
+    "en": "Audio processing interrupted",
+    "es": "Procesamiento de audio interrumpido",
+    "ar": "توقفت معالجة الصوت"
+  },
+  "Erreur de transcription audio": {
+    "en": "Audio transcription error",
+    "es": "Error de transcripción de audio",
+    "ar": "خطأ في نسخ الصوت"
+  },
+  "Cohere Transcribe indisponible : configurez FFmpeg, CrispASR et le modèle local.": {
+    "en": "Cohere Transcribe is unavailable. Configure FFmpeg, CrispASR and the local model.",
+    "es": "Cohere Transcribe no está disponible. Configure FFmpeg, CrispASR y el modelo local.",
+    "ar": "Cohere Transcribe غير متاح. اضبط FFmpeg وCrispASR والنموذج المحلي."
+  },
+  "Fichier audio illisible ou format non pris en charge.": {
+    "en": "Unreadable audio file or unsupported format.",
+    "es": "Archivo de audio ilegible o formato no compatible.",
+    "ar": "ملف صوتي غير قابل للقراءة أو تنسيق غير مدعوم."
+  },
+  "Enregistrement trop long : la limite est de deux heures par fichier.": {
+    "en": "Recording too long. Each file is limited to two hours.",
+    "es": "Grabación demasiado larga. El límite es de dos horas por archivo.",
+    "ar": "التسجيل طويل جدًا. الحد الأقصى ساعتان لكل ملف."
+  },
+  "Aucune parole n’a été transcrite dans cet enregistrement.": {
+    "en": "No speech was transcribed in this recording.",
+    "es": "No se transcribió ninguna intervención en esta grabación.",
+    "ar": "لم يُنسخ أي كلام في هذا التسجيل."
+  },
+  "Cohere n’a pas pu transcrire cet enregistrement.": {
+    "en": "Cohere could not transcribe this recording.",
+    "es": "Cohere no pudo transcribir esta grabación.",
+    "ar": "تعذّر على Cohere نسخ هذا التسجيل."
+  },
+  "Transcription interrompue. Réessayez depuis la fiche de la pièce.": {
+    "en": "Transcription interrupted. Try again from the document details.",
+    "es": "Transcripción interrumpida. Vuelva a intentarlo desde la ficha de la pieza.",
+    "ar": "توقف النسخ. أعد المحاولة من تفاصيل القطعة."
+  },
+  "Cette transcription a changé. Rechargez la fiche avant de publier.": {
+    "en": "This transcript changed. Reload the document details before publishing.",
+    "es": "La transcripción cambió. Vuelva a cargar la ficha antes de publicar.",
+    "ar": "تغير النص المفرغ. أعد تحميل التفاصيل قبل النشر."
+  },
   "Rubriques": {
     "en": "Topics",
     "es": "Temas",
@@ -2895,11 +3010,6 @@
     "es": "Primeros pasos",
     "ar": "الخطوات الأولى"
   },
-  "1. Créez un dossier pour l’affaire, puis ajoutez-y les pièces (PDF ou fichiers texte). Un document scanné passe d’abord par « Numériser un scan ».": {
-    "en": "1. Create a case for the investigation, then add its documents (PDF or text files). A scanned document goes through “Digitise a scan” first.",
-    "es": "1. Cree un expediente para el caso y añada sus piezas (PDF o archivos de texto). Un documento escaneado pasa antes por «Digitalizar un escaneo».",
-    "ar": "1. أنشئ ملفًا للقضية ثم أضف إليه المستندات (PDF أو ملفات نصية). يمر المستند الممسوح ضوئيًا أولًا عبر «رقمنة مستند ممسوح»."
-  },
   "2. Dans « Rechercher », posez une question en langage courant. Ouvrez chaque passage avec « Voir dans le document » pour le vérifier dans la pièce d’origine.": {
     "en": "2. In “Search”, ask a question in plain language. Open each passage with “View in document” to check it in the original.",
     "es": "2. En «Buscar», haga una pregunta en lenguaje corriente. Abra cada pasaje con «Ver en el documento» para comprobarlo en la pieza original.",
@@ -2960,20 +3070,10 @@
     "es": "Exportar: informe imprimible (o PDF), texto Markdown o copia de seguridad completa para guardar en lugar seguro.",
     "ar": "التصدير: تقرير قابل للطباعة (أو PDF)، أو نص Markdown، أو نسخة احتياطية كاملة تحفظها في مكان آمن."
   },
-  "Transcrivez un PDF scanné : le service de transcription lit chaque page. Relisez et corrigez le texte page par page, puis choisissez le dossier où l’ajouter. Rien n’est ajouté à la recherche sans votre vérification.": {
-    "en": "Transcribe a scanned PDF: the transcription service reads each page. Review and correct the text page by page, then choose the case to add it to. Nothing is added to search without your review.",
-    "es": "Transcriba un PDF escaneado: el servicio de transcripción lee cada página. Revise y corrija el texto página a página y elija el expediente donde añadirlo. Nada se añade a la búsqueda sin su revisión.",
-    "ar": "انسخ ملف PDF ممسوحًا ضوئيًا: تقرأ خدمة النسخ كل صفحة. راجع النص وصحّحه صفحة صفحة، ثم اختر الملف الذي تضيفه إليه. لا يُضاف شيء إلى البحث دون مراجعتك."
-  },
   "Dossiers et pièces": {
     "en": "Cases and documents",
     "es": "Expedientes y piezas",
     "ar": "الملفات والمستندات"
-  },
-  "Le bouton ⚙ d’un dossier permet de le renommer, de choisir la langue principale de ses pièces, de l’archiver ou de le supprimer. Le menu ⋯ d’une pièce permet de la déplacer ou de la supprimer.": {
-    "en": "A case’s ⚙ button lets you rename it, choose the main language of its documents, archive or delete it. A document’s ⋯ menu lets you move or delete it.",
-    "es": "El botón ⚙ de un expediente permite renombrarlo, elegir el idioma principal de sus piezas, archivarlo o eliminarlo. El menú ⋯ de una pieza permite moverla o eliminarla.",
-    "ar": "يتيح زر ⚙ للملف إعادة تسميته واختيار اللغة الرئيسية لمستنداته وأرشفته أو حذفه. وتتيح قائمة ⋯ للمستند نقله أو حذفه."
   },
   "Sillage se souvient du dossier et de l’onglet ouverts : vous reprenez là où vous vous étiez arrêté.": {
     "en": "Sillage remembers the open case and tab: you pick up where you left off.",
@@ -4157,11 +4257,6 @@
     "es": "Mostrar los nombres citados una sola vez",
     "ar": "إظهار الأسماء المذكورة مرة واحدة"
   },
-  "import en cours": {
-    "en": "import in progress",
-    "es": "importación en curso",
-    "ar": "استيراد جارٍ"
-  },
   "Durées et heures sans date écartées": {
     "en": "Durations and times without a date left out",
     "es": "Duraciones y horas sin fecha descartadas",
@@ -4537,10 +4632,10 @@
     "es": "Carpeta importada",
     "ar": "مجلد مستورد"
   },
-  "Sillage parcourt le dossier et ses sous-dossiers, indexe tout de suite les pièces qui contiennent du texte, puis transcrit les scans et décrit les photos. Vous pouvez enquêter pendant ce temps.": {
-    "en": "Sillage goes through the folder and its subfolders, indexes documents that contain text right away, then transcribes scans and describes photos. You can investigate in the meantime.",
-    "es": "Sillage recorre la carpeta y sus subcarpetas, indexa de inmediato los documentos que contienen texto y luego transcribe los escaneos y describe las fotos. Mientras tanto puede investigar.",
-    "ar": "يتصفح Sillage المجلد ومجلداته الفرعية، ويفهرس فورًا المستندات التي تحتوي على نص، ثم ينسخ المسوحات ويصف الصور. يمكنك مواصلة التحقيق في الأثناء."
+  "Sillage conserve les sous-dossiers et transcrit les scans, photos et enregistrements audio en arrière-plan.": {
+    "en": "Sillage keeps the folder structure and transcribes scans, photos and recordings in the background.",
+    "es": "Sillage mantiene la estructura de carpetas y transcribe los escaneos, las fotos y las grabaciones en segundo plano.",
+    "ar": "يحافظ Sillage على بنية المجلدات وينسخ الملفات الممسوحة ضوئيًا والصور والتسجيلات في الخلفية."
   },
   "Lecture du dossier impossible. Choisissez-le avec le bouton.": {
     "en": "The folder could not be read. Choose it with the button.",
@@ -4811,5 +4906,550 @@
     "en": "Review the transcription",
     "es": "Revisar la transcripción",
     "ar": "مراجعة النسخ"
+  },
+  "État de l’ingestion": {
+    "en": "Ingestion status",
+    "es": "Estado de la ingesta",
+    "ar": "حالة الاستيعاب"
+  },
+  "prête(s)": {
+    "en": "ready",
+    "es": "lista(s)",
+    "ar": "جاهزة"
+  },
+  "OCR": {
+    "en": "OCR",
+    "es": "OCR",
+    "ar": "التعرف الضوئي"
+  },
+  "en attente": {
+    "en": "waiting",
+    "es": "en espera",
+    "ar": "في الانتظار"
+  },
+  "à régler": {
+    "en": "need attention",
+    "es": "por resolver",
+    "ar": "تحتاج إلى معالجة"
+  },
+  "fichier(s) non importé(s) au dernier import": {
+    "en": "file(s) not imported in the last import",
+    "es": "archivo(s) no importado(s) en la última importación",
+    "ar": "ملف (ملفات) لم تُستورد في آخر استيراد"
+  },
+  "doublon d’une pièce déjà présente": {
+    "en": "duplicate of a document already in the case",
+    "es": "duplicado de una pieza ya presente",
+    "ar": "نسخة مكررة من مستند موجود"
+  },
+  "Voir la pièce": {
+    "en": "View document",
+    "es": "Ver la pieza",
+    "ar": "عرض المستند"
+  },
+  "Sélectionner": {
+    "en": "Select",
+    "es": "Seleccionar",
+    "ar": "تحديد"
+  },
+  "Ouvrir la fiche de la pièce": {
+    "en": "Open the document sheet",
+    "es": "Abrir la ficha de la pieza",
+    "ar": "فتح بطاقة المستند"
+  },
+  "Cette pièce n’est plus dans le dossier.": {
+    "en": "This document is no longer in the case.",
+    "es": "Esta pieza ya no está en el expediente.",
+    "ar": "لم يعد هذا المستند في الملف."
+  },
+  "pièce(s) traitée(s)": {
+    "en": "document(s) processed",
+    "es": "pieza(s) procesada(s)",
+    "ar": "مستند (مستندات) تمت معالجتها"
+  },
+  "Arborescence des pièces": {
+    "en": "Document tree",
+    "es": "Árbol de piezas",
+    "ar": "شجرة المستندات"
+  },
+  "Filtres": {
+    "en": "Filters",
+    "es": "Filtros",
+    "ar": "عوامل التصفية"
+  },
+  "Actions sur la sélection": {
+    "en": "Actions on the selection",
+    "es": "Acciones sobre la selección",
+    "ar": "إجراءات على التحديد"
+  },
+  "Désélectionner": {
+    "en": "Clear selection",
+    "es": "Quitar la selección",
+    "ar": "إلغاء التحديد"
+  },
+  "Retour à la liste": {
+    "en": "Back to the list",
+    "es": "Volver a la lista",
+    "ar": "العودة إلى القائمة"
+  },
+  "Choisissez une pièce pour voir sa fiche : résumé, pages, images et liens.": {
+    "en": "Choose a document to see its sheet: summary, pages, images and links.",
+    "es": "Elija una pieza para ver su ficha: resumen, páginas, imágenes y vínculos.",
+    "ar": "اختر مستندًا لعرض بطاقته: الملخص والصفحات والصور والروابط."
+  },
+  "pièce(s) vers un autre dossier": {
+    "en": "document(s) to another case",
+    "es": "pieza(s) a otro expediente",
+    "ar": "مستند (مستندات) إلى ملف آخر"
+  },
+  "Les passages épinglés restent dans le carnet du dossier d’origine. Les pièces arrivent à la racine du dossier de destination.": {
+    "en": "Pinned passages stay in the original case’s notebook. Documents arrive at the root of the destination case.",
+    "es": "Los pasajes fijados permanecen en el cuaderno del expediente de origen. Las piezas llegan a la raíz del expediente de destino.",
+    "ar": "تبقى المقاطع المثبتة في دفتر الملف الأصلي. تصل المستندات إلى جذر الملف الوجهة."
+  },
+  "Aucun autre dossier actif.": {
+    "en": "No other active case.",
+    "es": "Ningún otro expediente activo.",
+    "ar": "لا يوجد ملف نشط آخر."
+  },
+  "pièce(s) du dossier": {
+    "en": "document(s) from the case",
+    "es": "pieza(s) del expediente",
+    "ar": "مستند (مستندات) من الملف"
+  },
+  "autre(s)": {
+    "en": "other(s)",
+    "es": "otra(s)",
+    "ar": "أخرى"
+  },
+  "pièce(s) en cours de traitement ne seront pas supprimées.": {
+    "en": "document(s) being processed will not be deleted.",
+    "es": "pieza(s) en proceso no se eliminarán.",
+    "ar": "لن تُحذف المستندات قيد المعالجة."
+  },
+  "La suppression retire les passages, les fichiers reçus et les artefacts. Les passages épinglés restent lisibles dans le carnet.": {
+    "en": "Deletion removes passages, received files and artefacts. Pinned passages remain readable in the notebook.",
+    "es": "La eliminación retira los pasajes, los archivos recibidos y los artefactos. Los pasajes fijados siguen legibles en el cuaderno.",
+    "ar": "يزيل الحذف المقاطع والملفات المستلمة والمخرجات. تبقى المقاطع المثبتة مقروءة في الدفتر."
+  },
+  "Je confirme la suppression définitive.": {
+    "en": "I confirm the permanent deletion.",
+    "es": "Confirmo la eliminación definitiva.",
+    "ar": "أؤكد الحذف النهائي."
+  },
+  "À régler": {
+    "en": "Needs attention",
+    "es": "Por resolver",
+    "ar": "يحتاج إلى معالجة"
+  },
+  "Scans et photos": {
+    "en": "Scans and photos",
+    "es": "Escaneos y fotos",
+    "ar": "المسح الضوئي والصور"
+  },
+  "Bureautique": {
+    "en": "Office files",
+    "es": "Ofimática",
+    "ar": "ملفات مكتبية"
+  },
+  "Ranger les pièces sélectionnées": {
+    "en": "File the selected documents",
+    "es": "Ordenar las piezas seleccionadas",
+    "ar": "ترتيب المستندات المحددة"
+  },
+  "OCR en cours :": {
+    "en": "OCR in progress:",
+    "es": "OCR en curso:",
+    "ar": "التعرف الضوئي جارٍ:"
+  },
+  "OCR restant :": {
+    "en": "OCR remaining:",
+    "es": "OCR pendiente:",
+    "ar": "التعرف الضوئي المتبقي:"
+  },
+  "échec(s) :": {
+    "en": "failure(s):",
+    "es": "fallo(s):",
+    "ar": "إخفاق(ات):"
+  },
+  "import en cours :": {
+    "en": "import in progress:",
+    "es": "importación en curso:",
+    "ar": "استيراد جارٍ:"
+  },
+  "Résumé": {
+    "en": "Summary",
+    "es": "Resumen",
+    "ar": "ملخص"
+  },
+  "Pages": {
+    "en": "Pages",
+    "es": "Páginas",
+    "ar": "الصفحات"
+  },
+  "Images": {
+    "en": "Images",
+    "es": "Imágenes",
+    "ar": "الصور"
+  },
+  "Racine du dossier": {
+    "en": "Case root",
+    "es": "Raíz del expediente",
+    "ar": "جذر الملف"
+  },
+  "Pièce précédente": {
+    "en": "Previous document",
+    "es": "Documento anterior",
+    "ar": "المستند السابق"
+  },
+  "Pièce suivante": {
+    "en": "Next document",
+    "es": "Documento siguiente",
+    "ar": "المستند التالي"
+  },
+  "Vues de la pièce": {
+    "en": "Document views",
+    "es": "Vistas del documento",
+    "ar": "طرق عرض المستند"
+  },
+  "Transcription à relire : cette pièce vient d’une version antérieure et n’est pas encore dans la recherche.": {
+    "en": "Transcription to review: this document comes from an earlier version and is not in search yet.",
+    "es": "Transcripción por revisar: este documento procede de una versión anterior y aún no está en la búsqueda.",
+    "ar": "نسخ للمراجعة: هذا المستند من إصدار سابق وليس في البحث بعد."
+  },
+  "Rechercher dans cette pièce": {
+    "en": "Search this document",
+    "es": "Buscar en este documento",
+    "ar": "البحث في هذا المستند"
+  },
+  "Analyser cette pièce": {
+    "en": "Analyse this document",
+    "es": "Analizar este documento",
+    "ar": "تحليل هذا المستند"
+  },
+  "Télécharger l’original": {
+    "en": "Download the original",
+    "es": "Descargar el original",
+    "ar": "تنزيل الأصل"
+  },
+  "Ouvrir le PDF": {
+    "en": "Open the PDF",
+    "es": "Abrir el PDF",
+    "ar": "فتح ملف PDF"
+  },
+  "Provenance": {
+    "en": "Origin",
+    "es": "Procedencia",
+    "ar": "المصدر"
+  },
+  "Fichier d’origine": {
+    "en": "Original file",
+    "es": "Archivo original",
+    "ar": "الملف الأصلي"
+  },
+  "Traitement": {
+    "en": "Processing",
+    "es": "Tratamiento",
+    "ar": "المعالجة"
+  },
+  "converti en PDF": {
+    "en": "converted to PDF",
+    "es": "convertido a PDF",
+    "ar": "محوّل إلى PDF"
+  },
+  "texte obtenu par OCR (Qwen)": {
+    "en": "text from OCR (Qwen)",
+    "es": "texto obtenido por OCR (Qwen)",
+    "ar": "نص مستخرج بالتعرف الضوئي (Qwen)"
+  },
+  "texte numérique": {
+    "en": "digital text",
+    "es": "texto digital",
+    "ar": "نص رقمي"
+  },
+  "texte": {
+    "en": "text",
+    "es": "texto",
+    "ar": "نص"
+  },
+  "page(s) OCR non relue(s)": {
+    "en": "unreviewed OCR page(s)",
+    "es": "página(s) OCR sin revisar",
+    "ar": "صفحة (صفحات) تعرف ضوئي غير مراجعة"
+  },
+  "Contenu": {
+    "en": "Content",
+    "es": "Contenido",
+    "ar": "المحتوى"
+  },
+  "page(s)": {
+    "en": "page(s)",
+    "es": "página(s)",
+    "ar": "صفحة (صفحات)"
+  },
+  "passage(s) indexé(s)": {
+    "en": "indexed passage(s)",
+    "es": "pasaje(s) indexado(s)",
+    "ar": "مقطع (مقاطع) مفهرس"
+  },
+  "Importée le": {
+    "en": "Imported on",
+    "es": "Importado el",
+    "ar": "تاريخ الاستيراد"
+  },
+  "Avertissement": {
+    "en": "Warning",
+    "es": "Advertencia",
+    "ar": "تحذير"
+  },
+  "p.": {
+    "en": "p.",
+    "es": "p.",
+    "ar": "ص"
+  },
+  "Voir": {
+    "en": "View",
+    "es": "Ver",
+    "ar": "عرض"
+  },
+  "Résumé, noms et dates viennent des préparations du dossier (onglet Vue d’ensemble).": {
+    "en": "Summary, names and dates come from the case preparations (Overview tab).",
+    "es": "El resumen, los nombres y las fechas proceden de las preparaciones del expediente (pestaña Vista general).",
+    "ar": "يأتي الملخص والأسماء والتواريخ من تحضيرات الملف (تبويب نظرة عامة)."
+  },
+  "Résumé de la pièce": {
+    "en": "Document summary",
+    "es": "Resumen del documento",
+    "ar": "ملخص المستند"
+  },
+  "Noms relevés": {
+    "en": "Names found",
+    "es": "Nombres detectados",
+    "ar": "الأسماء المرصودة"
+  },
+  "Dates relevées": {
+    "en": "Dates found",
+    "es": "Fechas detectadas",
+    "ar": "التواريخ المرصودة"
+  },
+  "Passages au carnet": {
+    "en": "Passages in the notebook",
+    "es": "Pasajes en el cuaderno",
+    "ar": "مقاطع في الدفتر"
+  },
+  "Cette pièce n’a pas encore de résumé : préparez à nouveau la synthèse du dossier.": {
+    "en": "This document has no summary yet: prepare the case summary again.",
+    "es": "Este documento aún no tiene resumen: vuelva a preparar la síntesis del expediente.",
+    "ar": "لا يوجد ملخص لهذا المستند بعد: أعد تحضير خلاصة الملف."
+  },
+  "La synthèse du dossier n’est pas encore préparée.": {
+    "en": "The case summary has not been prepared yet.",
+    "es": "La síntesis del expediente aún no está preparada.",
+    "ar": "لم يتم تحضير خلاصة الملف بعد."
+  },
+  "Aucun nom relevé dans cette pièce.": {
+    "en": "No names found in this document.",
+    "es": "No se detectó ningún nombre en este documento.",
+    "ar": "لم يُرصد أي اسم في هذا المستند."
+  },
+  "Le relevé des noms du dossier n’est pas encore préparé.": {
+    "en": "The case name list has not been prepared yet.",
+    "es": "La lista de nombres del expediente aún no está preparada.",
+    "ar": "لم يتم تحضير قائمة أسماء الملف بعد."
+  },
+  "Aucune date relevée dans cette pièce.": {
+    "en": "No dates found in this document.",
+    "es": "No se detectó ninguna fecha en este documento.",
+    "ar": "لم يُرصد أي تاريخ في هذا المستند."
+  },
+  "La chronologie du dossier n’est pas encore préparée.": {
+    "en": "The case timeline has not been prepared yet.",
+    "es": "La cronología del expediente aún no está preparada.",
+    "ar": "لم يتم تحضير التسلسل الزمني للملف بعد."
+  },
+  "Aucun passage de cette pièce au carnet.": {
+    "en": "No passage from this document in the notebook.",
+    "es": "Ningún pasaje de este documento en el cuaderno.",
+    "ar": "لا يوجد مقطع من هذا المستند في الدفتر."
+  },
+  "Ouvrir la page": {
+    "en": "Open page",
+    "es": "Abrir la página",
+    "ar": "فتح الصفحة"
+  },
+  "Correction enregistrée, pas encore publiée": {
+    "en": "Correction saved, not yet published",
+    "es": "Corrección guardada, aún no publicada",
+    "ar": "تم حفظ التصحيح ولم يُنشر بعد"
+  },
+  "Aucune image décrite dans cette pièce.": {
+    "en": "No image described in this document.",
+    "es": "No hay ninguna imagen descrita en este documento.",
+    "ar": "لا توجد صورة موصوفة في هذا المستند."
+  },
+  "Les corrections s’ajoutent à celles de l’onglet Pages et se publient avec « Mettre à jour la recherche ».": {
+    "en": "Corrections are added to those of the Pages tab and are published with “Update search”.",
+    "es": "Las correcciones se suman a las de la pestaña Páginas y se publican con «Actualizar la búsqueda».",
+    "ar": "تُضاف التصحيحات إلى تصحيحات تبويب الصفحات وتُنشر عبر «تحديث البحث»."
+  },
+  "Voir les corrections dans l’onglet Pages": {
+    "en": "See the corrections in the Pages tab",
+    "es": "Ver las correcciones en la pestaña Páginas",
+    "ar": "عرض التصحيحات في تبويب الصفحات"
+  },
+  "Correction non publiée": {
+    "en": "Unpublished correction",
+    "es": "Corrección no publicada",
+    "ar": "تصحيح غير منشور"
+  },
+  "OCR relu": {
+    "en": "OCR reviewed",
+    "es": "OCR revisado",
+    "ar": "تمت مراجعة التعرف الضوئي"
+  },
+  "Qwen relit cette page…": {
+    "en": "Qwen is re-reading this page…",
+    "es": "Qwen está releyendo esta página…",
+    "ar": "يعيد Qwen قراءة هذه الصفحة…"
+  },
+  "Transcription": {
+    "en": "Transcription",
+    "es": "Transcripción",
+    "ar": "النسخ"
+  },
+  "Description des images": {
+    "en": "Image description",
+    "es": "Descripción de las imágenes",
+    "ar": "وصف الصور"
+  },
+  "Aucune image décrite sur cette page.": {
+    "en": "No image described on this page.",
+    "es": "No hay ninguna imagen descrita en esta página.",
+    "ar": "لا توجد صورة موصوفة في هذه الصفحة."
+  },
+  "Observations du modèle": {
+    "en": "Model observations",
+    "es": "Observaciones del modelo",
+    "ar": "ملاحظات النموذج"
+  },
+  "Page relue": {
+    "en": "Page reviewed",
+    "es": "Página revisada",
+    "ar": "تمت مراجعة الصفحة"
+  },
+  "Annuler mes modifications": {
+    "en": "Undo my changes",
+    "es": "Deshacer mis cambios",
+    "ar": "إلغاء تعديلاتي"
+  },
+  "Cette pièce ne contient pas de texte.": {
+    "en": "This document contains no text.",
+    "es": "Este documento no contiene texto.",
+    "ar": "لا يحتوي هذا المستند على نص."
+  },
+  "Les pages de cette pièce ne sont pas encore disponibles.": {
+    "en": "This document's pages are not available yet.",
+    "es": "Las páginas de este documento aún no están disponibles.",
+    "ar": "صفحات هذا المستند غير متاحة بعد."
+  },
+  "La pièce sort de la recherche le temps de la mise à jour.": {
+    "en": "The document leaves search while it is updated.",
+    "es": "El documento sale de la búsqueda mientras se actualiza.",
+    "ar": "يخرج المستند من البحث أثناء التحديث."
+  },
+  "page(s) corrigée(s) non publiée(s)": {
+    "en": "corrected page(s) not published",
+    "es": "página(s) corregida(s) sin publicar",
+    "ar": "صفحة (صفحات) مصححة غير منشورة"
+  },
+  "Mettre à jour la recherche": {
+    "en": "Update search",
+    "es": "Actualizar la búsqueda",
+    "ar": "تحديث البحث"
+  },
+  "La pièce est en cours de traitement : la correction reprendra ensuite.": {
+    "en": "The document is being processed: correction will resume afterwards.",
+    "es": "El documento se está procesando: la corrección se reanudará después.",
+    "ar": "المستند قيد المعالجة: سيُستأنف التصحيح بعد ذلك."
+  },
+  "Zoom": {
+    "en": "Zoom",
+    "es": "Zoom",
+    "ar": "تكبير"
+  },
+  "Texte numérique, tel qu’extrait du PDF": {
+    "en": "Digital text, as extracted from the PDF",
+    "es": "Texto digital, tal como se extrajo del PDF",
+    "ar": "نص رقمي كما استُخرج من ملف PDF"
+  },
+  "Aucun texte sur cette page.": {
+    "en": "No text on this page.",
+    "es": "No hay texto en esta página.",
+    "ar": "لا يوجد نص في هذه الصفحة."
+  },
+  "Fiche de la pièce": {
+    "en": "Document sheet",
+    "es": "Ficha del documento",
+    "ar": "بطاقة المستند"
+  },
+  "Courriel d’origine": {
+    "en": "Original email",
+    "es": "Correo de origen",
+    "ar": "البريد الإلكتروني الأصلي"
+  },
+  "Pièces jointes": {
+    "en": "Attachments",
+    "es": "Archivos adjuntos",
+    "ar": "المرفقات"
+  },
+  "Copies identiques non réimportées": {
+    "en": "Identical copies not re-imported",
+    "es": "Copias idénticas no reimportadas",
+    "ar": "نسخ مطابقة لم يُعد استيرادها"
+  },
+  "1. Créez un dossier pour l’affaire, puis importez un dossier complet ou des pièces depuis l’onglet « Pièces ». Les scans et les photos sont transcrits automatiquement.": {
+    "en": "1. Create a case for the matter, then import a whole folder or documents from the “Documents” tab. Scans and photos are transcribed automatically.",
+    "es": "1. Cree un expediente para el asunto y luego importe una carpeta completa o documentos desde la pestaña «Documentos». Los escaneos y las fotos se transcriben automáticamente.",
+    "ar": "1. أنشئ ملفًا للقضية، ثم استورد مجلدًا كاملًا أو مستندات من تبويب «المستندات». تُنسخ المستندات الممسوحة والصور تلقائيًا."
+  },
+  "Pièces et transcription": {
+    "en": "Documents and transcription",
+    "es": "Documentos y transcripción",
+    "ar": "المستندات والنسخ"
+  },
+  "L’onglet « Pièces » importe un dossier complet (PDF, bureautique, photos, courriels), montre l’avancement et ce qui reste à régler, et ouvre la fiche de chaque pièce : résumé, pages, images et liens.": {
+    "en": "The “Documents” tab imports a whole folder (PDF, office files, photos, emails), shows progress and what still needs attention, and opens each document’s sheet: summary, pages, images and links.",
+    "es": "La pestaña «Documentos» importa una carpeta completa (PDF, ofimática, fotos, correos), muestra el avance y lo que queda por resolver, y abre la ficha de cada documento: resumen, páginas, imágenes y vínculos.",
+    "ar": "يستورد تبويب «المستندات» مجلدًا كاملًا (PDF، ملفات مكتبية، صور، رسائل بريد)، ويعرض التقدم وما يحتاج إلى معالجة، ويفتح بطاقة كل مستند: الملخص والصفحات والصور والروابط."
+  },
+  "Les scans et les photos sont transcrits automatiquement et indexés tout de suite, avec la mention « OCR non relu ». Dans l’onglet « Pages » de la fiche, comparez l’original et le texte, corrigez si besoin, puis marquez la page relue.": {
+    "en": "Scans and photos are transcribed automatically and indexed right away, marked “Unreviewed OCR”. In the sheet’s “Pages” tab, compare the original with the text, correct it if needed, then mark the page as reviewed.",
+    "es": "Los escaneos y las fotos se transcriben automáticamente y se indexan de inmediato, con la mención «OCR sin revisar». En la pestaña «Páginas» de la ficha, compare el original con el texto, corríjalo si hace falta y marque la página como revisada.",
+    "ar": "تُنسخ المستندات الممسوحة والصور تلقائيًا وتُفهرس فورًا مع إشارة «تعرف ضوئي غير مراجع». في تبويب «الصفحات» من البطاقة، قارن الأصل بالنص وصحّحه عند الحاجة، ثم علّم الصفحة كمراجعة."
+  },
+  "Le bouton ⚙ d’un dossier permet de le renommer, de choisir la langue principale de ses pièces, de l’archiver ou de le supprimer. Dans l’onglet « Pièces », le menu ⋯ d’une pièce, ou la sélection de plusieurs pièces, permet de les ranger, de les déplacer ou de les supprimer.": {
+    "en": "A case’s ⚙ button lets you rename it, choose the main language of its documents, archive or delete it. In the “Documents” tab, a document’s ⋯ menu, or a selection of several documents, lets you file, move or delete them.",
+    "es": "El botón ⚙ de un expediente permite renombrarlo, elegir el idioma principal de sus documentos, archivarlo o eliminarlo. En la pestaña «Documentos», el menú ⋯ de un documento, o la selección de varios, permite ordenarlos, moverlos o eliminarlos.",
+    "ar": "يتيح زر ⚙ للملف إعادة تسميته واختيار اللغة الرئيسية لمستنداته وأرشفته أو حذفه. في تبويب «المستندات»، تتيح قائمة ⋯ لمستند، أو تحديد عدة مستندات، ترتيبها أو نقلها أو حذفها."
+  },
+  "Page entière": {
+    "en": "Whole page",
+    "es": "Página completa",
+    "ar": "الصفحة كاملة"
+  },
+  "Largeur": {
+    "en": "Width",
+    "es": "Ancho",
+    "ar": "العرض"
+  },
+  "150 %": {
+    "en": "150%",
+    "es": "150 %",
+    "ar": "150٪"
+  },
+  "200 %": {
+    "en": "200%",
+    "es": "200 %",
+    "ar": "200٪"
   }
 }

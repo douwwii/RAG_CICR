@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 from tempfile import TemporaryDirectory
 from urllib.request import Request, urlopen
 
@@ -90,9 +91,52 @@ def client():
         timeout_seconds=None, num_predict=-1, think=False))
 
 
+def pages_to_transcribe(extraction):
+    """Pages d’un PDF à passer à l’OCR : toutes dès qu’une page n’a pas de texte numérique, aucune sinon.
+
+    Une page numérique d’un document en partie scanné est souvent elle-même une image avec une couche
+    de texte partielle : la transcrire évite d’indexer un document à moitié lu.
+    """
+    return list(range(1, len(extraction.pages) + 1)) if extraction.empty_pages else []
+
+
+def extended_selection(selected, page_count):
+    """Sélection d’une version antérieure (pages sans texte seules) étendue à tout le document."""
+    return list(range(1, page_count + 1)) if selected is not None and len(selected) < page_count else selected
+
+
 def targets(state):
-    """Pages physiques à transcrire : `ocr_pages` pour un PDF mixte, toutes les pages sinon."""
+    """Pages physiques à transcrire : `ocr_pages` s’il est noté (PDF numérique en partie scanné), toutes sinon."""
     return state.get('ocr_pages') or list(range(1, state['page_count'] + 1))
+
+
+def session(transport=None, language=None):
+    """Client, empreinte du modèle et consigne OCR ; refuse un modèle absent du serveur."""
+    llm = transport or client()
+    digest = llm.installed_models().get(llm.config.model_name)
+    if not digest:
+        raise ValueError('Modèle OCR absent. Vérifiez le tunnel et SPOC_OCR_MODEL.')
+    prompt = (ROOT / PROMPT_FILE).read_text(encoding='utf-8').replace('{language}', language_name(language))
+    return llm, digest, prompt
+
+
+def render(pdf, number, renderer=None):
+    """Image PNG d'une page physique, rendue par Poppler à 200 DPI."""
+    if renderer:
+        return renderer(pdf, number)
+    with TemporaryDirectory(prefix='sillage-ocr-') as directory:
+        target = Path(directory) / 'page'
+        subprocess.run(['pdftoppm', '-f', str(number), '-l', str(number), '-r', '200',
+            '-scale-to', '2400', '-singlefile', '-png', str(pdf), str(target)],
+            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return target.with_suffix('.png').read_bytes()
+
+
+def transcribe_page(pdf, page, *, transport=None, renderer=None, language=None, should_stop=None):
+    """Nouvelle lecture d'une seule page, sans toucher au sidecar : le résultat devient un brouillon."""
+    llm, _, prompt = session(transport, language)
+    result, raw = read_page(llm, prompt, page, render(Path(pdf), page, renderer), should_stop=should_stop)
+    return dict(result.model_dump(), raw=raw)
 
 
 def transcribe(pdf, progress, *, transport=None, renderer=None, language=None, should_stop=None):
@@ -102,12 +146,7 @@ def transcribe(pdf, progress, *, transport=None, renderer=None, language=None, s
     pdf = Path(pdf)
     path = sidecar(pdf)
     state = json.loads(path.read_text(encoding='utf-8'))
-    llm = transport or client()
-    models = llm.installed_models()
-    digest = models.get(llm.config.model_name)
-    if not digest:
-        raise ValueError('Modèle OCR absent. Vérifiez le tunnel et SPOC_OCR_MODEL.')
-    prompt = (ROOT / PROMPT_FILE).read_text(encoding='utf-8').replace('{language}', language_name(language))
+    llm, digest, prompt = session(transport, language)
     with pdf.open('rb') as stream:
         reader = PdfReader(stream)
         if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_DOCUMENT_PAGES:
@@ -118,20 +157,30 @@ def transcribe(pdf, progress, *, transport=None, renderer=None, language=None, s
     if selected is not None and (not selected or selected != sorted(set(selected))
                                  or not 1 <= selected[0] <= selected[-1] <= page_count):
         raise ValueError('Pages OCR invalides.')
-    fingerprint_inputs = [pdf_digest, digest,
-        prompt, llm.config.model_dump(), 'pdftoppm-200dpi-scale2400-v1']
-    # Les transcriptions complètes antérieures gardent leur empreinte ; un PDF mixte y ajoute ses pages.
-    if selected is not None:
-        fingerprint_inputs.append(selected)
-    fingerprint = sha256(json.dumps(fingerprint_inputs, sort_keys=True).encode()).hexdigest()
+
+    def fingerprint_of(pages, capped=False):
+        config = llm.config.model_dump()
+        if capped:
+            config = dict(config, num_predict=16384)
+        inputs = [pdf_digest, digest, prompt, config, 'pdftoppm-200dpi-scale2400-v1']
+        # Les transcriptions complètes antérieures gardent leur empreinte ; une sélection y ajoute ses pages.
+        if pages is not None:
+            inputs.append(pages)
+        return sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()
+
+    # Sélection d’une version antérieure (pages sans texte seules) : tout le document est transcrit,
+    # les pages déjà lues sont gardées.
+    extended = extended_selection(selected, page_count)
+    previous = [selected] if extended != selected else []
+    if previous:
+        selected = state['ocr_pages'] = extended
+    fingerprint = fingerprint_of(selected)
     # Retirer le plafond ne change pas les pages déjà terminées. Vérifier aussi
     # l'ancienne empreinte pour conserver les contrôles du PDF, modèle et prompt.
-    if llm.config.num_predict == -1:
-        capped_inputs = list(fingerprint_inputs)
-        capped_inputs[3] = dict(fingerprint_inputs[3], num_predict=16384)
-        capped_fingerprint = sha256(json.dumps(capped_inputs, sort_keys=True).encode()).hexdigest()
-        if state.get('fingerprint') == capped_fingerprint:
-            state['fingerprint'] = fingerprint
+    accepted = {fingerprint_of(pages, capped) for pages in [selected, *previous]
+                for capped in ([False, True] if llm.config.num_predict == -1 else [False])}
+    if state.get('fingerprint') in accepted:
+        state['fingerprint'] = fingerprint
     if state.get('fingerprint') != fingerprint:
         if state.get('pages'):
             state.setdefault('previous_runs', []).append({k: v for k, v in state.items() if k != 'previous_runs'})
@@ -140,37 +189,37 @@ def transcribe(pdf, progress, *, transport=None, renderer=None, language=None, s
     state.update(model=llm.config.model_name, model_digest=digest, prompt=prompt,
                  page_count=page_count, config=llm.config.model_dump())
     wanted = targets(state)
-    if len(state['pages']) > len(wanted):
+    done = [page.get('page') for page in state['pages']]
+    if len(set(done)) != len(done) or not set(done) <= set(wanted):
         raise ValueError('Checkpoint OCR incohérent.')
-    for number, page in zip(wanted, state['pages']):
-        if page.get('page') != number:
-            raise ValueError('Ordre des pages OCR invalide.')
-        OCRPage.model_validate({k: v for k, v in page.items() if k not in ('page', 'raw')})
+    if done != sorted(done):
+        raise ValueError('Ordre des pages OCR invalide.')
+    for page in state['pages']:
+        # Hors du contenu lu : durée, brouillon de correction et sa provenance (onglet Pièces).
+        OCRPage.model_validate({k: v for k, v in page.items()
+                                if k not in ('page', 'raw', 'seconds', 'draft', 'draft_source')})
     save(path, state)
     # `retry_page` désigne le rang de la page dans la transcription (1 pour la première page transcrite).
-    indexes = ([state['retry_page'] - 1] if state.get('retry_page') else
-               range(len(state['pages']), len(wanted)))
-    for index in indexes:
+    if state.get('retry_page'):
+        index = state['retry_page'] - 1
+        todo = [(index, state['pages'][index]['page'])]
+    else:
+        todo = [(None, number) for number in wanted if number not in set(done)]
+    for index, number in todo:
         if should_stop and should_stop():
             raise OCRStopped()
-        number = wanted[index]
-        progress(f'OCR : {index + 1}/{len(wanted)}')
-        with TemporaryDirectory(prefix='sillage-ocr-') as directory:
-            target = Path(directory) / 'page'
-            if renderer:
-                image = renderer(pdf, number)
-            else:
-                subprocess.run(['pdftoppm', '-f', str(number), '-l', str(number), '-r', '200',
-                    '-scale-to', '2400', '-singlefile', '-png', str(pdf), str(target)],
-                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                image = target.with_suffix('.png').read_bytes()
+        rank = index + 1 if index is not None else len(state['pages']) + 1
+        progress(f'OCR : {rank}/{len(wanted)}')
+        started = time.perf_counter()
+        image = render(pdf, number, renderer)
         page, raw = read_page(llm, prompt, number, image, should_stop=should_stop)
-        result = dict(page=number, **page.model_dump(), raw=raw)
-        if index < len(state['pages']):
+        # Durée de la page (rendu et lecture) : sert à estimer le temps restant d'un OCR.
+        result = dict(page=number, **page.model_dump(), raw=raw, seconds=round(time.perf_counter() - started, 3))
+        if index is not None:
             state['revisions'].append(dict(page=number, previous=state['pages'][index]))
             state['pages'][index] = result
         else:
-            state['pages'].append(result)
+            state['pages'] = sorted([*state['pages'], result], key=lambda item: item['page'])
         state.pop('retry_page', None)
         save(path, state)
     return state
@@ -247,8 +296,8 @@ def extracted(pdf):
         digital = None
         page_count = state['page_count']
     else:
-        # PDF mixte : les pages transcrites remplacent les pages sans texte ; une approbation
-        # partielle (OCR arrêté) laisse les pages non transcrites vides et signalées.
+        # Pages choisies pour l’OCR : la transcription remplace le texte numérique ; une approbation
+        # partielle (OCR arrêté) garde le texte numérique des autres pages, les pages vides restent signalées.
         if approved is None or any(page.get('page') not in selected for page in approved):
             raise ValueError('Transcription OCR non approuvée.')
         pages = [(page['page'], page) for page in approved]
@@ -260,10 +309,11 @@ def extracted(pdf):
     for number in range(1, page_count + 1):
         if digital is None:
             part = texts[number] + '\n\n'
-        elif number in selected:
-            part = texts.get(number, '')
+        elif number in texts:
+            part = texts[number]
             part = part + '\n\n' if part.strip() else ''
         else:
+            # Page numérique, ou page à transcrire pas encore lue (OCR arrêté) : son texte numérique.
             span = digital.pages[number - 1]
             part = digital.text[span.start:span.end]
             part = part if not part or part.endswith('\n\n') else part + '\n\n'

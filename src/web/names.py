@@ -448,7 +448,8 @@ def suggest(groups, head=None):
 def summary(name):
     """Version de liste d'un nom relevé : sans citations ni voisinage."""
     kept = {k: v for k, v in name.items() if k not in {'details', 'documents', 'cooccurring', 'key'}}
-    return dict(kept, detail_count=len(name['details']))
+    return dict(kept, detail_count=len(name['details']),
+                document_ids=[document['document_id'] for document in name['documents']])
 
 
 def form_pattern(form):

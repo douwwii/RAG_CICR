@@ -8,6 +8,7 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  PanelRight,
   Plus,
   Pin,
   X,
@@ -16,6 +17,7 @@ import { api } from "../api/client";
 import type { DocumentLanguage, Selection, Source, WorkspacePin } from "../types";
 import { Button } from "./ui/button";
 import { ExcerptText, ExcerptTranslations } from "./ExcerptTranslations";
+import { AudioPlayer } from "./AudioPlayer";
 const PdfPage = lazy(() => import("./PdfPage"));
 
 // L’API compte les points de code Unicode, String.slice utilise des unités UTF-16.
@@ -49,6 +51,7 @@ export function SourceViewer({
   marks,
   onClose,
   pinning,
+  onOpenPiece,
 }: {
   dossier: string;
   documentLanguage?: DocumentLanguage | null;
@@ -61,6 +64,8 @@ export function SourceViewer({
     isPinned: (text: string) => boolean;
     pin: (values: Omit<WorkspacePin, "origin">) => Promise<void>;
   };
+  /** Ouvre la fiche de la pièce dans l’onglet Pièces, à la page lue ; absent pour une pièce d’un autre dossier. */
+  onOpenPiece?: (documentId: string, page: number, audio: boolean) => void;
 }) {
   const { t } = useLanguage();
   const excerpt = selection?.text;
@@ -101,6 +106,21 @@ export function SourceViewer({
   const [source, setSource] = useState<Source | null>(null);
   const highlight = useMemo(() => source?.kind === "text" ? locateExcerpt(source.text ?? "", selection) : null,
     [source, selection]);
+  const audioStart = useMemo(() => {
+    if (!source?.audio || !selection) return undefined;
+    if (selection.audio_ms !== undefined) return selection.audio_ms;
+    const text = source.text ?? "";
+    let position = highlight ? selection.start : undefined;
+    if (position === undefined && selection.text) {
+      const found = text.indexOf(selection.text);
+      if (found >= 0 && text.indexOf(selection.text, found + 1) < 0) {
+        position = Array.from(text.slice(0, found)).length;
+      }
+    }
+    if (position === undefined) return undefined;
+    const offset = position;
+    return source.audio.cues.find((cue) => cue.end > offset)?.start_ms;
+  }, [source, selection, highlight]);
   const [error, setError] = useState("");
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(0);
@@ -192,6 +212,23 @@ export function SourceViewer({
                   : t("Consultation de la source")}
               </p>
             </div>
+            {onOpenPiece && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() =>
+                  onOpenPiece(
+                    selection.document_id,
+                    source?.kind === "pdf" ? page : selection.page,
+                    !!source?.audio,
+                  )
+                }
+                aria-label={t("Fiche de la pièce")}
+                title={t("Fiche de la pièce")}
+              >
+                <PanelRight size={16} aria-hidden="true" />
+              </Button>
+            )}
             {!compact && (
               <Button
                 ref={expandButton}
@@ -214,6 +251,14 @@ export function SourceViewer({
               <X size={17} aria-hidden="true" />
             </Button>
           </div>
+          {source?.audio && (
+            <div className="source-audio">
+              <AudioPlayer dossier={dossier} document={selection.document_id} at={audioStart} />
+              {!source.audio.reviewed && (
+                <span className="piece-unreviewed">{t("Transcription non relue")}</span>
+              )}
+            </div>
+          )}
           {source?.kind === "pdf" && (
             <div className="pdf-toolbar">
               <Button
@@ -331,7 +376,7 @@ export function SourceViewer({
             )}
             {source?.kind === "text" && (
               <div className="text-source">
-                <span className="eyebrow">{t("Texte du document")}</span>
+                <span className="eyebrow">{t(source.audio ? "Transcription" : "Texte du document")}</span>
                 <ExcerptTranslations
                   key={selection.document_id}
                   dossier={dossier}
@@ -343,9 +388,9 @@ export function SourceViewer({
                     <pre dir="auto">{highlight.before}<mark key={selection.start} ref={revealExcerpt}>{highlight.quote}</mark>{highlight.after}</pre>
                   ) : <ExcerptText as="pre" original={source.text ?? ""} translation={translation} />}</>}
                 </ExcerptTranslations>
-                <p className="muted">
+                {!source.audio && <p className="muted">
                   {t("Cette source ne possède pas de PDF associé.")}
-                </p>
+                </p>}
               </div>
             )}
           </div>

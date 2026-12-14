@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from qdrant_client import QdrantClient, models
 
+import audio_transcription as audio
 from catalog import Catalog
 from common import CATALOG_FILE, DATA_FILE
 from config import MAX_DOCUMENT_CHARACTERS, ROOT, OllamaConfig
@@ -26,6 +27,7 @@ from text_extraction import InvalidUpload, inspect_upload, transcript_page_start
 from search import retrieve
 from query_rewriting import rewrite_question
 from reranking import rerank, cache_key as reranking_key
+from web.audio import AudioImports, is_audio
 from web.jobs import JobRepository
 from web.management import ImportInProgressError
 from web.index_config import WebIndexConfig, create_embedder
@@ -38,7 +40,15 @@ log = logging.getLogger(__name__)
 from web.management import Management
 
 
-class WebService(Management):
+def import_queue(stage):
+    if stage.startswith('OCR'):
+        return 'ocr'
+    if stage.startswith('Audio'):
+        return 'audio'
+    return 'index'
+
+
+class WebService(Management, AudioImports):
     def __init__(self, *, catalog_path=CATALOG_FILE, data_path=None, vector_path=None,
                  embedder=None, llm=None, qdrant=None, index_config=None):
         self.catalog_path = Path(catalog_path)
@@ -80,13 +90,19 @@ class WebService(Management):
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='pdf-ingestion')
         # File OCR distincte : un long OCR ne retarde jamais l'indexation des pièces numériques.
         self.ocr_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='ocr')
+        self.audio_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix='audio')
         self.stop_requests = set()
+        # Relectures OCR d'une seule page en cours ou échouées : (document_id, page).
+        self.page_retries = set()
+        self.page_errors = {}
+        self.sidecar_summaries = {}
         self.closing = False
 
     def close(self):
         # L'OCR en cours s'arrête après sa page : il reste repris au prochain démarrage.
         self.closing = True
         self.ocr_executor.shutdown(wait=True)
+        self.audio_executor.shutdown(wait=True)
         self.executor.shutdown(wait=True)
         self.general.executor.shutdown(wait=True)
         self.client.close()
@@ -136,8 +152,8 @@ class WebService(Management):
             for job in jobs.values():
                 if job['status'] != 'queued':
                     continue
-                ocr = job['stage'].startswith('OCR')
-                ahead = next((r for r in running if r['stage'].startswith('OCR') == ocr
+                queue = import_queue(job['stage'])
+                ahead = next((r for r in running if import_queue(r['stage']) == queue
                               and r['job_id'] != job['job_id']), None)
                 if ahead:
                     job['blocked_by'] = dict(filename=ahead['filename'], stage=ahead['stage'])
@@ -155,6 +171,16 @@ class WebService(Management):
                 if record:
                     return f'{record.field_label} · {persons.get(record.person_id, record.person_id)}'
                 return Path(document.source_path).name
+
+            def audio_details(document_id):
+                job = jobs.get(document_id)
+                if not job or not is_audio(job['filename']):
+                    return {}
+                metadata = (self.artifacts.load(self.artifact_path / (document_id + '.json')).get('audio')
+                            if job['status'] == 'done' else None)
+                return dict(audio=True, audio_unreviewed=bool(metadata and not metadata['reviewed']),
+                            audio_revision=metadata['revision'] if metadata else None)
+
             return [dict(document_id=d.document_id, dossier_id=d.dossier_id,
                          name=display_name(d),
                          kind=d.source_kind, person_ids=d.person_ids,
@@ -164,10 +190,77 @@ class WebService(Management):
                          has_pdf=d.source_kind == 'pdf' and d.document_id in jobs,
                          folder=jobs[d.document_id]['folder'] if d.document_id in jobs else '',
                          has_source_file=d.document_id in jobs and self.converted_source(d.document_id) is not None,
-                         ocr=d.source_kind == 'pdf' and Path(d.source_path).with_suffix('.ocr.json').exists())
+                         ocr=d.source_kind == 'pdf' and Path(d.source_path).with_suffix('.ocr.json').exists(),
+                         parent_document_id=jobs[d.document_id].get('parent_document_id') if d.document_id in jobs else None,
+                         created_at=jobs[d.document_id]['created_at'] if d.document_id in jobs else None,
+                         unreviewed_pages=self._sidecar_summary(Path(d.source_path))['unreviewed']
+                         if d.source_kind == 'pdf' and d.document_id in jobs else 0,
+                         **audio_details(d.document_id))
                     for d in documents]
 
-    def submit(self, dossier_id, filename, content, *, ocr=False, original=None, folder='', fmt=None):
+    def _sidecar_summary(self, pdf):
+        """Résumé du sidecar OCR d'un PDF (pages visées, transcrites, non relues, durées), relu seulement
+        quand le fichier change : la liste des pièces est interrogée toutes les 2,5 s."""
+        from ingestion import reviewed_pages
+        from ocr import sidecar, targets
+        path = sidecar(pdf)
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            return dict(targets=[], transcribed=0, unreviewed=0, seconds=[])
+        key = (stat.st_mtime_ns, stat.st_size)
+        cached = self.sidecar_summaries.get(path)
+        if cached and cached[0] == key:
+            return cached[1]
+        state = json.loads(path.read_text(encoding='utf-8'))
+        wanted = targets(state) if state.get('page_count') or state.get('ocr_pages') else []
+        done = reviewed_pages(dict(state, pages=wanted))
+        transcribed = [page['page'] for page in state.get('pages', [])]
+        summary = dict(targets=wanted, transcribed=len(transcribed),
+                       unreviewed=sum(page not in done for page in transcribed),
+                       seconds=[page['seconds'] for page in state.get('pages', []) if page.get('seconds')])
+        self.sidecar_summaries[path] = (key, summary)
+        return summary
+
+    def ingestion(self, dossier_id):
+        """État de l'ingestion d'un dossier : pièces prêtes, en attente, à régler, OCR en cours et estimation."""
+        import re
+        documents = self.documents(dossier_id)
+        queue = lambda doc: import_queue(doc['job']['stage']) if doc['job'] else None
+        current, left, durations = None, 0, []
+        for doc in documents:
+            if doc['kind'] != 'pdf' or not doc['job']:
+                continue
+            pdf = self.data_path / (doc['document_id'] + '.pdf')
+            summary = self._sidecar_summary(pdf)
+            durations += summary['seconds']
+            if doc['status'] in {'queued', 'running'} and queue(doc) == 'ocr':
+                total = len(summary['targets']) or doc['job'].get('page_count') or 0
+                left += max(0, total - summary['transcribed'])
+                match = re.match(r'OCR : (\d+)/(\d+)', doc['job']['stage'])
+                if doc['status'] == 'running' and match:
+                    current = dict(document_id=doc['document_id'], name=doc['name'],
+                                   page=int(match[1]), pages=int(match[2]))
+        average = sum(durations) / len(durations) if durations else 80
+        return dict(
+            ready=sum(doc['status'] == 'done' for doc in documents),
+            waiting_index=sum(doc['status'] == 'queued' and queue(doc) == 'index' for doc in documents),
+            waiting_ocr=sum(doc['status'] == 'queued' and queue(doc) == 'ocr' for doc in documents),
+            waiting_audio=sum(doc['status'] == 'queued' and queue(doc) == 'audio' for doc in documents),
+            audio_running=next((dict(document_id=doc['document_id'], name=doc['name'], stage=doc['job']['stage'])
+                                for doc in documents if doc['status'] == 'running' and queue(doc) == 'audio'), None),
+            attention=sum(doc['status'] in {'error', 'stopped', 'not_indexed', 'review'} for doc in documents),
+            ocr=current, ocr_pages_left=left, eta_seconds=round(left * average) if left else None)
+
+    def save_import_report(self, dossier_id, root, ignored, duplicates):
+        self.require_dossier(dossier_id)
+        return self.jobs.save_import_report(dossier_id, root, ignored, duplicates)
+
+    def import_reports(self, dossier_id):
+        self.require_dossier(dossier_id)
+        return self.jobs.import_reports(dossier_id)
+
+    def submit(self, dossier_id, filename, content, *, ocr=False, original=None, folder='', fmt=None, parent=None):
         """Enregistre un fichier et le met en file. `fmt` force le circuit (sinon déduit du nom) :
         un courriel donne un document texte et un document par pièce jointe."""
         if ocr and dossier_id != OCR_WORKSPACE:
@@ -182,13 +275,13 @@ class WebService(Management):
             return self.submit_email(dossier_id, filename, stream, folder)
         if fmt == 'html':
             stream, fmt = BytesIO(html_to_text(stream.read()).encode('utf-8')), 'text'
-        # Bureautique et images : l'original est conservé et converti en PDF dans la file d'indexation.
-        converted = Path(filename).suffix.lower() if fmt in {'office', 'image'} else None
+        # Conversions : l'original est conservé, le catalogue référence le PDF ou le texte produit.
+        converted = Path(filename).suffix.lower() if fmt in {'office', 'image', 'audio'} else None
         if converted:
             if not stream.read(1):
                 raise InvalidUpload('Fichier vide.')
             stream.seek(0)
-            kind, text = 'pdf', None
+            kind, text = ('text' if fmt == 'audio' else 'pdf'), None
         else:
             kind, text = inspect_upload(filename, stream)
         if original is not None:
@@ -210,6 +303,9 @@ class WebService(Management):
                     source = catalog.get_document(dossier_id, document_id)
                 if source is None:
                     raise ValueError('La source de cet import est absente du catalogue.')
+                if is_audio(previous['filename']) and self.converted_source(document_id) is None:
+                    suffix = Path(previous['filename']).suffix.lower()
+                    store_upload(self.data_path / f'{document_id}.source{suffix}', stream)
             else:
                 job_id, document_id = str(uuid4()), 'DOC-' + str(uuid4())
                 path = self.data_path / (document_id + ('.pdf' if kind == 'pdf' else '.txt'))
@@ -221,11 +317,15 @@ class WebService(Management):
                     store_upload(self.data_path / f'{document_id}.source{converted}' if converted else path, stream)
                     with Catalog(self.catalog_path) as catalog:
                         catalog.register(documents=[source])
-                    self.jobs.create(job_id, document_id, dossier_id, digest, filename, folder)
+                    self.jobs.create(job_id, document_id, dossier_id, digest, filename, folder, parent)
                 except Exception:
                     if original is not None:
                         self.original_pdf(document_id).unlink(missing_ok=True)
                     raise
+            audio_import = is_audio(previous['filename']) if previous else fmt == 'audio'
+            if audio_import:
+                self.queue_audio(job_id, source)
+                return dict(job=self.jobs.public(self.jobs.get(job_id)), duplicate=False)
             from ocr import sidecar, save
             ocr_path = sidecar(Path(source.source_path))
             if ocr and not ocr_path.exists():
@@ -280,14 +380,15 @@ class WebService(Management):
             name = ''.join(c for c in Path(attachment.name.replace('\\', '/')).name if c.isprintable())
             name = f'{filename} › {name or "piece-jointe"}'[-160:]
             try:
-                child = self.submit(dossier_id, name, attachment.content, folder=folder)
+                child = self.submit(dossier_id, name, attachment.content, folder=folder,
+                                    parent=result['job']['document_id'])
                 result['attachments'].append(dict(name=name, job=child['job'], duplicate=child['duplicate']))
             except ValueError as exc:
                 result['attachments'].append(dict(name=name, error=str(exc)))
         return result
 
     def converted_source(self, document_id):
-        """Fichier d'origine d'un document converti en PDF (bureautique, image), ou None."""
+        """Original d'une pièce convertie (bureautique, image ou audio)."""
         return next(iter(sorted(self.data_path.glob(document_id + '.source.*'))), None)
 
     def queue_ocr(self, job_id, source):
@@ -344,7 +445,7 @@ class WebService(Management):
             if job['status'] not in {'stopped', 'error'} or state.get('ocr_pages') is None:
                 raise ImportInProgressError('Seul un OCR arrêté ou en erreur peut être indexé en l’état.')
             state['approved'] = state['pages']
-            state['reviewed'] = False
+            state['reviewed_pages'] = []
             save(path, state)
             self.queue_index(job_id, source)
         return self.jobs.public(self.jobs.get(job_id))
@@ -375,7 +476,7 @@ class WebService(Management):
         # Dossier d'enquête : indexation directe, signalée « OCR non relu » jusqu'à une relecture validée.
         with self.lock:
             state['approved'] = state['pages']
-            state['reviewed'] = False
+            state['reviewed_pages'] = []
             save(sidecar(Path(source.source_path)), state)
             self.queue_index(job_id, source)
 
@@ -429,7 +530,7 @@ class WebService(Management):
                             page[field] = value
                 state['approved'] = state['pages'] if publish else None
                 if publish:
-                    state['reviewed'] = True
+                    state['reviewed_pages'] = targets(state)
                 if publish and not any(p['transcription'].strip() or p.get('image_description', '').strip()
                                        for p in state['pages']):
                     raise ValueError('Aucune transcription ni description d’image à indexer.')
@@ -448,6 +549,180 @@ class WebService(Management):
                     self.executor.submit(self.process, job['job_id'], source)
         return {'ok': True, 'dossier_id': dossier_id}
 
+    # --- Pages d'une pièce : texte publié, brouillons de correction, relecture page par page ---
+
+    def _piece(self, dossier_id, document_id):
+        """Tâche, PDF et sidecar OCR (ou None) d'une pièce du dossier."""
+        from ocr import sidecar
+        self.require_dossier(dossier_id)
+        job = self.jobs.documents(dossier_id).get(document_id)
+        if not job:
+            raise FileNotFoundError('Document absent de ce dossier.')
+        source = self.source(dossier_id, document_id)
+        if source['kind'] != 'pdf':
+            return job, None, None
+        path = sidecar(Path(source['path']))
+        state = json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
+        return job, Path(source['path']), state
+
+    @staticmethod
+    def _ocr_entry(state, page):
+        from ocr import targets
+        if state is None or page not in targets(state):
+            raise ValueError('Cette page ne vient pas de l’OCR.')
+        entry = next((item for item in state['pages'] if item['page'] == page), None)
+        if entry is None:
+            raise ValueError('Page OCR pas encore transcrite.')
+        published = next((item for item in state.get('approved') or () if item['page'] == page), entry)
+        return entry, published
+
+    def _sync_review(self, document_id, reviewed):
+        """Reporte les pages relues dans l'artefact publié, sans réindexer."""
+        path = self.artifact_path / (document_id + '.json')
+        if not path.is_file():
+            return
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if not data.get('ocr'):
+            return
+        data['ocr']['reviewed_pages'] = [page for page in data['ocr']['pages'] if page in reviewed]
+        temporary = path.with_suffix('.tmp')
+        temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        temporary.replace(path)
+
+    def pages(self, dossier_id, document_id):
+        """Pages physiques d'une pièce PDF : texte publié, origine, relecture et brouillon éventuel."""
+        from ingestion import reviewed_pages
+        from ocr import targets
+        job, pdf, state = self._piece(dossier_id, document_id)
+        if pdf is None:
+            return []
+        ocr_pages = set(targets(state)) if state else set()
+        reviewed = reviewed_pages(dict(state, pages=sorted(ocr_pages))) if state else set()
+        artifact = None
+        if job['status'] == 'done' and (self.artifact_path / (document_id + '.json')).is_file():
+            artifact = self.artifact(dossier_id, document_id)
+        if artifact:
+            physical = [(item['page'], artifact['text'][item['start']:item['end']]) for item in artifact['pages']]
+        else:
+            # Pièce non indexée : seules les pages déjà transcrites sont connues.
+            physical = [(item['page'], item.get('transcription', '')) for item in (state or {}).get('pages', [])]
+        result = []
+        for number, text in physical:
+            if number not in ocr_pages:
+                result.append(dict(page=number, origin='digital', text=text, reviewed=None))
+                continue
+            entry = dict(page=number, origin='ocr', text=text, reviewed=number in reviewed)
+            try:
+                current, published = self._ocr_entry(state, number)
+            except ValueError:
+                current = published = {}
+            entry.update(transcription=published.get('transcription', ''),
+                         observations=published.get('observations', ''),
+                         image_description=published.get('image_description', ''))
+            if current.get('draft'):
+                entry['draft'] = current['draft']
+            if (document_id, number) in self.page_retries:
+                entry['retrying'] = True
+            if (document_id, number) in self.page_errors:
+                entry['error'] = self.page_errors[(document_id, number)]
+            result.append(entry)
+        return result
+
+    def edit_page(self, dossier_id, document_id, page, *, transcription=None, image_description=None,
+                  reviewed=None):
+        """Brouillon de correction d'une page OCR et drapeau de relecture ; rien n'est réindexé."""
+        from ingestion import reviewed_pages
+        from ocr import MAX_IMAGE_DESCRIPTION_LENGTH, sidecar, save, targets
+        if transcription is not None and len(transcription) > MAX_DOCUMENT_CHARACTERS:
+            raise ValueError('Transcription trop longue.')
+        if image_description is not None and len(image_description) > MAX_IMAGE_DESCRIPTION_LENGTH:
+            raise ValueError('Description d’image trop longue.')
+        with self.lock:
+            job, pdf, state = self._piece(dossier_id, document_id)
+            if job['status'] in {'queued', 'running'}:
+                raise ImportInProgressError('La pièce est en cours de traitement.')
+            entry, published = self._ocr_entry(state, page)
+            if transcription is not None or image_description is not None:
+                draft = dict(entry.get('draft') or dict(transcription=published.get('transcription', ''),
+                                                       image_description=published.get('image_description', '')))
+                if transcription is not None:
+                    draft['transcription'] = transcription
+                if image_description is not None:
+                    draft['image_description'] = image_description
+                if draft == dict(transcription=published.get('transcription', ''),
+                                 image_description=published.get('image_description', '')):
+                    entry.pop('draft', None)
+                    entry.pop('draft_source', None)
+                else:
+                    entry['draft'] = draft
+            if reviewed is not None:
+                done = reviewed_pages(dict(state, pages=targets(state)))
+                done = done | {page} if reviewed else done - {page}
+                state['reviewed_pages'] = [number for number in targets(state) if number in done]
+                self._sync_review(document_id, set(state['reviewed_pages']))
+            save(sidecar(pdf), state)
+        return next(item for item in self.pages(dossier_id, document_id) if item['page'] == page)
+
+    def publish_drafts(self, dossier_id, document_id):
+        """Applique les brouillons, marque ces pages relues et réindexe la pièce une seule fois."""
+        from ingestion import reviewed_pages
+        from ocr import sidecar, save, targets
+        with self.lock:
+            job, pdf, state = self._piece(dossier_id, document_id)
+            if job['status'] in {'queued', 'running'} or any(key[0] == document_id for key in self.page_retries):
+                raise ImportInProgressError('La pièce est en cours de traitement.')
+            drafted = [entry for entry in (state or {}).get('pages', []) if entry.get('draft')]
+            if not drafted:
+                raise ValueError('Aucune correction à publier.')
+            state['revisions'].append([{key: entry.get(key, '') for key in
+                                        ('page', 'transcription', 'image_description')} for entry in drafted])
+            for entry in drafted:
+                entry.update(entry.pop('draft'))
+                entry.update(entry.pop('draft_source', {}))
+            state['approved'] = state['pages']
+            done = reviewed_pages(dict(state, pages=targets(state))) | {entry['page'] for entry in drafted}
+            state['reviewed_pages'] = [number for number in targets(state) if number in done]
+            save(sidecar(pdf), state)
+            with Catalog(self.catalog_path, read_only=True) as catalog:
+                source = catalog.get_document(dossier_id, document_id)
+            self.queue_index(job['job_id'], source)
+        return self.jobs.public(self.jobs.get(job['job_id']))
+
+    def retry_page(self, dossier_id, document_id, page):
+        """Nouvelle lecture OCR d'une page, dans la file OCR ; son résultat devient un brouillon."""
+        with self.lock:
+            job, pdf, state = self._piece(dossier_id, document_id)
+            if job['status'] in {'queued', 'running'} or (document_id, page) in self.page_retries:
+                raise ImportInProgressError('La pièce est en cours de traitement.')
+            self._ocr_entry(state, page)
+            self.page_retries.add((document_id, page))
+            self.page_errors.pop((document_id, page), None)
+        self.ocr_executor.submit(self._retry_page, document_id, pdf, page, self.jobs.language(dossier_id))
+        return {'ok': True}
+
+    def _retry_page(self, document_id, pdf, page, language):
+        import ocr
+        from ingestion import reviewed_pages
+        key = (document_id, page)
+        try:
+            result = ocr.transcribe_page(pdf, page, language=language, should_stop=lambda: self.closing)
+            with self.lock:
+                path = ocr.sidecar(pdf)
+                state = json.loads(path.read_text(encoding='utf-8'))
+                entry, _ = self._ocr_entry(state, page)
+                entry['draft'] = dict(transcription=result['transcription'],
+                                      image_description=result.get('image_description', ''))
+                entry['draft_source'] = dict(observations=result.get('observations', ''), raw=result.get('raw', ''))
+                done = reviewed_pages(dict(state, pages=ocr.targets(state))) - {page}
+                state['reviewed_pages'] = [number for number in ocr.targets(state) if number in done]
+                self._sync_review(document_id, done)
+                ocr.save(path, state)
+        except Exception:
+            log.warning('Échec de la relecture OCR de la page %s de %s', page, document_id)
+            self.page_errors[key] = 'La nouvelle lecture de la page a échoué. Vérifiez le modèle OCR et le tunnel.'
+        finally:
+            self.page_retries.discard(key)
+
     def process(self, job_id, source):
         def progress(stage):
             self.jobs.update(job_id, status='running', stage=stage)
@@ -464,11 +739,12 @@ class WebService(Management):
                 if not ocr_path.exists():
                     progress('Recherche des pages scannées')
                     from pdf_extraction import extract_pdf
-                    empty = extract_pdf(Path(source.source_path), allow_empty=True).empty_pages
-                    if empty:
+                    import ocr
+                    selected = ocr.pages_to_transcribe(extract_pdf(Path(source.source_path), allow_empty=True))
+                    if selected:
                         with self.lock:
-                            save(ocr_path, dict(pages=[], revisions=[], approved=None, ocr_pages=empty,
-                                                reviewed=False))
+                            save(ocr_path, dict(pages=[], revisions=[], approved=None, ocr_pages=selected,
+                                                reviewed_pages=[]))
                             self.queue_ocr(job_id, source)
                         return
             progress('Chargement du modèle d’embedding')
@@ -484,11 +760,18 @@ class WebService(Management):
                                 filter=models.Filter(must=[models.FieldCondition(key='document_id',
                                     match=models.MatchValue(value=source.document_id))])), wait=True)
                         self.passages.add(passages, encoder)
+            audio_metadata = None
+            state_path = audio.state_path(source.source_path)
+            if source.source_kind == 'text' and state_path.is_file():
+                state = json.loads(state_path.read_text(encoding='utf-8'))
+                content, audio_metadata = audio.render(state)
+                audio.save(Path(source.source_path), content)
             pages, count, warning = ingest_pdf(
                 Path(source.source_path), source, self.llm, embedder, LockedIndex(),
                 self.artifact_path / (source.document_id + '.json'), progress, model_lock=self.lock,
                 coherent=self.index_config.coherent,
                 document_language=self.jobs.language(source.dossier_id),
+                audio=audio_metadata,
             )
             self.jobs.update(job_id, status='done', stage='Terminé', page_count=pages,
                              passage_count=count, warning=warning)
@@ -537,6 +820,8 @@ class WebService(Management):
             hit['content_kind'] = p.content_kind
         if ocr_unreviewed(artifact, p.page_start, p.page_end):
             hit['ocr_unreviewed'] = True
+        if artifact.get('audio'):
+            hit.update(start=p.start, end=p.end, **audio.search_metadata(artifact['audio'], p.start))
         if hit['kind'] == 'text' and self.original_pdf(p.document_id).is_file():
             starts = transcript_page_starts(source_text)
             last = bisect_right(starts, p.end - 1)
@@ -734,7 +1019,7 @@ class WebService(Management):
         with self.lock:
             self.require_dossier(dossier_id)
             source = self.source(dossier_id, document_id)
-            if source['kind'] != 'text' or document_id not in self.jobs.documents(dossier_id):
+            if source['kind'] != 'text' or source.get('audio') or document_id not in self.jobs.documents(dossier_id):
                 raise ValueError('Le rattachement requiert une transcription textuelle importée.')
             page_count = self.validate_original_pdf(source['text'], stream)
             self.store_original_pdf(document_id, stream)
@@ -767,6 +1052,18 @@ class WebService(Management):
                     name = Path(job['filename']).stem.removesuffix(' - transcription') + '.pdf'
                     return dict(kind='pdf', path=original, name=name)
                 return dict(kind='text')
+            if is_audio(job['filename']):
+                if job['status'] != 'done':
+                    raise FileNotFoundError('Transcription audio indisponible.')
+                artifact = self.artifact(dossier_id, document_id)
+                metadata = artifact['audio']
+                text = artifact['text']
+                cues = [dict(index=cue['index'], start=cue['start'], end=cue['end'],
+                             start_ms=cue['start_ms'], end_ms=cue['end_ms'],
+                             text=text[cue['start']:cue['end']]) for cue in metadata['cues']]
+                return dict(kind='text', text=text, name=job['filename'],
+                            audio=dict(model=metadata['model'], reviewed=metadata['reviewed'],
+                                       revision=metadata['revision'], cues=cues))
             from text_extraction import decode_text
             return dict(kind='text', text=decode_text(path.read_bytes()), name=job['filename'])
         if path.suffix == '.json':

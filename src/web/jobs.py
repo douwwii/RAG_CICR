@@ -1,5 +1,6 @@
 """Journal persistant ; les connexions SQLite restent propres à chaque thread."""
 from contextlib import contextmanager
+import json
 from pathlib import Path
 import sqlite3
 
@@ -26,9 +27,19 @@ class JobRepository:
                 db.execute("ALTER TABLE jobs ADD COLUMN folder TEXT NOT NULL DEFAULT ''")
             db.execute('CREATE TABLE IF NOT EXISTS folders (dossier_id TEXT NOT NULL, path TEXT NOT NULL, '
                        'PRIMARY KEY (dossier_id, path))')
+            # Pièce jointe : courriel dont elle provient (vide pour toute autre pièce).
+            if 'parent_document_id' not in {r['name'] for r in db.execute('PRAGMA table_info(jobs)')}:
+                db.execute('ALTER TABLE jobs ADD COLUMN parent_document_id TEXT')
+            # Bilans des imports de dossiers : fichiers ignorés et doublons, conservés pour l'onglet Pièces.
+            db.execute('CREATE TABLE IF NOT EXISTS import_reports (report_id INTEGER PRIMARY KEY AUTOINCREMENT, '
+                       "dossier_id TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')), "
+                       'root TEXT NOT NULL, ignored TEXT NOT NULL, duplicates TEXT NOT NULL)')
             # Un OCR interrompu garde ses pages terminées dans le sidecar : il reste à reprendre.
             db.execute("UPDATE jobs SET status='stopped', stage='OCR interrompu', error=NULL "
                        "WHERE status IN ('queued','running') AND stage LIKE 'OCR%'")
+            db.execute("UPDATE jobs SET status='error', stage='Audio interrompu', "
+                       "error='Transcription interrompue. Réessayez depuis la fiche de la pièce.' "
+                       "WHERE status IN ('queued','running') AND stage LIKE 'Audio%'")
             db.execute("UPDATE jobs SET status='error', stage='Interrompu', error='Le serveur a été arrêté pendant cet import. Réimportez le fichier pour réessayer.' WHERE status IN ('queued','running')")
 
     @contextmanager
@@ -60,11 +71,12 @@ class JobRepository:
             row = db.execute('SELECT * FROM jobs WHERE dossier_id=? AND digest=?', (dossier_id, digest)).fetchone()
             return dict(row) if row else None
 
-    def create(self, job_id, document_id, dossier_id, digest, filename, folder=''):
+    def create(self, job_id, document_id, dossier_id, digest, filename, folder='', parent_document_id=None):
         with self.connection() as db:
-            db.execute('INSERT INTO jobs(job_id,document_id,dossier_id,digest,filename,status,stage,folder) '
-                       'VALUES(?,?,?,?,?,?,?,?)',
-                       (job_id, document_id, dossier_id, digest, filename, 'queued', 'En attente', folder))
+            db.execute('INSERT INTO jobs(job_id,document_id,dossier_id,digest,filename,status,stage,folder,'
+                       'parent_document_id) VALUES(?,?,?,?,?,?,?,?,?)',
+                       (job_id, document_id, dossier_id, digest, filename, 'queued', 'En attente', folder,
+                        parent_document_id))
             if folder:
                 from web.folders import create_folder
                 create_folder(self, dossier_id, folder, db=db)
@@ -75,6 +87,26 @@ class JobRepository:
             raise ValueError('Mise à jour de tâche invalide.')
         with self.connection() as db:
             db.execute('UPDATE jobs SET ' + ','.join(f'{k}=?' for k in values) + ' WHERE job_id=?', (*values.values(), job_id))
+
+    REPORTS_KEPT = 20
+
+    def save_import_report(self, dossier_id, root, ignored, duplicates):
+        with self.connection() as db:
+            cursor = db.execute('INSERT INTO import_reports(dossier_id, root, ignored, duplicates) VALUES(?,?,?,?)',
+                                (dossier_id, root, json.dumps(ignored, ensure_ascii=False),
+                                 json.dumps(duplicates, ensure_ascii=False)))
+            db.execute('DELETE FROM import_reports WHERE dossier_id=? AND report_id NOT IN (SELECT report_id '
+                       'FROM import_reports WHERE dossier_id=? ORDER BY report_id DESC LIMIT ?)',
+                       (dossier_id, dossier_id, self.REPORTS_KEPT))
+            report_id = cursor.lastrowid
+        return next(r for r in self.import_reports(dossier_id) if r['report_id'] == report_id)
+
+    def import_reports(self, dossier_id):
+        with self.connection() as db:
+            rows = db.execute('SELECT * FROM import_reports WHERE dossier_id=? ORDER BY report_id DESC',
+                              (dossier_id,)).fetchall()
+        return [dict(dict(row), ignored=json.loads(row['ignored']), duplicates=json.loads(row['duplicates']))
+                for row in rows]
 
     @staticmethod
     def public(job):
