@@ -64,6 +64,7 @@ Variables facultatives, à définir **avant** le démarrage :
 | `SPOC_OLLAMA_URL` | URL locale du tunnel | `http://127.0.0.1:11435` |
 | `SPOC_OLLAMA_MODEL` | Modèle Qwen | `qwen4:35b-a3b-nvfp4` |
 | `SPOC_OCR_URL`, `SPOC_OCR_MODEL` | Serveur et modèle vision de l’OCR | même tunnel, `qwen4:35b-a3b-nvfp4` |
+| `SPOC_OCR_PARALLEL` | Pages OCR envoyées ensemble au serveur | `2` |
 | `SPOC_RERANK_CANDIDATES` | Candidats par défaut côté serveur (1 à 100) | 50 |
 | `SPOC_SEGMENTATION` | Découpage des PDF : `copy` (Qwen recopie le texte, points de coupe en secours) ou `cuts` (points de coupe d’emblée, sans recopie) | `copy` |
 | `SPOC_WEB_DATA` | Répertoire de travail web | `web_data/` |
@@ -102,7 +103,7 @@ Les passages trop longs sont subdivisés avec le tokenizer de BGE-M3, sans tronc
 
 ### Durée des imports
 
-La segmentation Qwen et l’OCR attendent sans délai local, indépendamment des délais des recherches. Une panne de connexion ou une limite du serveur distant peut toujours interrompre le traitement. Une page d’OCR dont la réponse recommence au début est coupée après sa première série de sections ; une autre génération qui boucle peut rester en cours jusqu’à « Arrêter l’OCR ». Pour l’audio, chaque conversion dispose de dix minutes et la transcription de trois heures.
+La segmentation Qwen attend sans délai local, indépendamment des délais des recherches. L’OCR n’a pas de durée maximale par page, mais un serveur resté muet dix minutes (connexion perdue, par exemple) fait redemander la page une fois, puis placer la pièce dans « à régler » ; « Reprendre l’OCR » repart de cette page. Une panne de connexion ou une limite du serveur distant peut toujours interrompre le traitement. Une page d’OCR dont la réponse recommence au début est coupée après sa première série de sections. Une réponse qui répète sans fin un motif court (par exemple « [illegible] ») ou dépasse 40 000 caractères est coupée : la page garde le texte lu avant la boucle et une observation « Answer cut by Sillage », puis l’OCR continue ; la page reste « OCR non relu » et peut être relue. Pour l’audio, chaque conversion dispose de dix minutes et la transcription de trois heures.
 
 ### Transcription audio
 
@@ -214,7 +215,7 @@ API : `GET` et `POST /api/dossiers/{id}/overview`, `GET` et `POST /api/dossiers/
 
 ## OCR
 
-L’OCR utilise le modèle vision Qwen 4 (`SPOC_OCR_MODEL`), sur le serveur du tunnel. Les pages sont rendues une à une à 200 DPI et lues séquentiellement ; chaque page terminée est sauvegardée. Comptez environ 80 secondes par page, dont 50 à 75 secondes fixes par appel au serveur ([mesure](wiki/Sources.md#décisions-issues-des-mesures-passées)).
+L’OCR utilise le modèle vision Qwen 4 (`SPOC_OCR_MODEL`), sur le serveur du tunnel. Les pages sont rendues à 200 DPI (2 400 px au plus) et envoyées deux à la fois au serveur (`SPOC_OCR_PARALLEL`) ; chaque page terminée est sauvegardée, dans l’ordre des pages. Une page dont l’image PNG dépasse 1 Mo (scan au grain, photos) part en JPEG qualité 90 : le tunnel la transmet trois à quatre fois plus vite. Comptez environ 15 à 20 secondes par page, davantage si le serveur GPU est partagé ([mesure](wiki/Sources.md#décisions-issues-des-mesures-passées)).
 
 **Dans un dossier d’enquête**, l’OCR est automatique : un scan, une photo ou un PDF dont au moins une page n’a pas de texte numérique est transcrit en entier dès l’import, puis indexé sans relecture préalable. Seul un PDF entièrement numérique n’est pas transcrit : une page numérique d’un document en partie scanné est souvent une image avec une couche de texte incomplète. Une pièce importée avant ce changement, dont l’OCR n’est pas terminé (en attente ou arrêté), est transcrite en entier à son démarrage ou à sa reprise, en gardant les pages déjà lues ; une pièce déjà prête garde son OCR des seules pages sans texte : la réimporter pour transcrire tout le document. Les résultats de recherche issus de ces pages portent la mention **OCR non relu**. Depuis le menu de la pièce :
 

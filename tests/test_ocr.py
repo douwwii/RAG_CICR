@@ -13,6 +13,14 @@ import test_web
 from test_summaries import Model as SummaryModel
 from test_web import pdf_bytes
 
+# Les tests de reprise et d'arrêt comptent les appels page après page : une page à la fois ici ;
+# les tests du parallélisme fixent eux-mêmes deux pages.
+_one_page = patch('ocr.PARALLEL_PAGES', 1)
+def setUpModule():
+    _one_page.start()
+def tearDownModule():
+    _one_page.stop()
+
 class FakeInkling:
     config = OllamaConfig(model_name='inkling-test')
     def __init__(self, fail=None):
@@ -32,7 +40,7 @@ class FakeInkling:
 class OCRTests(unittest.TestCase):
     def test_unlimited_generation_reaches_the_transport(self):
         llm = ocr_client()
-        self.assertIsNone(llm.config.timeout_seconds)
+        # Le délai du client borne le silence entre deux morceaux du flux, pas la durée de la réponse.
         self.assertEqual(llm.config.num_predict, -1)
         with tempfile.TemporaryDirectory() as directory:
             pdf = Path(directory) / 'scan.pdf'
@@ -131,6 +139,100 @@ class OCRTests(unittest.TestCase):
             self.assertEqual(state['pages'][0], completed)
             self.assertEqual(state['config']['num_predict'], -1)
 
+    def test_two_pages_are_read_at_once_and_saved_in_order(self):
+        # Mesure du 15 déc. 2026 : deux pages à la fois, environ 1,6 fois plus de pages à l'heure.
+        import threading
+        class Parallel(FakeInkling):
+            def __init__(self):
+                super().__init__()
+                self.lock, self.running, self.most = threading.Lock(), 0, 0
+            def _request(self, path, payload):
+                with self.lock:
+                    self.running += 1
+                    self.most = max(self.most, self.running)
+                time.sleep(0.15)
+                with self.lock:
+                    self.running -= 1
+                    self.calls += 1
+                page = payload['messages'][1]['content']
+                return dict(done=True, done_reason='stop', message=dict(content=json.dumps(dict(
+                    transcription='Texte. ' + page, observations='', image_description=''))))
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('a', 'b', 'c', 'd', 'e'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            transport = Parallel()
+            with patch('ocr.PARALLEL_PAGES', 2):
+                state = transcribe(pdf, lambda _: None, transport=transport, renderer=lambda *_: b'image')
+            self.assertEqual(transport.most, 2)
+            self.assertEqual([page['page'] for page in state['pages']], [1, 2, 3, 4, 5])
+            saved = json.loads(sidecar(pdf).read_text())
+            self.assertEqual([page['page'] for page in saved['pages']], [1, 2, 3, 4, 5])
+
+    def test_a_failed_page_keeps_the_page_read_alongside(self):
+        import threading
+        class OneFails(FakeInkling):
+            def _request(self, path, payload):
+                page = payload['messages'][1]['content']
+                if page == 'Physical page 2.':
+                    raise TimeoutError()
+                time.sleep(0.1)
+                return super()._request(path, payload)
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('a', 'b', 'c'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            with patch('ocr.PARALLEL_PAGES', 2), self.assertRaises(TimeoutError):
+                transcribe(pdf, lambda _: None, transport=OneFails(), renderer=lambda *_: b'image')
+            saved = json.loads(sidecar(pdf).read_text())
+            self.assertIn(1, [page['page'] for page in saved['pages']])
+            self.assertNotIn(2, [page['page'] for page in saved['pages']])
+
+    def test_a_stop_with_two_pages_in_progress_keeps_finished_pages_and_starts_no_other(self):
+        from ocr import OCRStopped
+        class Steady(FakeInkling):
+            def _request(self, path, payload):
+                time.sleep(0.1)
+                return super()._request(path, payload)
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('a', 'b', 'c', 'd', 'e', 'f'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            transport = Steady()
+            stop = lambda: bool(json.loads(sidecar(pdf).read_text())['pages'])  # arrêt dès la 1re page finie
+            with patch('ocr.PARALLEL_PAGES', 2), self.assertRaises(OCRStopped):
+                transcribe(pdf, lambda _: None, transport=transport, renderer=lambda *_: b'image', should_stop=stop)
+            saved = [page['page'] for page in json.loads(sidecar(pdf).read_text())['pages']]
+            self.assertEqual(saved, sorted(saved))
+            self.assertLessEqual(transport.calls, 2)
+            self.assertIn(1, saved)
+
+    def test_a_light_page_stays_png_and_a_heavy_page_is_sent_as_jpeg(self):
+        # Une page scannée pèse 3 Mo en PNG : le tunnel vers Qwen mettait 10 à 30 s à la transmettre.
+        from ocr import render
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'page.pdf'
+            pdf.write_bytes(pdf_bytes('Texte court.'))
+            self.assertTrue(render(pdf, 1).startswith(b'\x89PNG'))
+            with patch('ocr.JPEG_ABOVE_BYTES', 0):
+                self.assertTrue(render(pdf, 1).startswith(b'\xff\xd8'))
+
+    def test_a_new_network_timeout_keeps_the_pages_already_transcribed(self):
+        # Le délai réseau ne change pas le contenu lu : le modifier ne doit pas relancer l'OCR à zéro.
+        with tempfile.TemporaryDirectory() as directory:
+            pdf = Path(directory) / 'scan.pdf'
+            pdf.write_bytes(pdf_bytes('one', 'two', 'three'))
+            save(sidecar(pdf), dict(pages=[], revisions=[], approved=None))
+            failing = FakeInkling(fail=2)
+            failing.config = failing.config.model_copy(update={'timeout_seconds': None})
+            with self.assertRaises(TimeoutError):
+                transcribe(pdf, lambda _: None, transport=failing, renderer=lambda *_: b'image')
+            resumed = FakeInkling()
+            resumed.config = resumed.config.model_copy(update={'timeout_seconds': 600})
+            state = transcribe(pdf, lambda _: None, transport=resumed, renderer=lambda *_: b'image')
+            self.assertEqual(resumed.calls, 2)
+            self.assertEqual([page['page'] for page in state['pages']], [1, 2, 3])
+
     def test_checkpoint_resume_and_approved_pages(self):
         with tempfile.TemporaryDirectory() as directory:
             pdf = Path(directory) / 'scan.pdf'
@@ -174,6 +276,50 @@ class OCRTests(unittest.TestCase):
         self.assertEqual(parse_page(response['message']['content'], require_description=True).transcription, 'Texte.')
         self.assertLess(len(consumed), 3 * len(series))
 
+    def endless(self, head, chunk):
+        consumed = []
+        class Endless:
+            def __iter__(self):
+                yield json.dumps(dict(message=dict(content=head), done=False)).encode()
+                for index in range(100_000):
+                    consumed.append(index)
+                    yield json.dumps(dict(message=dict(content=chunk(index)), done=False)).encode()
+            def __enter__(self): return self
+            def __exit__(self, *_): return False
+        return Endless(), consumed
+
+    def test_a_line_repeated_without_end_is_cut_and_the_page_kept(self):
+        # Mancha 1, page 47 : Qwen 4 écrivait « [illegible] » à l'infini et bloquait l'OCR des heures.
+        from ocr import stream_chat
+        # Flux caractère par caractère : la coupure tombe n'importe où dans le motif.
+        stream, consumed = self.endless('## Transcription\n\nLigne lisible.', lambda index: '\n[illegible]'[index % 12])
+        with patch('ocr.urlopen', return_value=stream):
+            response = stream_chat(ocr_client(), dict(stream=True), None)
+        self.assertLess(len(consumed), 1500)
+        self.assertEqual(response['done_reason'], 'stop')
+        page = parse_page(response['message']['content'], require_description=True)
+        self.assertEqual(page.transcription, 'Ligne lisible.\n[illegible]')
+        self.assertIn('[illegible]', page.observations)
+        self.assertEqual(page.image_description, '')
+
+    def test_a_repetition_cut_mid_pattern_keeps_one_whole_occurrence(self):
+        from ocr import endless_repetition
+        text = 'MARTÍNEZ MANCHA' + '\n[illegible]' * 80 + '\n[ill'
+        end, unit = endless_repetition(text)
+        self.assertEqual(text[:end], 'MARTÍNEZ MANCHA\n[illegible]')
+        self.assertEqual(unit.strip(), '[illegible]')
+        self.assertIsNone(endless_repetition('Texte ordinaire, ' * 3 + '-' * 30))
+
+    def test_an_endless_answer_without_repetition_is_cut_at_the_length_limit(self):
+        from ocr import MAX_PAGE_CHARACTERS, stream_chat
+        stream, consumed = self.endless('## Transcription\n\n', lambda index: f'mot{index} ')
+        with patch('ocr.urlopen', return_value=stream):
+            response = stream_chat(ocr_client(), dict(stream=True), None)
+        page = parse_page(response['message']['content'], require_description=True)
+        self.assertLessEqual(len(page.transcription), MAX_PAGE_CHARACTERS)
+        self.assertTrue(page.observations)
+        self.assertLess(len(consumed), 20_000)
+
     def test_stop_request_interrupts_the_page_in_progress(self):
         from ocr import OCRStopped, stream_chat
         chunks = [json.dumps(dict(message=dict(content='mot '), done=False)).encode()] * 50
@@ -184,6 +330,35 @@ class OCRTests(unittest.TestCase):
         calls = []
         with patch('ocr.urlopen', return_value=Slow()), self.assertRaises(OCRStopped):
             stream_chat(ocr_client(), dict(stream=True), lambda: calls.append(1) or len(calls) > 3)
+
+    def test_a_silent_ocr_server_fails_the_page_instead_of_blocking_forever(self):
+        # Connexion perdue pendant une page : Sillage attendait sans fin, OCR bloqué pendant des heures.
+        import socket, threading
+        from ocr import read_page
+        from ollama_client import OllamaClient
+        server = socket.socket()
+        server.bind(('127.0.0.1', 0))
+        server.listen()
+        held = []
+        def accept():
+            while True:
+                try:
+                    held.append(server.accept()[0])  # connexion acceptée, aucune réponse
+                except OSError:
+                    return
+        threading.Thread(target=accept, daemon=True).start()
+        llm = OllamaClient(OllamaConfig(base_url=f'http://127.0.0.1:{server.getsockname()[1]}',
+                                        model_name='qwen-test', timeout_seconds=0.3, num_predict=-1))
+        started = time.monotonic()
+        try:
+            with self.assertRaisesRegex(ValueError, 'ne répond plus'):
+                read_page(llm, 'prompt', 1, b'image')
+        finally:
+            server.close()
+            for connection in held:
+                connection.close()
+        self.assertLess(time.monotonic() - started, 5)
+        self.assertEqual(len(held), 2)  # la page est redemandée une fois
 
     def test_qwen4_is_the_default_ocr_model(self):
         with patch.dict('os.environ', {}, clear=False) as env:

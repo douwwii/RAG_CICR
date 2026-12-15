@@ -21,5 +21,7 @@ class ImportTimeoutTests(unittest.TestCase):
                 self.assertIsNone(segment.call_args.args[2].config.timeout_seconds)
                 self.assertEqual(client.config.timeout_seconds, 1.0)
 
-    def test_ocr_client_has_no_response_deadline(self):
-        self.assertIsNone(ocr.client().config.timeout_seconds)
+    def test_ocr_client_only_bounds_the_server_silence(self):
+        # Flux OCR : le délai porte sur l'attente de chaque morceau, jamais sur la durée de la réponse.
+        self.assertEqual(ocr.client().config.timeout_seconds, ocr.SILENCE_SECONDS)
+        self.assertEqual(ocr.client().config.num_predict, -1)

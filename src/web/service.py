@@ -241,7 +241,8 @@ class WebService(Management, AudioImports):
                 if doc['status'] == 'running' and match:
                     current = dict(document_id=doc['document_id'], name=doc['name'],
                                    page=int(match[1]), pages=int(match[2]))
-        average = sum(durations) / len(durations) if durations else 80
+        # À défaut de page faite dans le dossier : débit mesuré le 15 déc. 2026, deux pages à la fois.
+        average = sum(durations) / len(durations) if durations else 15
         return dict(
             ready=sum(doc['status'] == 'done' for doc in documents),
             waiting_index=sum(doc['status'] == 'queued' and queue(doc) == 'index' for doc in documents),

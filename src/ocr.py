@@ -1,5 +1,6 @@
 """OCR par modèle vision (Qwen 4 par défaut) : sources durables indépendantes de la génération d'index."""
 import base64
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -9,6 +10,7 @@ import re
 import subprocess
 import time
 from tempfile import TemporaryDirectory
+from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from pydantic import BaseModel, ConfigDict, Field, StrictStr
@@ -22,6 +24,17 @@ from prompt_languages import language_name
 
 MAX_IMAGE_DESCRIPTION_LENGTH = 2000
 DEFAULT_OCR_MODEL = 'qwen4:35b-a3b-nvfp4'
+# Pas de durée maximale pour une réponse, seulement pour un silence du serveur OCR (attente du GPU
+# partagé et chargement du modèle compris) : au-delà, la connexion est tenue pour perdue et la page
+# redemandée une fois, au lieu d'attendre sans fin.
+SILENCE_SECONDS = 600
+# Une page dense fait quelques milliers de caractères : au-delà, la réponse est tenue pour une boucle.
+MAX_PAGE_CHARACTERS = 40_000
+# Image de page au-delà de laquelle le JPEG remplace le PNG (mesure du 15 déc. 2026, wiki/Sources.md).
+JPEG_ABOVE_BYTES = 1_000_000
+# Pages envoyées ensemble au serveur OCR (mesure du 15 déc. 2026 : environ 1,6 fois plus de pages à
+# l'heure à deux ; à trois, pas de gain).
+PARALLEL_PAGES = int(os.environ.get('SPOC_OCR_PARALLEL', '2'))
 SECTIONS = ['Transcription', 'Observations', 'Image descriptions']
 
 
@@ -88,7 +101,7 @@ def client():
     return OllamaClient(OllamaConfig(
         base_url=os.environ.get('SPOC_OCR_URL', 'http://127.0.0.1:11435'),
         model_name=os.environ.get('SPOC_OCR_MODEL', DEFAULT_OCR_MODEL),
-        timeout_seconds=None, num_predict=-1, think=False))
+        timeout_seconds=SILENCE_SECONDS, num_predict=-1, think=False))
 
 
 def pages_to_transcribe(extraction):
@@ -121,15 +134,20 @@ def session(transport=None, language=None):
 
 
 def render(pdf, number, renderer=None):
-    """Image PNG d'une page physique, rendue par Poppler à 200 DPI."""
+    """Image d'une page physique, rendue par Poppler à 200 DPI (2400 px au plus) : PNG sans perte, sauf
+    au-delà de `JPEG_ABOVE_BYTES` (page scannée au grain ou aux photos) où le JPEG qualité 90, même
+    résolution, est 3 à 4 fois plus léger à transmettre par le tunnel."""
     if renderer:
         return renderer(pdf, number)
     with TemporaryDirectory(prefix='sillage-ocr-') as directory:
         target = Path(directory) / 'page'
-        subprocess.run(['pdftoppm', '-f', str(number), '-l', str(number), '-r', '200',
-            '-scale-to', '2400', '-singlefile', '-png', str(pdf), str(target)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return target.with_suffix('.png').read_bytes()
+        def page(*options):
+            subprocess.run(['pdftoppm', '-f', str(number), '-l', str(number), '-r', '200',
+                '-scale-to', '2400', '-singlefile', *options, str(pdf), str(target)],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return target.with_suffix('.png' if options[0] == '-png' else '.jpg').read_bytes()
+        image = page('-png')
+        return image if len(image) <= JPEG_ABOVE_BYTES else page('-jpeg', '-jpegopt', 'quality=90')
 
 
 def transcribe_page(pdf, page, *, transport=None, renderer=None, language=None, should_stop=None):
@@ -159,9 +177,13 @@ def transcribe(pdf, progress, *, transport=None, renderer=None, language=None, s
         raise ValueError('Pages OCR invalides.')
 
     def fingerprint_of(pages, capped=False):
-        config = llm.config.model_dump()
+        # Le délai réseau ne change pas ce qui est lu : il reste hors de l'empreinte (valeur historique
+        # None), sinon le modifier relancerait toutes les transcriptions à zéro.
+        config = dict(llm.config.model_dump(), timeout_seconds=None)
         if capped:
             config = dict(config, num_predict=16384)
+        # Étiquette de rendu inchangée par le passage au JPEG des pages lourdes : les pages déjà lues
+        # restent valables et une reprise ne repart pas de zéro.
         inputs = [pdf_digest, digest, prompt, config, 'pdftoppm-200dpi-scale2400-v1']
         # Les transcriptions complètes antérieures gardent leur empreinte ; une sélection y ajoute ses pages.
         if pages is not None:
@@ -205,23 +227,52 @@ def transcribe(pdf, progress, *, transport=None, renderer=None, language=None, s
         todo = [(index, state['pages'][index]['page'])]
     else:
         todo = [(None, number) for number in wanted if number not in set(done)]
-    for index, number in todo:
-        if should_stop and should_stop():
-            raise OCRStopped()
-        rank = index + 1 if index is not None else len(state['pages']) + 1
-        progress(f'OCR : {rank}/{len(wanted)}')
-        started = time.perf_counter()
-        image = render(pdf, number, renderer)
-        page, raw = read_page(llm, prompt, number, image, should_stop=should_stop)
-        # Durée de la page (rendu et lecture) : sert à estimer le temps restant d'un OCR.
-        result = dict(page=number, **page.model_dump(), raw=raw, seconds=round(time.perf_counter() - started, 3))
-        if index is not None:
-            state['revisions'].append(dict(page=number, previous=state['pages'][index]))
-            state['pages'][index] = result
-        else:
-            state['pages'] = sorted([*state['pages'], result], key=lambda item: item['page'])
-        state.pop('retry_page', None)
-        save(path, state)
+
+    def read(number):
+        return read_page(llm, prompt, number, render(pdf, number, renderer), should_stop=should_stop)
+
+    # PARALLEL_PAGES pages en cours à la fois : l'envoi d'une image et la lecture de l'autre se
+    # recouvrent, et le serveur écrit deux transcriptions ensemble. Les résultats sont enregistrés
+    # ici seulement, dans l'ordre des pages, quel que soit l'ordre d'arrivée.
+    queue, pending, failure = iter(todo), {}, None
+    last = time.perf_counter()
+    with ThreadPoolExecutor(max_workers=PARALLEL_PAGES) as pool:
+        def submit():
+            nonlocal failure
+            if failure is not None or (should_stop and should_stop()):
+                failure = failure or OCRStopped()
+                return
+            for index, number in queue:
+                rank = index + 1 if index is not None else len(state['pages']) + len(pending) + 1
+                progress(f'OCR : {rank}/{len(wanted)}')
+                pending[pool.submit(read, number)] = (index, number)
+                return
+        for _ in range(PARALLEL_PAGES):
+            submit()
+        while pending:
+            finished, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in finished:
+                index, number = pending.pop(future)
+                try:
+                    page, raw = future.result()
+                except BaseException as error:
+                    # Une page en échec n'efface pas celle lue à côté : on attend sa fin.
+                    failure = failure or error
+                    continue
+                # Durée depuis la page précédente terminée : le débit réel, pour estimer le temps restant.
+                now = time.perf_counter()
+                result = dict(page=number, **page.model_dump(), raw=raw, seconds=round(now - last, 3))
+                last = now
+                if index is not None:
+                    state['revisions'].append(dict(page=number, previous=state['pages'][index]))
+                    state['pages'][index] = result
+                else:
+                    state['pages'] = sorted([*state['pages'], result], key=lambda item: item['page'])
+                state.pop('retry_page', None)
+                save(path, state)
+                submit()
+    if failure is not None:
+        raise failure
     return state
 
 
@@ -235,13 +286,43 @@ def repeated_series(text):
     return text[:again.start()] if again else None
 
 
+def endless_repetition(text, longest=200, minimum=600, times=20):
+    """(fin de la première occurrence, motif) si le texte finit par un motif court répété sans fin,
+    sinon None. Qwen 4 peut écrire « [illegible] » à l'infini sur une page difficile."""
+    for size in range(1, longest + 1):
+        count = max(times, -(-minimum // size))
+        unit = text[-size:]
+        if len(text) < count * size or not text.endswith(unit * count):
+            continue
+        # Remonter caractère par caractère tant que le texte reste périodique : la coupure du flux
+        # tombe n'importe où dans le motif, la première occurrence gardée doit être entière.
+        start = len(text) - count * size
+        while start > 0 and text[start - 1] == text[start - 1 + size]:
+            start -= 1
+        return start + size, text[start:start + size]
+    return None
+
+
+def closed_answer(text, note):
+    """Réponse coupée par Sillage : sections manquantes ajoutées, la coupure signalée en observation."""
+    text = text.rstrip()
+    heading = re.compile(r'^##[ \t]+Observations[ \t]*\r?$', flags=re.MULTILINE)
+    if heading.search(text):
+        text = heading.sub(lambda match: f'{match.group(0)}\n\n{note}', text, count=1)
+    else:
+        text += f'\n\n## Observations\n\n{note}'
+    if not re.search(r'^##[ \t]+Image descriptions[ \t]*\r?$', text, flags=re.MULTILINE):
+        text += '\n\n## Image descriptions\n'
+    return dict(done=True, done_reason='stop', message=dict(role='assistant', content=text))
+
+
 def stream_chat(llm, payload, should_stop):
     """Appel en flux : coupe une réponse qui se répète et interrompt la page en cours si l'arrêt est
     demandé (la connexion fermée, Ollama abandonne la génération)."""
     request = Request(llm.config.base_url.rstrip('/') + '/api/chat',
                       data=json.dumps(payload, ensure_ascii=False).encode('utf-8'),
                       headers={'Content-Type': 'application/json'})
-    text = ''
+    text, checked = '', 0
     with urlopen(request, timeout=llm.config.timeout_seconds) as response:
         for line in response:
             if should_stop and should_stop():
@@ -257,6 +338,15 @@ def stream_chat(llm, payload, should_stop):
                 return dict(chunk, message=dict(role='assistant', content=text))
             if '#' in piece and (cut := repeated_series(text)) is not None:
                 return dict(done=True, done_reason='stop', message=dict(role='assistant', content=cut))
+            if len(text) - checked >= 200:
+                checked = len(text)
+                if (loop := endless_repetition(text)) is not None:
+                    end, unit = loop
+                    return closed_answer(text[:end], 'Answer cut by Sillage: the model kept repeating '
+                                         f'“{unit.strip()[:80]}”. Check this page against the original.')
+            if len(text) > MAX_PAGE_CHARACTERS:
+                return closed_answer(text[:MAX_PAGE_CHARACTERS], 'Answer cut by Sillage: too long for one '
+                                     'page. Check this page against the original.')
     raise ValueError('Réponse OCR interrompue.')
 
 
@@ -272,8 +362,15 @@ def read_page(llm, prompt, number, image, attempts=2, should_stop=None):
             dict(role='user', content=f'Physical page {number}.',
                  images=[base64.b64encode(image).decode()])])
     for attempt in range(attempts):
-        response = (stream_chat(llm, payload, should_stop) if streamed
-                    else llm._request('/api/chat', payload))
+        try:
+            response = (stream_chat(llm, payload, should_stop) if streamed
+                        else llm._request('/api/chat', payload))
+        except (TimeoutError, ConnectionError, URLError):
+            if not streamed or attempt == attempts - 1:
+                if streamed:
+                    raise ValueError('Le serveur OCR ne répond plus. Reprenez l’OCR de cette pièce.')
+                raise
+            continue
         try:
             if response.get('done') is not True or response.get('done_reason') == 'length':
                 raise ValueError('Réponse OCR incomplète. Réessayez cette page.')
