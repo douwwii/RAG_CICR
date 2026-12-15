@@ -18,6 +18,9 @@ PROMPT = (Path(__file__).resolve().parents[1] / 'prompts/reranking/v4-english.tx
 MAX_INPUT_BYTES = 60000
 MAX_FULL_TEXT_SELECTION = 12
 _GATE = BoundedSemaphore(1)
+# Attente maximale du reranker, occupé par une recherche précédente dont l'appel Qwen en cours doit finir.
+GATE_WAIT_SECONDS = 150
+SUPERSEDED = 'Recherche remplacée par une plus récente.'
 Label = Literal['direct', 'partial', 'context', 'unrelated']
 Coverage = Literal['direct', 'partial', 'context', 'none', 'contradictory']
 
@@ -113,7 +116,8 @@ def cache_key(question, candidates, limit, model, *, document_language=None):
 
 
 def rerank(client, question, candidates, *, limit=5, input_budget=MAX_INPUT_BYTES,
-           document_language=None, seconds_per_extra_candidate=0):
+           document_language=None, seconds_per_extra_candidate=0, should_stop=None):
+    """`should_stop` : signal d'une recherche plus récente ; l'appel s'arrête avant son prochain appel à Qwen."""
     bundle = prompts_for(document_language) if document_language is not None else None
     if not 1 <= limit <= 100 or len(candidates) > 100:
         raise ValueError('Cent résultats maximum et cent candidats maximum.')
@@ -152,6 +156,8 @@ def rerank(client, question, candidates, *, limit=5, input_budget=MAX_INPUT_BYTE
         budget = max(2048, size * 64) if compact else max(4096, size * 512)
 
         def generate_proposal(instructions, response_schema, token_budget):
+            if should_stop is not None and should_stop():
+                raise ValueError(SUPERSEDED)
             model_client = client
             if isinstance(client, OllamaClient):
                 config = client.config
@@ -200,8 +206,12 @@ def rerank(client, question, candidates, *, limit=5, input_budget=MAX_INPUT_BYTE
                     for choice in proposal.selected]
         return proposal.model_copy(update={'selected': selected})
     try:
-        if not _GATE.acquire(timeout=5):
-            raise ValueError('Le reranker est occupé.')
+        waited = monotonic()
+        while not _GATE.acquire(timeout=1):
+            if should_stop is not None and should_stop():
+                raise ValueError(SUPERSEDED)
+            if monotonic() - waited > GATE_WAIT_SECONDS:
+                raise ValueError('Le reranker est occupé.')
         try:
             many_results = min(limit, len(candidates)) > MAX_FULL_TEXT_SELECTION
             groups, group = [], []

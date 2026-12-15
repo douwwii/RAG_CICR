@@ -9,6 +9,7 @@ import time
 from urllib.request import urlopen
 
 from ollama_client import OllamaClient
+from qwen_priority import Background
 from prompt_languages import output_rule
 from segmentation_schemas import GenerationError
 from summaries import (PROMPT, QUESTION_PROMPT, SummaryStore, answer_question, build_node, fingerprint,
@@ -209,7 +210,8 @@ class GeneralService:
         revision = snapshot['revision']
         try:
             # Les thèmes peuvent dépasser 1 800 jetons (Qwen 4 sur le banc Mancha, 10 décembre 2026).
-            client = self.client(background=True, timeout=180.0, num_predict=4096)
+            # La préparation cède la place aux recherches avant chacun de ses appels à Qwen.
+            client = Background(self.client(background=True, timeout=180.0, num_predict=4096))
             store = self.scoped(snapshot['dossier'])
             args = (store, client)
             language, profile = snapshot['language'], snapshot['profile']

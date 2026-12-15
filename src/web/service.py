@@ -912,8 +912,17 @@ class WebService(Management, AudioImports):
             # Keep cosine order for the fallback; membership retains the diversity.
             return sorted(selected, key=lambda r: r['score'], reverse=True)
 
-    def search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None, diversify=False,
-                        analysis=True, offset=0, prefix=False, folder=None):
+    def search_analysis(self, dossier_id, question, top_k=5, *, mode='semantic', analysis=True, **options):
+        """Recherche. Analysée par Qwen, elle passe avant la préparation des dossiers et arrête la précédente."""
+        if mode == 'exact' or not analysis:
+            return self._search_analysis(dossier_id, question, top_k, mode=mode, analysis=analysis, **options)
+        from qwen_priority import search
+        with search() as stop:
+            return self._search_analysis(dossier_id, question, top_k, mode=mode, analysis=analysis,
+                                         should_stop=stop.is_set, **options)
+
+    def _search_analysis(self, dossier_id, question, top_k=5, *, candidate_k=None, mode='semantic', document_ids=None,
+                         diversify=False, analysis=True, offset=0, prefix=False, folder=None, should_stop=None):
         if not 1 <= top_k <= 100:
             raise ValueError('Entre 1 et 100 résultats sont requis.')
         if folder:
@@ -970,7 +979,8 @@ class WebService(Management, AudioImports):
         if isinstance(client, OllamaClient):
             client = OllamaClient(client.config.model_copy(update={'timeout_seconds': 600.0}))
         response = rerank(client, question, candidates, limit=top_k,
-                          document_language=document_language, seconds_per_extra_candidate=15)
+                          document_language=document_language, seconds_per_extra_candidate=15,
+                          should_stop=should_stop)
         response['reranking']['cached'] = False
         response['retrieval'] = dict(mode=mode, document_ids=document_ids, diversify=diversify)
         if response['reranking']['status'] == 'applied':

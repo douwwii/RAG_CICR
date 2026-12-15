@@ -12,6 +12,7 @@ from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ollama_client import OllamaClient
+from qwen_priority import Background
 from prompt_languages import output_rule
 from segmentation_schemas import GenerationError
 from summaries import fingerprint
@@ -298,7 +299,7 @@ class ChronologyService:
         general = self.service.general
         dossier, revision = snapshot['dossier'], self.revision(snapshot)
         try:
-            client = self.client()
+            client = Background(self.client())
             store = general.scoped(dossier)
             language, profile = snapshot['language'], snapshot['profile']
             mentions, artifacts = [], {}

@@ -121,7 +121,8 @@ La question est reformulée par Qwen, encodée par BGE-M3, puis comparée aux pa
 - **Diversifier les documents** (`diversify`, désactivé par défaut) : réserve la moitié du budget de candidats aux meilleurs passages globaux et le reste au meilleur passage de chaque autre document.
 - **Reformulation** : des contrôles conservateurs (noms, nombres, négation, incertitude) peuvent la refuser ; la question originale est alors utilisée.
 - **Reranking** : Qwen attribue à chaque passage retenu une catégorie (`direct`, `partial`, `context`, `unrelated`) et une justification facultative. Les textes affichés restent ceux de la source. Les candidats sont jugés par lots ; au-delà de 12 résultats, la fusion finale s’appuie sur les jugements des lots, avec un avertissement.
-- **Repli** : réponse invalide, délai ou modèle occupé donnent le classement cosinus avec un avertissement, sans bilan.
+- **Priorité** : une recherche analysée passe avant la préparation du dossier (synthèse, chronologie, noms), qui reprend ensuite ; un appel de préparation déjà envoyé à Qwen finit d’abord. Une nouvelle recherche arrête la précédente, même abandonnée dans l’interface, avant son prochain appel à Qwen.
+- **Repli** : réponse invalide, délai ou reclassement encore occupé au bout de 150 s donnent le classement cosinus avec l’avertissement « Analyse automatique indisponible », sans bilan.
 - **Recherche rapide** (`analysis: false`) : ni reformulation ni jugement Qwen ; la question est encodée telle quelle et les passages sont classés par similarité. Réponse immédiate, `reranking.status = "skipped"`, sans bilan ni catégories. Utile quand Qwen est indisponible.
 - **Cache** : les 32 dernières analyses réussies sont gardées en mémoire ; redémarrer le backend le vide.
 
