@@ -325,12 +325,49 @@ class CutSegmentationTests(unittest.TestCase):
                                   coherent=True, cut_prompt='Coupe')
         self.assertEqual(result.document.status, 'validated')
         self.assertEqual(result.document.passages[0].text, self.TEXT)
-        client = Scripted('{"passages":[]}', '{"passages":[]}')
+        # Coupes illisibles puis recopie refusée : repli sur le document intégral.
+        client = Scripted('{"passages":[]}', '{"passages":[]}', self.REWRITTEN, self.REWRITTEN)
         result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
-                                  cut_prompt='Coupe', method='cuts')
+                                  coherent=True, cut_prompt='Coupe', method='cuts')
         self.assertEqual(result.document.status, 'fallback')
-        self.assertEqual([(a.error, a.method) for a in result.attempts], [('structure', 'cuts')] * 2)
+        self.assertEqual([(a.error, a.method) for a in result.attempts],
+                         [('structure', 'cuts')] * 2 + [('fidelity', None)] * 2)
         self.assertEqual(result.document.passages[0].text, self.TEXT)
+
+    def test_copy_rescues_cuts_that_were_refused_or_truncated(self):
+        copied = {'passages': [{'title': 'Audience', 'text': self.TEXT}]}
+        for failure in (['{"passages":[]}', '{"passages":[]}'], [GenerationError('truncated', 'Sortie interrompue.')]):
+            with self.subTest(failure=failure):
+                client = Scripted(*failure, copied)
+                result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                          restore_separators=True, coherent=True, cut_prompt='Coupe', method='cuts')
+                self.assertEqual(result.document.status, 'validated')
+                self.assertEqual([p.title for p in result.document.passages], ['Audience'])
+                self.assertEqual(result.document.passages[0].text, self.TEXT)
+                self.assertEqual([call[0] for call in client.calls], ['Coupe'] * len(failure) + ['Découpe'])
+                self.assertEqual(result.attempts[-1].method, None)
+
+    def test_copy_does_not_rescue_cuts_after_a_transport_failure(self):
+        client = Scripted(GenerationError('timeout', 'Délai dépassé.'))
+        result = segment_document(self.TEXT, SOURCE, client, prompt='Découpe', prompt_version='v1',
+                                  coherent=True, cut_prompt='Coupe', method='cuts')
+        self.assertEqual((result.document.status, len(client.calls)), ('fallback', 1))
+
+    def test_window_whose_cuts_failed_is_rescued_by_copy_on_the_next_import(self):
+        import tempfile
+        from long_segmentation import segment_long_document
+        text = self.TEXT * 3
+        with tempfile.TemporaryDirectory() as directory:
+            options = dict(prompt='Découpe', prompt_version='v1', checkpoint_dir=Path(directory),
+                           progress=lambda message: None, coherent=True, cut_prompt='Coupe', method='cuts')
+            failed = Scripted('{"passages":[]}', '{"passages":[]}', self.REWRITTEN, self.REWRITTEN)
+            first = segment_long_document(text, SOURCE, failed, **options)
+            self.assertEqual(first.document.status, 'fallback')
+            client = Scripted({'passages': [{'title': 'Audience', 'text': text}]})
+            second = segment_long_document(text, SOURCE, client, **options)
+            self.assertEqual(second.document.status, 'validated')
+            self.assertEqual([call[0] for call in client.calls], ['Découpe'])
+            self.assertEqual(''.join(p.text for p in second.document.passages), text)
 
     def test_window_left_in_fallback_is_rescued_on_the_next_import_without_copying_again(self):
         import tempfile

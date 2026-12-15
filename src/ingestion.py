@@ -51,20 +51,21 @@ def ingest_pdf(path, source, client, embedder, index, artifact_path: Path, progr
     elif extracted.text.strip():
         progress('Découpage thématique par Qwen')
         root = Path(__file__).resolve().parents[1]
-        prompt_version = 'v5-english' if coherent else 'v2-exemples'
-        prompt = (root / f'prompts/segmentation/{prompt_version}.txt').read_text(encoding='utf-8')
-        retry_prompt = None
-        cut_prompt = (root / 'prompts/segmentation/cuts-v2-english.txt').read_text(encoding='utf-8')
-        if document_language is not None:
+        # « cuts » (défaut) : points de coupe, recopie en secours. « copy » : recopie, points de coupe en secours.
+        method = os.environ.get('SPOC_SEGMENTATION', 'cuts')
+        if method not in ('copy', 'cuts'):
+            raise ValueError('SPOC_SEGMENTATION doit valoir « copy » ou « cuts ».')
+        if document_language is None:
+            prompt_version = 'v5-english'
+            prompt = (root / 'prompts/segmentation/v5-english.txt').read_text(encoding='utf-8')
+            retry_prompt = None
+            cut_prompt = (root / 'prompts/segmentation/cuts-v2-english.txt').read_text(encoding='utf-8')
+        else:
             bundle = prompts_for(document_language)
             prompt = bundle['segmentation']
             retry_prompt = bundle['segmentation_retry']
             cut_prompt = bundle['segmentation_cuts']
             prompt_version = f'case-{PROMPT_SET}-{document_language}'
-        # « copy » : Qwen recopie le texte, les points de coupe servent de secours. « cuts » : points de coupe d'emblée.
-        method = os.environ.get('SPOC_SEGMENTATION', 'copy')
-        if method not in ('copy', 'cuts'):
-            raise ValueError('SPOC_SEGMENTATION doit valoir « copy » ou « cuts ».')
         if method == 'cuts':
             prompt_version += '+cuts-v2'
         if windowed:

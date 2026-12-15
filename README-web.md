@@ -66,7 +66,7 @@ Variables facultatives, à définir **avant** le démarrage :
 | `SPOC_OCR_URL`, `SPOC_OCR_MODEL` | Serveur et modèle vision de l’OCR | même tunnel, `qwen4:35b-a3b-nvfp4` |
 | `SPOC_OCR_PARALLEL` | Pages OCR envoyées ensemble au serveur | `2` |
 | `SPOC_RERANK_CANDIDATES` | Candidats par défaut côté serveur (1 à 100) | 50 |
-| `SPOC_SEGMENTATION` | Découpage des PDF : `copy` (Qwen recopie le texte, points de coupe en secours) ou `cuts` (points de coupe d’emblée, sans recopie) | `copy` |
+| `SPOC_SEGMENTATION` | Découpage des PDF : `cuts` (points de coupe, recopie du texte en secours) ou `copy` (Qwen recopie le texte, points de coupe en secours) | `cuts` |
 | `SPOC_WEB_DATA` | Répertoire de travail web | `web_data/` |
 
 Ne pas changer `SPOC_WEB_DATA` sur une session alimentée : le catalogue et les chemins du manifeste ne suivent pas.
@@ -163,7 +163,7 @@ La réponse ajoute `exact` (reformulation utilisée, termes obligatoires, mots r
 
 Toutes les consignes sont rédigées en anglais ; chacune nomme la langue attendue en sortie (règle commune dans [prompt_languages.py](src/prompt_languages.py)). Les réponses obtenues depuis l’interface (questions générales, analyse documentaire, traduction) sont dans la langue de l’interface ; un appel API sans langue répond en anglais. La synthèse, les libellés de la chronologie et des noms suivent la langue du dossier, anglais si elle n’est pas définie. L’OCR décrit les images dans la langue du dossier. L’interface démarre en anglais tant qu’aucune langue n’a été choisie.
 
-Les versions précédentes (reformulation V5, segmentation V4, points de coupe V1, reranking V3, OCR V3 et jeux `prompts/case_languages/v1/`), celles des mesures indexées dans les [sources](wiki/Sources.md), ont été retirées du dépôt ; elles restent dans l’historique git (commit `5401dc4`). Le passage à l’anglais n’a pas été mesuré. Le prompt [V2 exemples](prompts/segmentation/v2-exemples.txt) ne sert qu’au profil de compatibilité sans manifeste. Modifier un prompt ne redécoupe pas les documents déjà indexés ; il fait recalculer la synthèse, la chronologie et les noms à la prochaine préparation, et reprend depuis le début une numérisation OCR en cours (la précédente reste consultable).
+Les versions précédentes (reformulation V5, segmentation V4, points de coupe V1, reranking V3, OCR V3 et jeux `prompts/case_languages/v1/`), celles des mesures indexées dans les [sources](wiki/Sources.md), ont été retirées du dépôt ; elles restent dans l’historique git (commit `5401dc4`). Le passage à l’anglais n’a pas été mesuré. Le prompt V2 exemples, qui servait au profil de compatibilité sans manifeste, est retiré : ce profil utilise aussi la segmentation V5. Modifier un prompt ne redécoupe pas les documents déjà indexés ; il fait recalculer la synthèse, la chronologie et les noms à la prochaine préparation, et reprend depuis le début une numérisation OCR en cours (la précédente reste consultable).
 
 ### Langue majoritaire du dossier
 

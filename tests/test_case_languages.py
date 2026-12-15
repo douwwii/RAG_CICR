@@ -147,8 +147,8 @@ class CaseLanguageTests(unittest.TestCase):
                     self.assertEqual(segment.call_args.kwargs['prompt'], prompts_for(language)['segmentation'])
                     self.assertEqual(segment.call_args.kwargs['retry_prompt'], prompts_for(language)['segmentation_retry'])
                     self.assertEqual(segment.call_args.kwargs['cut_prompt'], prompts_for(language)['segmentation_cuts'])
-                    self.assertEqual(segment.call_args.kwargs['method'], 'copy')
-                    self.assertEqual(segment.call_args.kwargs['prompt_version'], f'case-v2-{language}')
+                    self.assertEqual(segment.call_args.kwargs['method'], 'cuts')
+                    self.assertEqual(segment.call_args.kwargs['prompt_version'], f'case-v2-{language}+cuts-v2')
 
     def test_localized_segmentation_repair_keeps_exact_source(self):
         source = DocumentMetadata(document_id='DOC', dossier_id='A', source_kind='pdf', source_path='source.pdf')

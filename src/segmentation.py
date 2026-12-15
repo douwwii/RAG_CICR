@@ -57,55 +57,61 @@ def cut_attempt(text: str, client: SegmentationClient, cut_prompt: str):
     return passages, SegmentationAttempt(elapsed_seconds=elapsed, generation=generation, method='cuts')
 
 
-def rescue_with_cuts(run: SegmentationRun, text: str, client: SegmentationClient, cut_prompt: str | None) -> SegmentationRun:
-    """Redemander seulement les points de coupe quand la recopie a été refusée ou tronquée.
+def _failed(run: SegmentationRun) -> bool:
+    """Repli dû au modèle (réponse refusée ou tronquée), pas à une panne de transport."""
+    return run.document.status == 'fallback' and not any(a.error in TRANSPORT for a in run.attempts)
 
-    Une panne de transport n'est pas rattrapée ici : l'import échoue et reprendra.
-    """
-    if not cut_prompt or run.document.status != 'fallback' or any(a.error in TRANSPORT for a in run.attempts):
-        return run
-    passages, attempt = cut_attempt(text, client, cut_prompt)
-    attempts = [*run.attempts, attempt]
+
+def _validated(run: SegmentationRun, passages, attempts) -> SegmentationRun:
     if passages is None:
         return run.model_copy(update={'attempts': attempts})
     document = SegmentedDocument(source=run.document.source, status='validated', passages=passages)
     return run.model_copy(update={'document': document, 'attempts': attempts})
 
 
-def segment_document(
-    text: str,
-    source: DocumentMetadata,
-    client: SegmentationClient,
-    *,
-    prompt: str,
-    prompt_version: str,
-    retry_invalid: bool = True,
-    restore_separators: bool = False,
-    coherent: bool = False,
-    retry_prompt: str | None = None,
-    cut_prompt: str | None = None,
-    method: str = 'copy',
-) -> SegmentationRun:
-    """Découper un texte. `method='copy'` : Qwen recopie le texte, avec les points de coupe en secours
-    si `cut_prompt` est fourni. `method='cuts'` : points de coupe d'emblée, sans recopie."""
-    if not text or not prompt.strip() or not prompt_version.strip():
-        raise ValueError('Le texte, le prompt et sa version sont requis.')
-    if method not in ('copy', 'cuts') or (method == 'cuts' and not cut_prompt):
-        raise ValueError('Méthode de découpage inconnue ou consigne de coupe absente.')
-    source_digest = sha256(text.encode('utf-8')).hexdigest()
-    prompt_digest = sha256((cut_prompt if method == 'cuts' else prompt).encode('utf-8')).hexdigest()
+def rescue_with_cuts(run: SegmentationRun, text: str, client: SegmentationClient, cut_prompt: str | None) -> SegmentationRun:
+    """Redemander seulement les points de coupe quand la recopie a été refusée ou tronquée.
+
+    Une panne de transport n'est pas rattrapée ici : l'import échoue et reprendra.
+    """
+    if not cut_prompt or not _failed(run):
+        return run
+    passages, attempt = cut_attempt(text, client, cut_prompt)
+    return _validated(run, passages, [*run.attempts, attempt])
+
+
+def rescue_with_copy(run: SegmentationRun, text: str, client: SegmentationClient, *, prompt: str,
+                     retry_prompt: str | None = None, coherent: bool = False, restore_separators: bool = False,
+                     retry_invalid: bool = True) -> SegmentationRun:
+    """Faire recopier le texte quand les points de coupe ont été refusés ou tronqués.
+
+    Une panne de transport n'est pas rattrapée ici : l'import échoue et reprendra.
+    """
+    if not _failed(run):
+        return run
+    passages, attempts = _copy_attempts(text, client, prompt=prompt, retry_prompt=retry_prompt, coherent=coherent,
+                                        restore_separators=restore_separators, retry_invalid=retry_invalid)
+    return _validated(run, passages, [*run.attempts, *attempts])
+
+
+def _cut_attempts(text, client, cut_prompt, *, retry_invalid):
+    """Points de coupe, redemandés une fois si la réponse est mal structurée."""
+    attempts, passages = [], None
+    for _ in range(2 if retry_invalid else 1):
+        passages, attempt = cut_attempt(text, client, cut_prompt)
+        attempts.append(attempt)
+        if passages is not None or attempt.error != 'structure':
+            break
+    return passages, attempts
+
+
+def _copy_attempts(text, client, *, prompt, retry_prompt, coherent, restore_separators, retry_invalid):
+    """Recopie du texte par Qwen, redemandée une fois si elle est refusée."""
     schema = SegmentationProposal.model_json_schema()
     attempts = []
-    passages = None
     system_prompt = prompt
     shown = text.translate(JSON_SAFE)
     for _ in range(2 if retry_invalid else 1):
-        if method == 'cuts':
-            passages, attempt = cut_attempt(text, client, cut_prompt)
-            attempts.append(attempt)
-            if passages is not None or attempt.error != 'structure':
-                break
-            continue
         started = monotonic()
         try:
             generation = client.generate(system_prompt, shown, schema)
@@ -139,17 +145,50 @@ def segment_document(
                 )
         else:
             attempts.append(SegmentationAttempt(elapsed_seconds=elapsed, generation=generation))
-            break
+            return passages, attempts
+    return None, attempts
 
-    status = 'validated' if passages is not None else 'fallback'
+
+def segment_document(
+    text: str,
+    source: DocumentMetadata,
+    client: SegmentationClient,
+    *,
+    prompt: str,
+    prompt_version: str,
+    retry_invalid: bool = True,
+    restore_separators: bool = False,
+    coherent: bool = False,
+    retry_prompt: str | None = None,
+    cut_prompt: str | None = None,
+    method: str = 'copy',
+) -> SegmentationRun:
+    """Découper un texte, l'autre méthode servant de secours si la première est refusée ou tronquée.
+
+    `method='cuts'` : points de coupe d'emblée, recopie en secours. `method='copy'` : recopie, avec
+    les points de coupe en secours si `cut_prompt` est fourni.
+    """
+    if not text or not prompt.strip() or not prompt_version.strip():
+        raise ValueError('Le texte, le prompt et sa version sont requis.')
+    if method not in ('copy', 'cuts') or (method == 'cuts' and not cut_prompt):
+        raise ValueError('Méthode de découpage inconnue ou consigne de coupe absente.')
+    copy_options = dict(prompt=prompt, retry_prompt=retry_prompt, coherent=coherent,
+                        restore_separators=restore_separators, retry_invalid=retry_invalid)
+    if method == 'cuts':
+        passages, attempts = _cut_attempts(text, client, cut_prompt, retry_invalid=retry_invalid)
+    else:
+        passages, attempts = _copy_attempts(text, client, **copy_options)
     document = SegmentedDocument(
-        source=source, status=status,
+        source=source, status='validated' if passages is not None else 'fallback',
         passages=passages if passages is not None else [
             Passage(title='Document intégral', text=text, start=0, end=len(text)),
         ],
     )
     run = SegmentationRun(
-        document=document, prompt_version=prompt_version, prompt_sha256=prompt_digest,
-        source_sha256=source_digest, attempts=attempts,
+        document=document, prompt_version=prompt_version,
+        prompt_sha256=sha256((cut_prompt if method == 'cuts' else prompt).encode('utf-8')).hexdigest(),
+        source_sha256=sha256(text.encode('utf-8')).hexdigest(), attempts=attempts,
     )
-    return rescue_with_cuts(run, text, client, cut_prompt) if method == 'copy' else run
+    if method == 'cuts':
+        return rescue_with_copy(run, text, client, **copy_options)
+    return rescue_with_cuts(run, text, client, cut_prompt)

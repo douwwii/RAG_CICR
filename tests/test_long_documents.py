@@ -1,9 +1,11 @@
 """Conservation, chevauchement, reprise et ingestion PDF longue sans LLM distant."""
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from qdrant_client import QdrantClient
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
@@ -103,8 +105,10 @@ class LongDocumentTests(unittest.TestCase):
         database = QdrantClient(':memory:')
         self.addCleanup(database.close)
         artifact = self.root/'artifact.json'
-        pages, count, warning = ingest_pdf(path, self.source, Client(truncate=2), encoder, PassageIndex(database),
-                                           artifact, lambda _: None)
+        # Troncature d'une recopie : la méthode par recopie doit être demandée explicitement.
+        with patch.dict(os.environ, {'SPOC_SEGMENTATION': 'copy'}):
+            pages, count, warning = ingest_pdf(path, self.source, Client(truncate=2), encoder,
+                                               PassageIndex(database), artifact, lambda _: None)
         self.assertEqual(pages, 40)
         self.assertIn('limite de génération', warning)
         self.assertNotIn('tunnel', warning)

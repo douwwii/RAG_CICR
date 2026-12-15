@@ -71,6 +71,8 @@ class TestModel(FakeModel):
 
 class ExactLLM:
     def generate(self, system_prompt, text, schema):
+        if 'Cut' in schema.get('$defs', {}):  # points de coupe : un seul passage dès l'unité 1
+            return Generation(content=json.dumps({'passages': [{'start': 1, 'title': 'Information du document'}]}))
         return Generation(content=json.dumps({'passages': [{'title': 'Information du document', 'text': text.strip()}]}))
 
 
@@ -624,13 +626,13 @@ class WebTests(unittest.TestCase):
                 data = json.loads(text)
                 self.assertEqual(data['question'], question)
                 return Generation(content=json.dumps(proposal(data['candidates'][:data['select_count']])))
-            self.assertEqual(prompt, prompts_for('en')['segmentation'])
-            return Generation(content=json.dumps({'passages': [{'title': 'Source', 'text': text}]}))
+            self.assertEqual(prompt, prompts_for('en')['segmentation_cuts'])
+            return Generation(content=json.dumps({'passages': [{'start': 1, 'title': 'Source'}]}))
         with patch.object(self.service.llm, 'generate', side_effect=generate):
             job = self.wait(self.upload().json()['job'])
             self.assertEqual(job['status'], 'done', job)
             artifact = self.service.artifact('A', job['document_id'])
-            self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v2-en')
+            self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v2-en+cuts-v2')
             with patch.object(self.encoder, 'embed_query', wraps=self.encoder.embed_query) as encode:
                 response = self.client.post('/api/dossiers/A/search', json={'question': question})
                 self.assertEqual(response.status_code, 200, response.text)

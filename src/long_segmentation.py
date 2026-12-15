@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 
-from segmentation import rescue_with_cuts, segment_document
+from segmentation import rescue_with_copy, rescue_with_cuts, segment_document
 from segmentation_schemas import Passage, SegmentedDocument, SegmentationRun
 
 CORE = 6000
@@ -60,9 +60,11 @@ def segment_long_document(text, source, client, *, prompt, prompt_version,
             run = segment_document(text[left:right], source, client, prompt=prompt,
                                    prompt_version=prompt_version, restore_separators=True, coherent=coherent,
                                    retry_prompt=retry_prompt, cut_prompt=cut_prompt, method=method)
-        elif method == 'copy' and run.document.status == 'fallback' and cut_prompt:
+        elif run.document.status == 'fallback' and (cut_prompt or method == 'cuts'):
             # Fenêtre restée en repli lors d'un import antérieur : seul le secours est retenté.
-            rescued = rescue_with_cuts(run, text[left:right], client, cut_prompt)
+            rescued = (rescue_with_copy(run, text[left:right], client, prompt=prompt, retry_prompt=retry_prompt,
+                                        coherent=coherent, restore_separators=True)
+                       if method == 'cuts' else rescue_with_cuts(run, text[left:right], client, cut_prompt))
             if any(a.error in TRANSPORT for a in rescued.attempts[len(run.attempts):]):
                 raise ValueError('Qwen interrompu : vérifiez le tunnel puis réimportez le même PDF pour reprendre.')
             fresh = rescued.document.status == 'validated'

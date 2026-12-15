@@ -106,9 +106,9 @@ class MigrationTests(unittest.TestCase):
         client.generate.side_effect = ExactLLM().generate
         with patch('web.migrate_index.load_field_records', return_value=self.records):
             config, _, _ = build_index(data, self.catalog, embedder=self.encoder, llm=client)
-        self.assertEqual(client.generate.call_args.args[0], prompts_for('es')['segmentation'])
+        self.assertEqual(client.generate.call_args.args[0], prompts_for('es')['segmentation_cuts'])
         artifact = json.loads((config.artifact_path / (job['document_id'] + '.json')).read_text())
-        self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v2-es')
+        self.assertEqual(artifact['segmentation']['prompt_version'], 'case-v2-es+cuts-v2')
         self.assertEqual(''.join(p['text'] for p in artifact['passages']), artifact['text'])
 
     def test_rebuild_preserves_audio_cues_and_uses_original_digest(self):
