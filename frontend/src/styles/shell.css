@@ -445,7 +445,7 @@
 }
 
 /* Les sous-parties d’une vue (masquées tour à tour) gardent le rythme vertical. */
-.view > div:not(.search-modes):not(.view-loading) {
+.view > div:not(.view-loading) {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);

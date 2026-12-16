@@ -5,7 +5,7 @@ Sillage permet d’importer un dossier complet de pièces (PDF, bureautique, pho
 | Pour… | Parcours |
 |---|---|
 | Trouver un passage exact | [Recherche sémantique](README-web.md#recherche-sémantique) dans les documents indexés du dossier |
-| Interroger plusieurs pièces ou déposer un fichier pour une question | [Analyse documentaire](README-web.md#analyse-documentaire) avec citations par pièce |
+| Relever toutes les mentions dans des pièces choisies | [Relevé complet](README-web.md#relevé-complet) avec citations par pièce, depuis Rechercher |
 | Obtenir une vue d’ensemble du dossier | [Vue d’ensemble](README-web.md#vue-densemble) avec synthèses et réponses sourcées |
 | Importer un dossier de pièces | [Imports](README-web.md#imports) : formats pris en charge, bilan avant envoi, sous-dossiers |
 | Transcrire un scan ou une photo | [OCR](README-web.md#ocr) Qwen 4 automatique, mention « OCR non relu », arrêt et reprise ; relecture page par page à tout moment |

@@ -24,7 +24,7 @@ Révisée le 7 décembre 2026 à partir du code versionné. Le profil de référ
 | Reformulation, reranking et transport LLM | [query_rewriting.py](../src/query_rewriting.py), [reranking.py](../src/reranking.py), [ollama_client.py](../src/ollama_client.py), [qwen_priority.py](../src/qwen_priority.py) |
 | Relevé des noms, occurrences exactes et profils | [names.py](../src/web/names.py), [tests](../tests/test_names.py), [DetectedNames.tsx](../frontend/src/components/workspace/DetectedNames.tsx), [ProfileView.tsx](../frontend/src/components/workspace/ProfileView.tsx), [NamesCard.tsx](../frontend/src/components/NamesCard.tsx), [guide](../README-web.md#noms-relevés-et-profils) |
 | Synthèses et questions générales | [general.py](../src/web/general.py), [summaries.py](../src/summaries.py), [GeneralPanel.tsx](../frontend/src/components/GeneralPanel.tsx) |
-| Analyse documentaire et citations | [document_analysis.py](../src/web/document_analysis.py), [DocumentAnalysisPanel.tsx](../frontend/src/components/DocumentAnalysisPanel.tsx) |
+| Analyse documentaire (Relevé complet) et citations | [document_analysis.py](../src/web/document_analysis.py), [useDocumentSurvey.ts](../frontend/src/hooks/useDocumentSurvey.ts), [SurveyResults.tsx](../frontend/src/components/SurveyResults.tsx) |
 | Traduction et consultation des sources | [excerpt_translation.py](../src/excerpt_translation.py), [ExcerptTranslations.tsx](../frontend/src/components/ExcerptTranslations.tsx), [SourceViewer.tsx](../frontend/src/components/SourceViewer.tsx) |
 | Langue majoritaire du dossier et consignes Qwen | [prompt_languages.py](../src/prompt_languages.py), [consignes versionnées](../prompts/case_languages/v2/case.json), [réglage persistant](../src/web/jobs.py) |
 | Carnet de l’enquêteur : passages épinglés, notes, protagonistes, relations, événements, journal des recherches, export, rapport et sauvegarde | [workspace.py](../src/web/workspace.py), [tests v2](../tests/test_workspace_v2.py), [tests v3](../tests/test_workspace_v3.py), [useWorkspace.ts](../frontend/src/hooks/useWorkspace.ts), [WorkspacePanel.tsx](../frontend/src/components/WorkspacePanel.tsx), [RelationGraph.tsx](../frontend/src/components/RelationGraph.tsx), [guide](../README-web.md#carnet-de-lenquêteur) |
@@ -227,11 +227,9 @@ par pièce à partir des artefacts publiés, d’une source texte du catalogue o
 dépôt indépendant. Les descriptions OCR approuvées sont analysées séparément et
 gardent leur page. Aucun appel Qwen ne reçoit un mélange de pièces. Les fenêtres
 chevauchantes couvrent tout le texte. Les candidats BGE-M3 peuvent avancer certaines
-fenêtres dans l’ordre de traitement des pièces indexées. Le mode rapide ne lit que
-les `QUICK_SECTIONS` (5) fenêtres recouvrant les candidats les mieux classés. Sans
-candidat localisable (pièce non indexée, recherche en échec), il n’a pas de base :
-le serveur lit toute la pièce et l’annonce par `mode: full`. Un dépôt direct, sans
-index, est refusé en mode rapide. Toute citation doit
+fenêtres dans l’ordre de traitement des pièces indexées ; toutes les fenêtres sont lues,
+il n’existe pas de lecture partielle. Un dépôt direct, sans index, est lu dans l’ordre
+du texte. Toute citation doit
 être localisable sans ambiguïté dans sa fenêtre avant restitution. Le rapprochement
 privilégie la correspondance exacte, puis tolère les blancs et certaines variantes
 typographiques. En dernier recours, une recopie qui a corrigé l’OCR (casse, accents,
@@ -273,12 +271,21 @@ par le client.
 Rien n’est supprimé : l’interface affiche les constats directs, puis les connexes
 repliés.
 
+Côté interface, le relevé est le quatrième type du formulaire Rechercher
+(`SearchTool = SearchKind | "survey"`), qui partage la question et la sélection de
+pièces avec les recherches de passages ; l’API de recherche ne reçoit que les trois
+`SearchKind`. Le relevé exige une pièce cochée ou un fichier hors dossier.
+[useDocumentSurvey.ts](../frontend/src/hooks/useDocumentSurvey.ts) lit les pièces une
+à une, gère l’arrêt, la reprise (`resume`) et le journal (`workspace.record("analysis", …)`) ;
+`SurveyResults` n’affiche que les résultats. Sous les passages trouvés, « Lire ces
+pièces en entier » coche ces pièces et choisit le relevé, sans le lancer.
+
 `POST /api/document-analysis` reçoit en multipart une `question`, une langue
 `language` (`en` par défaut, ou `fr`, `es`, `ar`) et une seule pièce, désignée
-par `dossier_id` avec `document_id` ou par un champ `file`. Champs facultatifs :
-`mode` (`full` par défaut, ou `quick`, refusé pour un dépôt direct) et `resume`,
-un JSON `{revision, sections, findings}` qui poursuit une lecture antérieure en
-mode complet. Le serveur ne garde aucun état : le client renvoie l’empreinte de
+par `dossier_id` avec `document_id` ou par un champ `file`. Champ facultatif :
+`resume`, un JSON `{revision, sections, findings}` qui poursuit une lecture
+antérieure interrompue (erreur ou arrêt). Un ancien champ `mode` est ignoré, la
+pièce étant lue en entier. Le serveur ne garde aucun état : le client renvoie l’empreinte de
 la pièce reçue dans `start`, les numéros des sections déjà lues et les constats
 affichés (`finding_id`, `section`, `start`, `end`, `description`, `relevance`).
 Seules les sections restantes sont lues ; les constats renvoyés servent au
@@ -286,9 +293,29 @@ dédoublonnage et leurs identifiants sont conservés. Une empreinte différente
 (pièce modifiée) ou une section inconnue donne une réponse 422. Le flux
 `application/x-ndjson` émet les événements suivants.
 
+`POST /api/document-analysis/summary` (JSON) rédige la synthèse de fin de relevé :
+`question` (1 à 2 000 caractères), `language` (`en` par défaut, ou `fr`, `es`, `ar`) et
+`findings`, 1 à 2 000 objets `{ref, document, relevance, description, quote}` (`relevance`
+vaut `direct` ou `related`, `ref` est un entier unique numéroté par le client dans
+l’ordre d’affichage). La synthèse est cumulative et couvre tous les constats :
+`summarize_findings` les découpe, dans l’ordre reçu et citations tronquées à 700
+caractères, en lots d’au plus `SUMMARY_BATCH_BYTES` (50 000 octets). Le premier lot est
+résumé seul (`SUMMARY_PROMPT`) ; chaque lot suivant est envoyé avec la synthèse obtenue
+jusque-là (`SUMMARY_UPDATE_PROMPT`), que Qwen complète, nuance ou corrige. Chaque appel
+suit la règle de langue de sortie commune et une sortie structurée
+`{sentences: [{text, refs}]}` dont les renvois admis sont ceux du lot et de la synthèse
+précédente. Réponse : `{sentences: [{text, refs}], total, steps}`. Les renvois non admis
+sont écartés, puis les phrases sans renvoi valide ; une étape vide ou invalide, ou une
+panne de transport, donne 502 (« Synthèse indisponible. »). Avant chaque étape, un client
+déconnecté arrête la synthèse (réponse 204). Une entrée vide ou invalide donne 422. L’appel
+est interactif : il utilise `analysis_client` (180 s, 8 192 jetons) sans passer par
+`qwen_priority`, comme la lecture, et ne cède donc pas la place à la préparation du
+dossier. Le client n’appelle la route que si au moins un constat existe et que le relevé
+n’a pas été arrêté ; le texte de la synthèse n’est pas conservé dans le journal.
+
 | Événement | Contrat |
 |---|---|
-| `start` | Nombre de sections lues dans ce flux (`total`), métadonnées du dépôt direct (`local_source`) et disponibilité du PDF original associé (`has_original_pdf`). Champs additifs : mode appliqué (`mode`), nombre de sections de la pièce (`document_sections`), sections sautées car déjà lues (`skipped_sections`) et empreinte à renvoyer pour une reprise (`revision`). |
+| `start` | Nombre de sections lues dans ce flux (`total`), métadonnées du dépôt direct (`local_source`) et disponibilité du PDF original associé (`has_original_pdf`). Champs additifs : nombre de sections de la pièce (`document_sections`), sections sautées car déjà lues (`skipped_sections`) et empreinte à renvoyer pour une reprise (`revision`). |
 | `section` | Constats et compteur de citations non localisées (`rejected_citations`). `findings: null` signale une section en erreur. Un `finding_id` répété remplace le constat associé dans ce flux. Champ additif : numéro de la section dans l’ordre du texte (`section`) ; chaque constat porte `relevance`. |
 | `review` | Relecture finale, émise après les sections s’il reste des constats `direct` : nombre de constats à relire (`total`), déjà relus (`checked`) et identifiants (`finding_id`) à passer en `related`. Un premier événement l’annonce avec `checked: 0`, puis un par lot. |
 | `end` | Fin du flux. Une erreur de transport peut laisser des sections non parcourues. |

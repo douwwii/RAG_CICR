@@ -6,7 +6,14 @@ export interface Dossier {
   title: string;
   person_ids: string[];
 }
-export type Status = "queued" | "running" | "done" | "error" | "not_indexed" | "review" | "stopped";
+export type Status =
+  | "queued"
+  | "running"
+  | "done"
+  | "error"
+  | "not_indexed"
+  | "review"
+  | "stopped";
 export interface Job {
   job_id: string;
   document_id: string;
@@ -68,7 +75,12 @@ export interface Ingestion {
   waiting_audio: number;
   audio_running: { document_id: string; name: string; stage: string } | null;
   attention: number;
-  ocr: { document_id: string; name: string; page: number; pages: number } | null;
+  ocr: {
+    document_id: string;
+    name: string;
+    page: number;
+    pages: number;
+  } | null;
   ocr_pages_left: number;
   eta_seconds: number | null;
 }
@@ -84,7 +96,12 @@ export interface ImportReport {
 export interface UploadResult {
   job: Job;
   duplicate: boolean;
-  attachments?: { name: string; job?: Job; duplicate?: boolean; error?: string }[];
+  attachments?: {
+    name: string;
+    job?: Job;
+    duplicate?: boolean;
+    error?: string;
+  }[];
 }
 export interface Hit {
   passage_id: string;
@@ -126,7 +143,12 @@ export interface ExactSummary {
   offset: number;
   limit: number;
   next_offset: number | null;
-  documents: { document_id: string; name: string; count: number; passages: number }[];
+  documents: {
+    document_id: string;
+    name: string;
+    count: number;
+    passages: number;
+  }[];
   duration_seconds: number;
 }
 /** Bilan du mode « Sens + mot exact ». */
@@ -164,19 +186,48 @@ export interface AnalysisFinding {
   section?: number;
 }
 
-/** « full » lit toute la pièce ; « quick » seulement les sections les mieux classées. */
-export type AnalysisMode = "full" | "quick";
-/** Reprise vers l’analyse complète : sections déjà lues et constats déjà affichés. */
+/** Reprise d’un relevé : sections déjà lues et constats déjà affichés. */
 export interface AnalysisResume {
   revision: string;
   sections: number[];
-  findings: Pick<AnalysisFinding, "finding_id" | "section" | "start" | "end" | "description" | "relevance">[];
+  findings: Pick<
+    AnalysisFinding,
+    "finding_id" | "section" | "start" | "end" | "description" | "relevance"
+  >[];
+}
+
+/** Constat transmis à la synthèse de fin de relevé, numéroté globalement dans l’ordre d’affichage. */
+export interface SurveySummaryFinding {
+  ref: number;
+  document: string;
+  relevance: "direct" | "related";
+  description: string;
+  quote: string;
+}
+/** Synthèse rédigée : phrases et renvois [n], constats réellement transmis (`used`) sur `total`. */
+export interface SurveySummary {
+  sentences: { text: string; refs: number[] }[];
+  total: number;
+  /** Nombre d’appels successifs : chaque lot de constats complète la synthèse précédente. */
+  steps: number;
 }
 
 export type AnalysisEvent =
-  | { event: "start"; total: number; local_source: Pick<Source, "kind"> & { text: string | null } | null; has_original_pdf: boolean;
-      mode?: AnalysisMode; document_sections?: number; skipped_sections?: number; revision?: string }
-  | { event: "section"; findings: AnalysisFinding[] | null; rejected_citations?: number; section?: number }
+  | {
+      event: "start";
+      total: number;
+      local_source: (Pick<Source, "kind"> & { text: string | null }) | null;
+      has_original_pdf: boolean;
+      document_sections?: number;
+      skipped_sections?: number;
+      revision?: string;
+    }
+  | {
+      event: "section";
+      findings: AnalysisFinding[] | null;
+      rejected_citations?: number;
+      section?: number;
+    }
   /** Relecture finale : constats directs déjà relus et identifiants passés parmi les éléments connexes. */
   | { event: "review"; total: number; checked: number; related: number[] }
   | { event: "end" };
@@ -218,7 +269,11 @@ export interface AudioTranscript {
 }
 
 export interface SearchResponse {
-  retrieval: {diversify: boolean; mode: SearchKind; document_ids: string[] | null};
+  retrieval: {
+    diversify: boolean;
+    mode: SearchKind;
+    document_ids: string[] | null;
+  };
   results: Hit[];
   exact?: ExactSummary | FusionSummary;
   assessment: {
@@ -235,44 +290,115 @@ export interface SearchResponse {
 }
 
 export interface OCRState {
-  pages: {page: number; transcription: string; observations: string; image_description?: string; raw: string}[];
+  pages: {
+    page: number;
+    transcription: string;
+    observations: string;
+    image_description?: string;
+    raw: string;
+  }[];
   page_count?: number;
   model?: string;
 }
 
-export interface SummaryClaim { text: string; source_ids: string[] }
-export interface SummaryNode { key: string; title: string; level: string; claims: SummaryClaim[]; limits: string; children: SummaryNode[]; themes?: SummaryNode[]; document_id?: string; document_ids?: string[] }
-export interface Overview { generated_at: string | null; revision: string; status: string; error: "qwen_unreachable" | null; tree: SummaryNode | null; included: number; excluded: string[];
-  sources: Record<string, Omit<Selection, "page"> & {page: number | null}> }
+export interface SummaryClaim {
+  text: string;
+  source_ids: string[];
+}
+export interface SummaryNode {
+  key: string;
+  title: string;
+  level: string;
+  claims: SummaryClaim[];
+  limits: string;
+  children: SummaryNode[];
+  themes?: SummaryNode[];
+  document_id?: string;
+  document_ids?: string[];
+}
+export interface Overview {
+  generated_at: string | null;
+  revision: string;
+  status: string;
+  error: "qwen_unreachable" | null;
+  tree: SummaryNode | null;
+  included: number;
+  excluded: string[];
+  sources: Record<string, Omit<Selection, "page"> & { page: number | null }>;
+}
 /** Portée d'une réponse générale, comptée par le serveur et non par le modèle. */
-export interface GeneralAnswerScope { passages: number; documents: number; dossier_documents: number; synthesis: boolean; rejected: number }
-export interface GeneralAnswer { claims: SummaryClaim[]; limits: string; revision: string;
-  sources: Overview["sources"]; scope: GeneralAnswerScope }
+export interface GeneralAnswerScope {
+  passages: number;
+  documents: number;
+  dossier_documents: number;
+  synthesis: boolean;
+  rejected: number;
+}
+export interface GeneralAnswer {
+  claims: SummaryClaim[];
+  limits: string;
+  revision: string;
+  sources: Overview["sources"];
+  scope: GeneralAnswerScope;
+}
 
 export interface ChronologyMention {
-  mention_id: string; document_id: string; name: string; quote: string;
-  start: number; end: number; page: number | null;
-  content_kind: "image_description" | null; has_original_pdf: boolean;
-  date_text: string; date_start: string | null; date_end: string | null;
+  mention_id: string;
+  document_id: string;
+  name: string;
+  quote: string;
+  start: number;
+  end: number;
+  page: number | null;
+  content_kind: "image_description" | null;
+  has_original_pdf: boolean;
+  date_text: string;
+  date_start: string | null;
+  date_end: string | null;
   precision: "day" | "month" | "year" | "unknown";
-  derivation: "explicit" | "inferred"; inference_note: string;
-  date_role: "event" | "document" | "other"; label: string;
-  persons: string[]; places: string[]; speaker: string;
+  derivation: "explicit" | "inferred";
+  inference_note: string;
+  date_role: "event" | "document" | "other";
+  label: string;
+  persons: string[];
+  places: string[];
+  speaker: string;
   modality: "stated" | "reported" | "uncertain" | "negated";
 }
 export interface Chronology {
-  revision: string; status: "ready" | "missing" | "preparing" | "error";
-  error: "qwen_unreachable" | null; generated_at: string | null;
+  revision: string;
+  status: "ready" | "missing" | "preparing" | "error";
+  error: "qwen_unreachable" | null;
+  generated_at: string | null;
   progress: { done: number; total: number } | null;
   coverage: { units: number; errors: number; rejected: number } | null;
-  included: number; excluded: string[]; mentions: ChronologyMention[];
+  included: number;
+  excluded: string[];
+  mentions: ChronologyMention[];
   /** Durées et heures isolées, sans date relevée, non restituées. */
   ignored?: number;
 }
 
-export type WorkspaceStatus = "to_check" | "confirmed" | "contradicted" | "dismissed";
-export type WorkspaceOrigin = "search" | "analysis" | "chronology" | "reader" | "summary" | "profile";
-export type EntityRole = "" | "victim" | "missing" | "witness" | "suspect" | "authority" | "other";
+export type WorkspaceStatus =
+  | "to_check"
+  | "confirmed"
+  | "contradicted"
+  | "dismissed";
+export type WorkspaceOrigin =
+  | "search"
+  | "analysis"
+  | "chronology"
+  | "reader"
+  | "summary"
+  | "profile";
+export type EntityRole =
+  | ""
+  | "victim"
+  | "missing"
+  | "witness"
+  | "suspect"
+  | "authority"
+  | "other";
 export type EntityKind = "person" | "place" | "organization" | "other";
 export interface WorkspaceItem {
   item_id: string;
@@ -361,9 +487,17 @@ export interface NamesOverview {
   included: number;
   excluded: string[];
   names: NameSummary[];
-  suggestions: { name_ids: string[]; reason: "close" | "variant" | "partial" }[];
+  suggestions: {
+    name_ids: string[];
+    reason: "close" | "variant" | "partial";
+  }[];
 }
-export type NameDetailCategory = "identity" | "role" | "contact" | "link" | "other";
+export type NameDetailCategory =
+  | "identity"
+  | "role"
+  | "contact"
+  | "link"
+  | "other";
 export interface NameDetail {
   detail_id: string;
   category: NameDetailCategory;
@@ -397,7 +531,10 @@ export type NameProfile = NameSummary & NameAutomatic;
 export interface EntityProfile {
   entity: WorkspaceEntity;
   forms: string[];
-  automatic: NameAutomatic & { status: NamesStatus | "unavailable"; names: NameSummary[] };
+  automatic: NameAutomatic & {
+    status: NamesStatus | "unavailable";
+    names: NameSummary[];
+  };
 }
 export interface OccurrenceExcerpt {
   text: string;

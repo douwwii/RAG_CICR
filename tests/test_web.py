@@ -1,5 +1,6 @@
 """Intégration HTTP réelle avec SQLite/Qdrant temporaires ; modèles simulés explicitement."""
 from io import BytesIO
+import asyncio
 import json
 from pathlib import Path
 import sys
@@ -20,8 +21,8 @@ from segmentation_schemas import Generation, GenerationError
 from unittest.mock import patch
 from segmentation_validation import validate_source_alignment, SegmentationValidationError
 from web.app import create_app
-from web.document_analysis import (FIDELITY_PROMPT, QUICK_SECTIONS, VERIFY_BATCH, VERIFY_PROMPT, AnalysisSource, all_sections,
-                                   window_absence)
+from web.document_analysis import (FIDELITY_PROMPT, SUMMARY_BATCH_BYTES, SUMMARY_PROMPT, SUMMARY_UPDATE_PROMPT, VERIFY_BATCH,
+                                   VERIFY_PROMPT, AnalysisSource, all_sections, window_absence)
 from web.service import WebService
 from test_embeddings import FakeModel, make_embedder
 
@@ -343,56 +344,52 @@ class WebTests(unittest.TestCase):
         events, retrieve = self.landmark_analysis(document, read)
         retrieve.assert_called_once()
         start = events[0]
-        self.assertEqual((start['mode'], start['total'], start['document_sections'], start['skipped_sections']),
-                         ('full', len(sections), len(sections), 0))
-        self.assertGreater(len(sections), QUICK_SECTIONS)
+        self.assertEqual((start['total'], start['document_sections'], start['skipped_sections']),
+                         (len(sections), len(sections), 0))
+        self.assertNotIn('mode', start)
+        self.assertGreater(len(sections), 5)
         self.assertEqual(len(read), len(sections))
         self.assertIn('mot3000 mot3001', read[0])
         numbers = [event['section'] for event in events if event['event'] == 'section']
         self.assertEqual(sorted(numbers), list(range(len(sections))))
         self.assertEqual(events[-1], {'event': 'end'})
 
-    def test_quick_analysis_reads_only_the_best_ranked_sections_then_resumes_without_rereading(self):
+    def test_resume_reads_only_remaining_sections(self):
         document, sections = self.import_landmarks()
-        quick_read, full_read = [], []
-        quick, _ = self.landmark_analysis(document, quick_read, mode='quick')
-        start = quick[0]
-        self.assertEqual((start['mode'], start['total'], start['document_sections'], start['skipped_sections']),
-                         ('quick', QUICK_SECTIONS, len(sections), 0))
-        self.assertEqual(len(quick_read), QUICK_SECTIONS)
-        self.assertIn('mot3000 mot3001', quick_read[0])
-        # Chaque section lue recouvre un passage proposé par la recherche.
-        for passage in quick_read:
-            self.assertTrue(any(f'mot{i} mot{i + 1}' in passage for i in self.PRIORITY), passage[:40])
-        quick_sections = [event['section'] for event in quick if event['event'] == 'section']
-        self.assertEqual(len(set(quick_sections)), QUICK_SECTIONS)
-
+        first_read, rest_read = [], []
+        first, _ = self.landmark_analysis(document, first_read)
+        start = first[0]
+        order = [event['section'] for event in first if event['event'] == 'section']
+        self.assertEqual(sorted(order), list(range(len(sections))))
+        # Les lectures suivent l'ordre des sections annoncées : on reprend après les cinq premières.
+        kept = 5
+        done_sections, done_read = order[:kept], first_read[:kept]
         shown = {}
-        for event in quick:
-            for item in (event.get('findings') or []) if event['event'] == 'section' else ():
-                shown[item['finding_id']] = dict(item, section=event['section'])
-        resume = dict(revision=start['revision'], sections=quick_sections, findings=list(shown.values()))
+        for event in first:
+            if event['event'] == 'section' and event['section'] in done_sections:
+                for item in event['findings'] or []:
+                    shown[item['finding_id']] = dict(item, section=event['section'])
+        resume = dict(revision=start['revision'], sections=done_sections, findings=list(shown.values()))
         stale = dict(resume, revision='0' * 16)
-        for form, status in (({'resume': json.dumps(stale)}, 422),
-                             ({'resume': json.dumps(resume), 'mode': 'quick'}, 422),
-                             ({'resume': '{"sections": "toutes"}'}, 422),
-                             ({'resume': json.dumps(dict(resume, sections=[len(sections)]))}, 422)):
+        for form in ({'resume': json.dumps(stale)},
+                     {'resume': '{"sections": "toutes"}'},
+                     {'resume': json.dumps(dict(resume, sections=[len(sections)]))}):
             with self.subTest(form=list(form)):
                 rejected = self.client.post('/api/document-analysis', data=dict(
                     question='Quels repères ?', dossier_id='A', document_id=document, **form))
-                self.assertEqual(rejected.status_code, status)
+                self.assertEqual(rejected.status_code, 422)
 
-        full, _ = self.landmark_analysis(document, full_read, resume=json.dumps(resume))
-        start = full[0]
-        self.assertEqual((start['mode'], start['total'], start['document_sections'], start['skipped_sections']),
-                         ('full', len(sections) - QUICK_SECTIONS, len(sections), QUICK_SECTIONS))
-        self.assertEqual(len(full_read), len(sections) - QUICK_SECTIONS)
-        self.assertFalse(set(full_read) & set(quick_read))
-        full_sections = [event['section'] for event in full if event['event'] == 'section']
-        self.assertEqual(sorted(quick_sections + full_sections), list(range(len(sections))))
+        second, _ = self.landmark_analysis(document, rest_read, resume=json.dumps(resume))
+        start = second[0]
+        self.assertEqual((start['total'], start['document_sections'], start['skipped_sections']),
+                         (len(sections) - kept, len(sections), kept))
+        self.assertEqual(len(rest_read), len(sections) - kept)
+        self.assertFalse(set(rest_read) & set(done_read))
+        rest_sections = [event['section'] for event in second if event['event'] == 'section']
+        self.assertEqual(sorted(done_sections + rest_sections), list(range(len(sections))))
         # Les constats affichés restent valables : un repère déjà vu garde son identifiant,
         # un repère nouveau reçoit un identifiant libre.
-        for event in full:
+        for event in second:
             for item in (event.get('findings') or []) if event['event'] == 'section' else ():
                 previous = next((old for old in shown.values() if old['description'] == item['description']), None)
                 if previous is None:
@@ -402,22 +399,127 @@ class WebTests(unittest.TestCase):
                 shown[item['finding_id']] = item
         self.assertEqual(sorted(item['description'] for item in shown.values()),
                          sorted(f'Repère {i}' for i in self.LANDMARKS))
-        # Le scénario couvre bien un repère situé dans le chevauchement d'une section rapide.
+        # Le scénario couvre bien un repère situé dans le chevauchement d'une section déjà lue.
         overlaps = [i for i in self.LANDMARKS
-                    if sum(f' mot{i} mot{i + 1} ' in f' {p} ' for p in quick_read + full_read) > 1
-                    and any(f' mot{i} mot{i + 1} ' in f' {p} ' for p in quick_read)
-                    and any(f' mot{i} mot{i + 1} ' in f' {p} ' for p in full_read)]
+                    if any(f' mot{i} mot{i + 1} ' in f' {p} ' for p in done_read)
+                    and any(f' mot{i} mot{i + 1} ' in f' {p} ' for p in rest_read)]
         self.assertTrue(overlaps)
 
-    def test_quick_mode_requires_an_indexed_piece(self):
+    SUMMARY_FINDINGS = [
+        dict(ref=1, document='A.pdf', relevance='direct', description='Un véhicule blanc', quote='une camionnette blanche'),
+        dict(ref=2, document='B.pdf', relevance='related', description='Un véhicule gris', quote='une fourgonnette grise'),
+    ]
+
+    def summary(self, content=None, error=None, **body):
+        payload = dict(question='Quel véhicule ?', language='fr', findings=self.SUMMARY_FINDINGS, **body)
+        with patch.object(self.service.llm, 'generate',
+                          **(dict(side_effect=error) if error else dict(return_value=Generation(content=content)))) as generate:
+            return self.client.post('/api/document-analysis/summary', json=payload), generate
+
+    def test_summary_keeps_valid_refs_and_sends_the_language_rule(self):
+        content = json.dumps({'sentences': [{'text': 'Deux véhicules diffèrent.', 'refs': [1, 2, 2]}]})
+        response, generate = self.summary(content)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json(), dict(sentences=[dict(text='Deux véhicules diffèrent.', refs=[1, 2])],
+                                               total=2, steps=1))
+        prompt, payload, schema = generate.call_args.args
+        self.assertTrue(prompt.startswith(SUMMARY_PROMPT))
+        self.assertIn('Output language: French', prompt)
+        self.assertEqual(json.loads(payload)['question'], 'Quel véhicule ?')
+        self.assertNotIn('summary', json.loads(payload))
+        self.assertEqual([item['relevance'] for item in json.loads(payload)['findings']], ['direct', 'related'])
+        self.assertEqual(schema['$defs']['SummarySentence']['properties']['refs']['items']['enum'], [1, 2])
+
+    def test_summary_drops_unknown_refs_and_sentences_left_without_any(self):
+        content = json.dumps({'sentences': [{'text': 'Fondée.', 'refs': [2, 9]},
+                                            {'text': 'Inventée.', 'refs': [9]},
+                                            {'text': 'Sans renvoi.', 'refs': []}]})
+        response, _ = self.summary(content)
+        self.assertEqual(response.json()['sentences'], [dict(text='Fondée.', refs=[2])])
+        only_unknown, _ = self.summary(json.dumps({'sentences': [{'text': 'Inventée.', 'refs': [9]}]}))
+        self.assertEqual(only_unknown.status_code, 502)
+
+    def test_summary_failures_answer_502(self):
+        for content, error in (('pas du JSON', None), (json.dumps({'sentences': []}), None),
+                               (None, GenerationError('connection', 'coupé'))):
+            with self.subTest(content=content):
+                response, _ = self.summary(content, error)
+                self.assertEqual(response.status_code, 502)
+                self.assertIn('Synthèse indisponible', response.json()['detail'])
+
+    def test_summary_rejects_invalid_input_before_calling_the_model(self):
+        finding = self.SUMMARY_FINDINGS[0]
         with patch.object(self.service.llm, 'generate') as generate:
-            response = self.client.post('/api/document-analysis', data={'question': 'Quel motif ?', 'mode': 'quick'},
-                                        files={'file': ('mots.txt', b'Le motif est inconnu.')})
-            invalid = self.client.post('/api/document-analysis', data={'question': 'Quel motif ?', 'mode': 'vite'},
-                                       files={'file': ('mots.txt', b'Le motif est inconnu.')})
-        self.assertEqual(response.status_code, 422)
-        self.assertEqual(invalid.status_code, 422)
+            for body in (dict(question='Q ?', findings=[]),
+                         dict(question='  ', findings=[finding]),
+                         dict(question='Q ?', findings=[finding, finding]),
+                         dict(question='Q ?', language='de', findings=[finding]),
+                         dict(question='Q ?', findings=[dict(finding, ref=0)]),
+                         dict(question='Q ?', findings=[dict(finding, relevance='autre')]),
+                         dict(question='Q ?', findings=[dict(finding, ref=n) for n in range(1, 2002)])):
+                with self.subTest(body=body['findings'][:1] and body['question']):
+                    self.assertEqual(self.client.post('/api/document-analysis/summary', json=body).status_code, 422)
         generate.assert_not_called()
+
+    def test_summary_is_cumulative_over_successive_batches_and_covers_every_finding(self):
+        findings = [dict(ref=n, document=f'P{n % 7}.pdf', relevance='direct' if n % 3 else 'related',
+                         description='é' * 450, quote='y' * 900) for n in range(1, 201)]
+        calls = []
+
+        def answer(prompt, payload, schema):
+            data = json.loads(payload)
+            calls.append((prompt, data, schema))
+            batch = [item['ref'] for item in data['findings']]
+            earlier = [ref for sentence in data.get('summary', ()) for ref in sentence['refs']]
+            # Le modèle garde la synthèse précédente, cite le lot et tente un renvoi hors de portée :
+            # le constat 2, lu au premier lot, ne figure pas dans la synthèse transmise ensuite.
+            sentences = [{'text': f'Étape {len(calls)}.', 'refs': [batch[0], batch[-1]]}]
+            if earlier:
+                sentences[:0] = [{'text': 'Acquis.', 'refs': earlier[:1]}, {'text': 'Hors portée.', 'refs': [2]}]
+            return Generation(content=json.dumps({'sentences': sentences}))
+
+        with patch.object(self.service.llm, 'generate', side_effect=answer):
+            response = self.client.post('/api/document-analysis/summary', json=dict(question='Q ?', findings=findings))
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertGreater(len(calls), 2)
+        self.assertEqual((body['total'], body['steps']), (200, len(calls)))
+        # Tous les constats sont transmis une seule fois, dans l'ordre, par lots bornés.
+        sent = [item['ref'] for _, data, _ in calls for item in data['findings']]
+        self.assertEqual(sent, list(range(1, 201)))
+        for _, data, _ in calls:
+            self.assertLessEqual(len(json.dumps(data['findings'], ensure_ascii=False).encode()), SUMMARY_BATCH_BYTES)
+        # Le premier appel part du premier lot seul ; les suivants complètent la synthèse précédente.
+        self.assertTrue(calls[0][0].startswith(SUMMARY_PROMPT))
+        self.assertNotIn('summary', calls[0][1])
+        for previous, (prompt, data, schema) in zip(calls, calls[1:]):
+            self.assertTrue(prompt.startswith(SUMMARY_UPDATE_PROMPT))
+            self.assertIn('Output language: English', prompt)
+            batch = [item['ref'] for item in data['findings']]
+            earlier = list(dict.fromkeys(ref for sentence in data['summary'] for ref in sentence['refs']))
+            self.assertEqual(schema['$defs']['SummarySentence']['properties']['refs']['items']['enum'],
+                             list(dict.fromkeys(earlier + batch)))
+        # Un renvoi absent de la synthèse précédente et du lot courant est écarté.
+        last_batch = [item['ref'] for item in calls[-1][1]['findings']]
+        self.assertEqual(body['sentences'][-1], dict(text=f'Étape {len(calls)}.', refs=[last_batch[0], last_batch[-1]]))
+        self.assertEqual([sentence['text'] for sentence in body['sentences']], ['Acquis.', f'Étape {len(calls)}.'])
+        for _, data, _ in calls[1:]:
+            self.assertNotIn('Hors portée.', [sentence['text'] for sentence in data['summary']])
+
+    def test_summary_stops_between_steps_when_the_client_is_gone(self):
+        from web.document_analysis import summarize_findings
+        findings = [dict(ref=n, document='A.pdf', relevance='direct', description='x' * 900, quote='y' * 700)
+                    for n in range(1, 101)]
+        content = json.dumps({'sentences': [{'text': 'Résumé.', 'refs': [1]}]})
+        gone = iter([False, True])
+
+        async def stopped():
+            return next(gone)
+
+        with patch.object(self.service.llm, 'generate', return_value=Generation(content=content)) as generate:
+            result = asyncio.run(summarize_findings(self.service.llm, 'Q ?', 'fr', findings, stopped))
+        self.assertIsNone(result)
+        generate.assert_called_once()
 
     def test_analysis_marks_relevance_and_demotes_window_absence(self):
         text = 'P53 dit avoir été arrêté en 2012. Il nie avoir parlé de Raslan. Le juge ouvre la séance.'
@@ -440,7 +542,7 @@ class WebTests(unittest.TestCase):
         # Sans langue d'interface transmise, les constats sont rédigés en anglais.
         self.assertIn('Output language: English. Write every finding description in English', prompt)
         start, section, _ = flow(response)
-        self.assertEqual((start['mode'], start['total'], start['document_sections']), ('full', 1, 1))
+        self.assertEqual((start['total'], start['document_sections']), (1, 1))
         self.assertEqual([item['relevance'] for item in section['findings']], ['direct', 'direct', 'related', 'related'])
 
     def test_final_review_demotes_direct_findings_that_miss_a_condition(self):

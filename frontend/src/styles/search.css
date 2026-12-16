@@ -3,46 +3,6 @@
  * puis le bilan, la carte du sillage et les passages reliés par pièce.
  */
 
-/* ---------- Deux façons de chercher ---------- */
-.search-modes {
-  display: inline-flex;
-  align-self: flex-start;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: var(--bg-sunken);
-}
-
-.search-modes button {
-  height: 32px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    color var(--duration-fast) var(--ease-out);
-}
-
-.search-modes button:hover {
-  color: var(--text);
-}
-
-.search-modes button[aria-pressed="true"] {
-  background: var(--surface-raised);
-  color: var(--text);
-  box-shadow: 0 1px 0 var(--line-strong);
-}
-
-.search-mode-lead {
-  margin-top: calc(var(--space-2) * -1);
-  max-width: 64ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
 /* ---------- Le formulaire ---------- */
 .ask {
   display: flex;
@@ -479,6 +439,21 @@
   display: block;
   margin-top: var(--space-3);
   color: var(--text-muted);
+}
+
+.survey-summary {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.survey-summary p {
+  margin: 0;
+}
+
+.finding-ref {
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
 }
 
 .citation.button {
@@ -1037,4 +1012,19 @@ mark {
   display: grid;
   gap: var(--space-1);
   margin-bottom: var(--space-2);
+}
+
+/* Sous les passages : préparer un relevé complet sur les pièces trouvées. */
+.results-survey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.results-survey small {
+  max-width: 62ch;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
 }

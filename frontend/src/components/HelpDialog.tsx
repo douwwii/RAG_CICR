@@ -22,9 +22,9 @@ export function HelpDialog() {
       icon: Search,
       title: t("Rechercher"),
       paragraphs: [
-        t("« Retrouver un passage » : posez une question précise. L’analyse automatique lit les passages les plus proches et indique s’ils répondent à la question. Vous pouvez limiter la recherche à certaines pièces."),
+        t("Choisissez le type de recherche. « Sens » retrouve les passages qui traitent du sujet, « Mot exact » toutes les occurrences d’un mot ou d’un numéro, « Sens + mot exact » combine les deux. L’analyse automatique indique si chaque passage répond à la question. Vous pouvez limiter la recherche à certaines pièces."),
         t("La recherche rapide ne fait pas appel à l’analyse automatique : elle répond en quelques secondes, en classant les passages par proximité de sens. Utilisez-la si l’analyse est lente ou injoignable."),
-        t("« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). En analyse complète, chaque pièce choisie est lue en entier ; l’analyse rapide ne lit que les sections les plus proches de la question. Les constats sont cités, ceux qui répondent directement d’abord. Un fichier extérieur peut être ajouté pour cette seule analyse."),
+        t("« Relevé complet » lit en entier chaque pièce cochée et en tire tout ce qui répond (par exemple toutes les mentions d’un véhicule), avec la citation exacte ; comptez plusieurs minutes par longue pièce. Sous les résultats d’une recherche, « Lire ces pièces en entier » prépare un relevé sur les pièces trouvées. Un fichier extérieur peut être ajouté pour ce seul relevé."),
       ],
     },
     {

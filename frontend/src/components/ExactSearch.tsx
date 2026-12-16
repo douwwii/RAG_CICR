@@ -2,7 +2,10 @@ import { useLanguage } from "../i18n";
 import type { ExactSummary, FusionSummary, Hit, SearchKind } from "../types";
 import { Button } from "./ui/button";
 
-export const searchKinds: { kind: SearchKind; label: string; hint: string }[] =
+/** Type d’outil du formulaire : les trois recherches de passages, ou le relevé complet. */
+export type SearchTool = SearchKind | "survey";
+
+export const searchKinds: { kind: SearchTool; label: string; hint: string }[] =
   [
     {
       kind: "semantic",
@@ -19,11 +22,19 @@ export const searchKinds: { kind: SearchKind; label: string; hint: string }[] =
       label: "Sens + mot exact",
       hint: "Le sens, plus les passages qui contiennent les noms, numéros et sigles rares de la question. Un terme entre guillemets devient obligatoire.",
     },
+    {
+      kind: "survey",
+      label: "Relevé complet",
+      hint: "Lit en entier chaque pièce choisie et relève tout ce qui répond, avec la citation exacte. Compter plusieurs minutes par longue pièce.",
+    },
   ];
 
-export function isSearchKind(value: unknown): value is SearchKind {
+export function isSearchTool(value: unknown): value is SearchTool {
   return (
-    value === "semantic" || value === "exact" || value === "semantic_exact"
+    value === "semantic" ||
+    value === "exact" ||
+    value === "semantic_exact" ||
+    value === "survey"
   );
 }
 
@@ -40,14 +51,14 @@ export function relativeMatches(hit: Hit): [number, number][] | undefined {
   return hit.matches.map(([from, to]) => [from - start, to - start]);
 }
 
-/** Sélecteur des trois types de recherche. */
+/** Sélecteur des types de recherche et du relevé complet. */
 export function SearchKindPicker({
   value,
   onChange,
   disabled,
 }: {
-  value: SearchKind;
-  onChange: (kind: SearchKind) => void;
+  value: SearchTool;
+  onChange: (kind: SearchTool) => void;
   disabled: boolean;
 }) {
   const { t } = useLanguage();

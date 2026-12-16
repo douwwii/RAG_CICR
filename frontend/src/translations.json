@@ -174,11 +174,6 @@
     "es": "Seleccionar documentos del expediente",
     "ar": "اختيار مستندات من الملف"
   },
-  "Modes de recherche": {
-    "en": "Search modes",
-    "es": "Modos de búsqueda",
-    "ar": "أوضاع البحث"
-  },
   "Recherche spécifique": {
     "en": "Focused search",
     "es": "Búsqueda específica",
@@ -203,16 +198,6 @@
     "en": "Remove",
     "es": "Quitar",
     "ar": "إزالة"
-  },
-  "Analyser les pièces": {
-    "en": "Analyze documents",
-    "es": "Analizar los documentos",
-    "ar": "تحليل المستندات"
-  },
-  "Arrêter l’analyse": {
-    "en": "Stop analysis",
-    "es": "Detener el análisis",
-    "ar": "إيقاف التحليل"
   },
   "Les constats sont générés. Vérifiez chaque constat dans sa source. Une omission reste possible.": {
     "en": "Findings are generated. Check each finding against its source. Some findings may be missed.",
@@ -254,50 +239,10 @@
     "es": "Análisis incompleto",
     "ar": "تحليل غير مكتمل"
   },
-  "Lecture des pièces": {
-    "en": "Reading depth",
-    "es": "Lectura de los documentos",
-    "ar": "طريقة قراءة المستندات"
-  },
-  "Analyse complète": {
-    "en": "Full analysis",
-    "es": "Análisis completo",
-    "ar": "تحليل كامل"
-  },
-  "Analyse rapide": {
-    "en": "Quick analysis",
-    "es": "Análisis rápido",
-    "ar": "تحليل سريع"
-  },
-  "Chaque pièce est lue en entier.": {
-    "en": "Each document is read in full.",
-    "es": "Cada documento se lee por completo.",
-    "ar": "يُقرأ كل مستند بالكامل."
-  },
-  "Seules les cinq sections les plus proches de la question sont lues : la plupart des éléments d’une longue pièce peuvent manquer. Les fichiers hors dossier, sans index, restent lus en entier.": {
-    "en": "Only the five sections closest to the question are read: most findings of a long document may be missed. Files outside the case have no index and are still read in full.",
-    "es": "Solo se leen las cinco secciones más cercanas a la pregunta: pueden faltar la mayoría de los elementos de un documento largo. Los archivos fuera del expediente, sin índice, se siguen leyendo por completo.",
-    "ar": "تُقرأ فقط الأقسام الخمسة الأقرب إلى السؤال: قد تفوت معظم عناصر وثيقة طويلة. أما الملفات من خارج الملف فلا فهرس لها وتُقرأ بالكامل."
-  },
   "sections lues sur": {
     "en": "sections read out of",
     "es": "secciones leídas de",
     "ar": "أقسام مقروءة من أصل"
-  },
-  "Priorisation impossible pour cette pièce : elle est lue en entier.": {
-    "en": "No prioritization possible for this document: it is read in full.",
-    "es": "No es posible priorizar este documento: se lee por completo.",
-    "ar": "تعذّر ترتيب أقسام هذا المستند حسب الأولوية: يُقرأ بالكامل."
-  },
-  "Analyse rapide : les autres sections n’ont pas été lues. Des éléments peuvent manquer.": {
-    "en": "Quick analysis: the other sections were not read. Some findings may be missing.",
-    "es": "Análisis rápido: las demás secciones no se han leído. Pueden faltar elementos.",
-    "ar": "تحليل سريع: لم تُقرأ الأقسام الأخرى. قد تفوت بعض العناصر."
-  },
-  "Poursuivre l’analyse complète": {
-    "en": "Continue with full analysis",
-    "es": "Continuar con el análisis completo",
-    "ar": "متابعة التحليل الكامل"
   },
   "Éléments connexes": {
     "en": "Related findings",
@@ -2435,11 +2380,6 @@
     "es": "Otros",
     "ar": "آخرون"
   },
-  "Pièces à analyser": {
-    "en": "Documents to analyse",
-    "es": "Piezas que analizar",
-    "ar": "المستندات المراد تحليلها"
-  },
   "Limiter à certaines pièces": {
     "en": "Limit to some documents",
     "es": "Limitar a algunas piezas",
@@ -2514,16 +2454,6 @@
     "en": "passage(s) in the notebook",
     "es": "pasaje(s) en el cuaderno",
     "ar": "مقطع(مقاطع) في الدفتر"
-  },
-  "Retrouver un passage": {
-    "en": "Find a passage",
-    "es": "Encontrar un pasaje",
-    "ar": "العثور على مقطع"
-  },
-  "Analyser des pièces une à une": {
-    "en": "Analyse documents one by one",
-    "es": "Analizar las piezas una a una",
-    "ar": "تحليل المستندات واحدًا تلو الآخر"
   },
   "Dossier archivé": {
     "en": "Archived case",
@@ -3025,20 +2955,10 @@
     "es": "4. El diario del cuaderno guarda automáticamente cada búsqueda. Exporte un informe imprimible cuando deba rendir cuentas.",
     "ar": "4. يحتفظ سجل الدفتر تلقائيًا بأثر كل عملية بحث. صدّر تقريرًا قابلًا للطباعة عندما تحتاج إلى تقديم حساب."
   },
-  "« Retrouver un passage » : posez une question précise. L’analyse automatique lit les passages les plus proches et indique s’ils répondent à la question. Vous pouvez limiter la recherche à certaines pièces.": {
-    "en": "“Find a passage”: ask a precise question. The automatic analysis reads the closest passages and says whether they answer it. You can limit the search to some documents.",
-    "es": "«Encontrar un pasaje»: haga una pregunta precisa. El análisis automático lee los pasajes más cercanos e indica si responden a la pregunta. Puede limitar la búsqueda a algunas piezas.",
-    "ar": "«العثور على مقطع»: اطرح سؤالًا دقيقًا. يقرأ التحليل الآلي أقرب المقاطع ويبيّن هل تجيب عن السؤال. يمكنك حصر البحث في بعض المستندات."
-  },
   "La recherche rapide ne fait pas appel à l’analyse automatique : elle répond en quelques secondes, en classant les passages par proximité de sens. Utilisez-la si l’analyse est lente ou injoignable.": {
     "en": "Quick search does not use the automatic analysis: it answers in a few seconds, ranking passages by closeness of meaning. Use it when the analysis is slow or unreachable.",
     "es": "La búsqueda rápida no usa el análisis automático: responde en unos segundos, ordenando los pasajes por proximidad de sentido. Úsela si el análisis es lento o no responde.",
     "ar": "لا يستعين البحث السريع بالتحليل الآلي: يجيب في ثوانٍ مرتّبًا المقاطع حسب تقارب المعنى. استخدمه إذا كان التحليل بطيئًا أو غير متاح."
-  },
-  "« Analyser des pièces une à une » : demandez un relevé (par exemple toutes les mentions d’un véhicule). En analyse complète, chaque pièce choisie est lue en entier ; l’analyse rapide ne lit que les sections les plus proches de la question. Les constats sont cités, ceux qui répondent directement d’abord. Un fichier extérieur peut être ajouté pour cette seule analyse.": {
-    "en": "“Analyse documents one by one”: ask for a list (for example every mention of a vehicle). A full analysis reads each chosen document in full; a quick analysis reads only the sections closest to the question. Findings are quoted, direct answers first. An outside file can be added for this analysis only.",
-    "es": "«Analizar las piezas una a una»: pida un listado (por ejemplo todas las menciones de un vehículo). El análisis completo lee entera cada pieza elegida; el análisis rápido solo lee las secciones más cercanas a la pregunta. Las constataciones se citan, primero las que responden directamente. Se puede añadir un archivo externo solo para este análisis.",
-    "ar": "«تحليل المستندات واحدًا تلو الآخر»: اطلب حصرًا (مثل كل إشارة إلى مركبة). في التحليل الكامل يُقرأ كل مستند مختار كاملًا، أما التحليل السريع فيقرأ الأقسام الأقرب إلى السؤال فقط. تُقتبس النتائج، وتظهر أولًا تلك التي تجيب مباشرة. يمكن إضافة ملف خارجي لهذا التحليل فقط."
   },
   "La synthèse résume le dossier par thème et par pièce. Chaque affirmation renvoie à ses sources, que vous pouvez ouvrir ou épingler.": {
     "en": "The summary covers the case by theme and by document. Each statement points to its sources, which you can open or pin.",
@@ -3464,16 +3384,6 @@
     "en": "Read the case summaries and timeline, then ask an overall question.",
     "es": "Lea los resúmenes del expediente y su cronología y haga una pregunta general.",
     "ar": "اقرأ ملخصات الملف وتسلسله الزمني، ثم اطرح سؤالًا عامًا."
-  },
-  "Posez une question en langage courant : Sillage retrouve les passages des pièces qui y répondent le mieux.": {
-    "en": "Ask a question in plain language: Sillage finds the passages that answer it best.",
-    "es": "Haga una pregunta en lenguaje corriente: Sillage encuentra los pasajes de las piezas que mejor responden.",
-    "ar": "اطرح سؤالًا بلغة عادية: يعثر Sillage على مقاطع المستندات التي تجيب عنه أفضل إجابة."
-  },
-  "Faites relever, pièce par pièce, tout ce qui correspond à votre demande, avec la citation exacte.": {
-    "en": "List, document by document, everything matching your request, with the exact quotation.",
-    "es": "Obtenga, pieza por pieza, todo lo que corresponde a su petición, con la cita exacta.",
-    "ar": "احصل، مستندًا تلو الآخر، على كل ما يطابق طلبك مع الاقتباس الدقيق."
   },
   "Vos passages, notes, protagonistes, événements et le journal de vos recherches.": {
     "en": "Your passages, notes, people, events and the log of your searches.",
@@ -5451,5 +5361,115 @@
     "en": "200%",
     "es": "200 %",
     "ar": "200٪"
+  },
+  "Relevé complet": {
+    "en": "Full survey",
+    "es": "Relevé completo",
+    "ar": "الحصر الكامل"
+  },
+  "Lit en entier chaque pièce choisie et relève tout ce qui répond, avec la citation exacte. Compter plusieurs minutes par longue pièce.": {
+    "en": "Reads each chosen document in full and lists everything that answers, with the exact quotation. Allow several minutes per long document.",
+    "es": "Lee entera cada pieza elegida y recoge todo lo que responde, con la cita exacta. Cuente varios minutos por pieza larga.",
+    "ar": "يقرأ كل مستند مختار كاملًا ويستخرج كل ما يجيب عن السؤال مع الاقتباس الحرفي. احسب عدة دقائق لكل مستند طويل."
+  },
+  "Lire ces pièces en entier": {
+    "en": "Read these documents in full",
+    "es": "Leer estas piezas enteras",
+    "ar": "قراءة هذه المستندات كاملة"
+  },
+  "Prépare un relevé complet sur ces pièces, avec la même question. Rien n’est lancé avant votre accord.": {
+    "en": "Prepares a full survey of these documents with the same question. Nothing starts until you confirm.",
+    "es": "Prepara un relevé completo de estas piezas con la misma pregunta. No se inicia nada sin su confirmación.",
+    "ar": "يُعدّ حصرًا كاملًا لهذه المستندات بالسؤال نفسه. لا يبدأ شيء قبل موافقتك."
+  },
+  "Lancer le relevé": {
+    "en": "Start the survey",
+    "es": "Iniciar el relevé",
+    "ar": "بدء الحصر"
+  },
+  "Arrêter le relevé": {
+    "en": "Stop the survey",
+    "es": "Detener el relevé",
+    "ar": "إيقاف الحصر"
+  },
+  "Cochez les pièces à lire en entier ou ajoutez un fichier.": {
+    "en": "Tick the documents to read in full, or add a file.",
+    "es": "Marque las piezas que leer enteras o añada un archivo.",
+    "ar": "حدّد المستندات المراد قراءتها كاملة أو أضف ملفًا."
+  },
+  "Reprendre le relevé": {
+    "en": "Resume the survey",
+    "es": "Reanudar el relevé",
+    "ar": "استئناف الحصر"
+  },
+  "Choisissez le type de recherche. « Sens » retrouve les passages qui traitent du sujet, « Mot exact » toutes les occurrences d’un mot ou d’un numéro, « Sens + mot exact » combine les deux. L’analyse automatique indique si chaque passage répond à la question. Vous pouvez limiter la recherche à certaines pièces.": {
+    "en": "Choose the type of search. “Meaning” finds passages on the topic, “Exact word” every occurrence of a word or number, “Meaning + exact word” combines both. The automatic analysis says whether each passage answers the question. You can limit the search to some documents.",
+    "es": "Elija el tipo de búsqueda. «Sentido» encuentra los pasajes sobre el tema, «Palabra exacta» todas las apariciones de una palabra o un número, «Sentido + palabra exacta» combina ambos. El análisis automático indica si cada pasaje responde a la pregunta. Puede limitar la búsqueda a algunas piezas.",
+    "ar": "اختر نوع البحث. «المعنى» يجد المقاطع التي تتناول الموضوع، و«الكلمة الدقيقة» كل ورود لكلمة أو رقم، و«المعنى + الكلمة الدقيقة» يجمع بينهما. يبيّن التحليل الآلي هل يجيب كل مقطع عن السؤال. يمكنك حصر البحث في بعض المستندات."
+  },
+  "« Relevé complet » lit en entier chaque pièce cochée et en tire tout ce qui répond (par exemple toutes les mentions d’un véhicule), avec la citation exacte ; comptez plusieurs minutes par longue pièce. Sous les résultats d’une recherche, « Lire ces pièces en entier » prépare un relevé sur les pièces trouvées. Un fichier extérieur peut être ajouté pour ce seul relevé.": {
+    "en": "“Full survey” reads each ticked document in full and lists everything that answers (for example every mention of a vehicle), with the exact quotation; allow several minutes per long document. Under the results of a search, “Read these documents in full” prepares a survey of the documents found. An outside file can be added for this survey only.",
+    "es": "«Relevé completo» lee entera cada pieza marcada y recoge todo lo que responde (por ejemplo todas las menciones de un vehículo), con la cita exacta; cuente varios minutos por pieza larga. Bajo los resultados de una búsqueda, «Leer estas piezas enteras» prepara un relevé de las piezas encontradas. Se puede añadir un archivo externo solo para este relevé.",
+    "ar": "يقرأ «الحصر الكامل» كل مستند محدد كاملًا ويستخرج كل ما يجيب (مثل كل إشارة إلى مركبة) مع الاقتباس الحرفي؛ احسب عدة دقائق لكل مستند طويل. تحت نتائج البحث، يُعدّ «قراءة هذه المستندات كاملة» حصرًا للمستندات التي عُثر عليها. يمكن إضافة ملف خارجي لهذا الحصر فقط."
+  },
+  "Synthèse des constats (analyse automatique)": {
+    "en": "Summary of the findings (automatic analysis)",
+    "es": "Síntesis de las constataciones (análisis automático)",
+    "ar": "ملخص النتائج (التحليل الآلي)"
+  },
+  "Synthèse en cours…": {
+    "en": "Summary in progress…",
+    "es": "Síntesis en curso…",
+    "ar": "جارٍ إعداد الملخص…"
+  },
+  "Synthèse indisponible. Les constats restent affichés ci-dessous.": {
+    "en": "Summary unavailable. The findings remain displayed below.",
+    "es": "Síntesis no disponible. Las constataciones siguen mostradas más abajo.",
+    "ar": "الملخص غير متاح. تبقى النتائج معروضة أدناه."
+  },
+  "Consulter le constat": {
+    "en": "Open finding",
+    "es": "Consultar la constatación",
+    "ar": "عرض النتيجة"
+  },
+  "constats directs dans": {
+    "en": "direct findings in",
+    "es": "constataciones directas en",
+    "ar": "نتائج مباشرة في"
+  },
+  "pièces sur": {
+    "en": "documents out of",
+    "es": "piezas de",
+    "ar": "مستندات من أصل"
+  },
+  "éléments connexes": {
+    "en": "related items",
+    "es": "elementos conexos",
+    "ar": "عناصر ذات صلة"
+  },
+  "pièces sans constat": {
+    "en": "documents without findings",
+    "es": "piezas sin constataciones",
+    "ar": "مستندات بلا نتائج"
+  },
+  "Synthèse cumulative des": {
+    "en": "Cumulative summary of the",
+    "es": "Síntesis acumulativa de las",
+    "ar": "ملخص تراكمي لـ"
+  },
+  "constats, en": {
+    "en": "findings, in",
+    "es": "constataciones, en",
+    "ar": "نتيجة، على"
+  },
+  "lots successifs": {
+    "en": "successive batches",
+    "es": "lotes sucesivos",
+    "ar": "دفعات متتالية"
+  },
+  "Vérifiez chaque constat cité : cette synthèse peut omettre ou mal relier des éléments.": {
+    "en": "Check each cited finding: this summary may omit or wrongly link items.",
+    "es": "Compruebe cada constatación citada: esta síntesis puede omitir o vincular mal elementos.",
+    "ar": "تحقق من كل نتيجة مذكورة: قد يغفل هذا الملخص عناصر أو يربطها خطأً."
   }
 }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
+  BookOpenCheck,
+  FilePlus2,
   Files,
   Folder,
   FolderArchive,
@@ -13,6 +15,7 @@ import {
   FolderUp,
   Search,
   SlidersHorizontal,
+  Square,
   X,
   Zap,
 } from "lucide-react";
@@ -37,14 +40,16 @@ import { SummaryTab } from "./components/pieces/SummaryTab";
 import { usePieceRoute } from "./components/pieces/usePieceRoute";
 import { ImportDialog } from "./components/ImportDialog";
 import { FolderImportDialog } from "./components/FolderImportDialog";
-import { DocumentAnalysisPanel } from "./components/DocumentAnalysisPanel";
+import { SurveyResults } from "./components/SurveyResults";
+import { useDocumentSurvey } from "./hooks/useDocumentSurvey";
 import { GeneralPanel } from "./components/GeneralPanel";
 import { SourceViewer } from "./components/SourceViewer";
 import {
   SearchKindPicker,
   isExactSummary,
-  isSearchKind,
+  isSearchTool,
   searchKinds,
+  type SearchTool,
 } from "./components/ExactSearch";
 import {
   SearchProgress,
@@ -103,13 +108,6 @@ export default function App() {
   const [tab, setTab] = usePersistentState<Tab>("sillage-tab", "search", (v) =>
     tabs.includes(v as Tab),
   );
-  const [searchMode, setSearchMode] = usePersistentState<
-    "specific" | "document"
-  >(
-    "sillage-search-mode",
-    "specific",
-    (v) => v === "specific" || v === "document",
-  );
   const [savedDossier, setSavedDossier] = usePersistentState(
     "sillage-dossier",
     "",
@@ -128,13 +126,17 @@ export default function App() {
   const [question, setQuestion] = useState("");
   const [diversify, setDiversify] = useState(false);
   const [quick, setQuick] = useState(false);
-  const [searchKind, setSearchKind] = usePersistentState<SearchKind>(
+  const [searchTool, setSearchTool] = usePersistentState<SearchTool>(
     "sillage-search-kind",
     "semantic",
-    isSearchKind,
+    isSearchTool,
   );
+  const survey = searchTool === "survey";
+  /** Type de recherche de passages ; le relevé n’en est pas un et garde le sens par défaut. */
+  const searchKind: SearchKind =
+    searchTool === "survey" ? "semantic" : searchTool;
   const [prefix, setPrefix] = useState(false);
-  const exactKind = searchKind === "exact";
+  const exactKind = searchKind === "exact" && !survey;
   const [candidateCount, setCandidateCount] = useState(50);
   const [resultCount, setResultCount] = useState(5);
   const [searchDocuments, setSearchDocuments] = useState<string[]>([]);
@@ -159,7 +161,6 @@ export default function App() {
   const [replay, setReplay] = useState<Replay>(null);
   const [profileRequest, setProfileRequest] = useState<ProfileRequest>(null);
   const catalogRequest = useRef(0);
-  const [analysisDocuments, setAnalysisDocuments] = useState<string[]>([]);
   const controller = useRef<AbortController | null>(null);
   const questionField = useRef<HTMLTextAreaElement>(null);
   const [theme, setTheme] = usePersistentState<Theme>(
@@ -285,6 +286,21 @@ export default function App() {
     },
   };
 
+  const surveyRun = useDocumentSurvey(active?.archived ? undefined : notebook);
+  const surveyPieces = documents
+    .filter(
+      (doc) =>
+        doc.dossier_id === dossier &&
+        doc.status === "done" &&
+        searchDocuments.includes(doc.document_id),
+    )
+    .map((doc) => ({
+      name: doc.name,
+      input: { dossier, document: doc.document_id },
+    }));
+  const surveyEmpty = !surveyPieces.length && !surveyRun.files.length;
+  const submitButton = useRef<HTMLButtonElement>(null);
+
   function showInNotebook(item: string) {
     setTab("workspace");
     setFocus({ item, nonce: Date.now() });
@@ -311,7 +327,7 @@ export default function App() {
     setQuestion("");
     setSearchDocuments([]);
     setSearchFolder("");
-    setAnalysisDocuments([]);
+    surveyRun.reset();
     setSubmitted("");
     setAnalysis(null);
     setSelection(null);
@@ -322,36 +338,26 @@ export default function App() {
     clearSearch();
     setDossier(id);
   }
-  function documentPicker(disabled: boolean, explicit = false) {
-    const selected = explicit ? analysisDocuments : searchDocuments;
-    const update = explicit ? setAnalysisDocuments : setSearchDocuments;
+  function documentPicker(disabled: boolean) {
+    const selected = searchDocuments;
+    const update = setSearchDocuments;
     return (
-      <details
-        className={explicit ? "search-options" : "ask-popover"}
-        open={explicit && !selected.length ? true : undefined}
-      >
+      <details className="ask-popover">
         <summary>
-          {explicit ? (
-            t("Pièces à analyser")
-          ) : (
-            <Files size={15} aria-hidden="true" />
-          )}
-          {explicit ? " " : null}
-          <span className={explicit ? "summary-hint" : undefined}>
+          <Files size={15} aria-hidden="true" />
+          <span>
             {selected.length
               ? `${selected.length} ${t("sélectionnée(s)")}`
-              : explicit
+              : survey
                 ? t("aucune sélectionnée")
                 : searchFolder
                   ? searchFolder
                   : t("Toutes les pièces")}
           </span>
-          {!explicit && (
-            <span className="sr-only">{t("Limiter à certaines pièces")}</span>
-          )}
+          <span className="sr-only">{t("Limiter à certaines pièces")}</span>
         </summary>
         <div className="search-document-options">
-          {!explicit && searchFolders.length > 0 && (
+          {!survey && searchFolders.length > 0 && (
             <label className="search-folder">
               <span>{t("Sous-dossier")}</span>
               <select
@@ -458,7 +464,19 @@ export default function App() {
   }
   async function search(e: React.FormEvent) {
     e.preventDefault();
-    await runSearch(question.trim());
+    if (!survey) await runSearch(question.trim());
+    else if (!surveyEmpty && active && !active.archived)
+      await surveyRun.start(question, surveyPieces);
+  }
+  /** Une recherche lancée d’ailleurs (aperçu, carnet) revient à un type de passages. */
+  function leaveSurvey() {
+    setSearchTool((old) => (old === "survey" ? "semantic" : old));
+  }
+  /** Prépare un relevé complet sur les pièces trouvées, sans le lancer : il peut durer plusieurs minutes. */
+  function prepareSurvey(documentIds: string[]) {
+    setSearchDocuments(documentIds);
+    setSearchTool("survey");
+    requestAnimationFrame(() => submitButton.current?.focus());
   }
   /** Relance la dernière question sans ses guillemets, qui rendent un terme obligatoire. */
   function searchWithoutQuotes() {
@@ -491,7 +509,11 @@ export default function App() {
         resultCount,
         diversify,
         !quickRun,
-        { mode: kind, prefix: kind === "exact" && prefix, folder: searchFolder || undefined },
+        {
+          mode: kind,
+          prefix: kind === "exact" && prefix,
+          folder: searchFolder || undefined,
+        },
       );
       if (request.signal.aborted) return;
       setAnalysis(result);
@@ -569,7 +591,11 @@ export default function App() {
   function openPiece(documentId: string, page?: number, audio = false) {
     setSelection(null);
     setTab("pieces");
-    pieceRoute.open(documentId, audio ? "audio" : page ? "pages" : "resume", audio ? null : page ?? null);
+    pieceRoute.open(
+      documentId,
+      audio ? "audio" : page ? "pages" : "resume",
+      audio ? null : (page ?? null),
+    );
   }
   function open(hit: Hit) {
     setSelection({
@@ -616,17 +642,18 @@ export default function App() {
   function replayEntry(entry: HistoryEntry) {
     if (entry.kind === "search") {
       setQuestion(entry.question);
-      setSearchKind(entry.details.search_mode ?? "semantic");
+      setSearchTool(entry.details.search_mode ?? "semantic");
       setAnalysis(null);
       setSubmitted("");
-      setSearchMode("specific");
+      setTab("search");
+      requestAnimationFrame(() => questionField.current?.focus());
+    } else if (entry.kind === "analysis") {
+      setQuestion(entry.question);
+      setSearchTool("survey");
       setTab("search");
       requestAnimationFrame(() => questionField.current?.focus());
     } else {
-      if (entry.kind === "analysis") {
-        setSearchMode("document");
-        setTab("search");
-      } else setTab("general");
+      setTab("general");
       setReplay({
         kind: entry.kind,
         question: entry.question,
@@ -652,7 +679,7 @@ export default function App() {
     { id: "pieces", label: "Pièces", icon: Files, count: documents.length },
   ];
   const kindHint =
-    searchKinds.find((item) => item.kind === searchKind)?.hint ?? "";
+    searchKinds.find((item) => item.kind === searchTool)?.hint ?? "";
 
   function selectDossier(target: Dossier) {
     setArchived(!!target.archived);
@@ -791,7 +818,7 @@ export default function App() {
                   }}
                   onSearch={(q) => {
                     setQuestion(q);
-                    setSearchMode("specific");
+                    leaveSurvey();
                     setTab("search");
                   }}
                 />
@@ -813,12 +840,12 @@ export default function App() {
                   onOpen={setSelection}
                   onReplay={replayEntry}
                   onSearch={() => {
-                    setSearchMode("specific");
+                    leaveSurvey();
                     setTab("search");
                   }}
                   onSearchName={(name) => {
                     setQuestion(name);
-                    setSearchMode("specific");
+                    leaveSurvey();
                     setTab("search");
                   }}
                   onChronology={() => setTab("general")}
@@ -844,7 +871,9 @@ export default function App() {
                   route={pieceRoute}
                   onImport={() => setImporting(true)}
                   onImportFolder={() => setFolderImporting(true)}
-                  onMove={(document) => setManagement({ kind: "move", document })}
+                  onMove={(document) =>
+                    setManagement({ kind: "move", document })
+                  }
                   onDelete={(doc) =>
                     setDeleting({
                       dossier,
@@ -873,15 +902,15 @@ export default function App() {
                             readOnly={!!active.archived}
                             onSearchIn={(piece) => {
                               setSearchDocuments([piece.document_id]);
-                              setSearchMode("specific");
+                              leaveSurvey();
                               setTab("search");
                               requestAnimationFrame(() =>
                                 questionField.current?.focus(),
                               );
                             }}
                             onAnalyse={(piece) => {
-                              setAnalysisDocuments([piece.document_id]);
-                              setSearchMode("document");
+                              setSearchDocuments([piece.document_id]);
+                              setSearchTool("survey");
                               setTab("search");
                             }}
                             onOpenName={(id) => {
@@ -919,15 +948,23 @@ export default function App() {
                             dossier={dossier}
                             document={doc}
                             readOnly={!!active.archived}
-                            onOpenPage={(page) => pieceRoute.show("pages", page)}
+                            onOpenPage={(page) =>
+                              pieceRoute.show("pages", page)
+                            }
                           />
                         ) : undefined,
                         liens: (() => {
-                          const links = pieceLinks(doc, documents, importReports);
+                          const links = pieceLinks(
+                            doc,
+                            documents,
+                            importReports,
+                          );
                           return hasLinks(links) ? (
                             <LinksTab
                               links={links}
-                              onOpen={(other) => pieceRoute.open(other.document_id)}
+                              onOpen={(other) =>
+                                pieceRoute.open(other.document_id)
+                              }
                             />
                           ) : undefined;
                         })(),
@@ -944,67 +981,7 @@ export default function App() {
 
           <div hidden={tab !== "search"} className="view view-search">
             <h1 className="sr-only">{t("Rechercher")}</h1>
-            <div
-              className="search-modes"
-              role="group"
-              aria-label={t("Modes de recherche")}
-            >
-              <button
-                type="button"
-                aria-pressed={searchMode === "specific"}
-                onClick={() => setSearchMode("specific")}
-              >
-                {t("Retrouver un passage")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={searchMode === "document"}
-                onClick={() => setSearchMode("document")}
-              >
-                {t("Analyser des pièces une à une")}
-              </button>
-            </div>
-            <p className="search-mode-lead">
-              {t(
-                searchMode === "specific"
-                  ? "Posez une question en langage courant : Sillage retrouve les passages des pièces qui y répondent le mieux."
-                  : "Faites relever, pièce par pièce, tout ce qui correspond à votre demande, avec la citation exacte.",
-              )}
-            </p>
-
-            <div hidden={searchMode !== "document"}>
-              {!active ? (
-                noDossier
-              ) : (
-                <DocumentAnalysisPanel
-                  workspace={active?.archived ? undefined : notebook}
-                  replay={replay?.kind === "analysis" ? replay : null}
-                  picker={(disabled) =>
-                    tab === "search" && searchMode === "document" && active
-                      ? documentPicker(disabled, true)
-                      : null
-                  }
-                  onOpen={setSelection}
-                  pieces={
-                    active && !active.archived
-                      ? documents
-                          .filter(
-                            (doc) =>
-                              doc.dossier_id === dossier &&
-                              doc.status === "done" &&
-                              analysisDocuments.includes(doc.document_id),
-                          )
-                          .map((doc) => ({
-                            name: doc.name,
-                            input: { dossier, document: doc.document_id },
-                          }))
-                      : []
-                  }
-                />
-              )}
-            </div>
-
-            <div hidden={searchMode !== "specific"}>
+            <div>
               {active?.archived ? (
                 <div className="empty-state empty-state-wide">
                   <FolderArchive size={28} aria-hidden="true" />
@@ -1052,11 +1029,18 @@ export default function App() {
                     </li>
                   </ol>
                   <div className="empty-state-actions">
-                    <Button type="button" onClick={() => setFolderImporting(true)}>
+                    <Button
+                      type="button"
+                      onClick={() => setFolderImporting(true)}
+                    >
                       <FolderUp size={16} aria-hidden="true" />
                       {t("Importer un dossier")}
                     </Button>
-                    <Button type="button" variant="outline" onClick={() => setImporting(true)}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setImporting(true)}
+                    >
                       <Plus size={16} aria-hidden="true" />
                       {t("Ajouter des pièces")}
                     </Button>
@@ -1064,7 +1048,7 @@ export default function App() {
                 </div>
               ) : (
                 <>
-                  {analysisDown && !quick && !exactKind && (
+                  {analysisDown && !quick && !exactKind && !survey && (
                     <div className="notice notice-warning" role="status">
                       <AlertTriangle size={18} aria-hidden="true" />
                       <p>
@@ -1088,7 +1072,11 @@ export default function App() {
                     aria-busy={searching || undefined}
                   >
                     <label htmlFor="question" className="sr-only">
-                      {exactKind ? t("Mot ou expression") : t("Votre question")}
+                      {exactKind
+                        ? t("Mot ou expression")
+                        : survey
+                          ? t("Que souhaitez-vous relever dans les pièces ?")
+                          : t("Votre question")}
                     </label>
                     <textarea
                       ref={questionField}
@@ -1110,25 +1098,29 @@ export default function App() {
                         }
                       }}
                       placeholder={
-                        exactKind
-                          ? t("Par exemple : Anwar Raslan")
-                          : searchKind === "semantic_exact"
-                            ? t(
-                                "Par exemple : que dit-il sur la torture « Raslan » ?",
-                              )
-                            : t(
-                                "Par exemple : Qui a vu la personne pour la dernière fois, et où ?",
-                              )
+                        survey
+                          ? t(
+                              "Par exemple : toutes les mentions d’un véhicule, avec sa description",
+                            )
+                          : exactKind
+                            ? t("Par exemple : Anwar Raslan")
+                            : searchKind === "semantic_exact"
+                              ? t(
+                                  "Par exemple : que dit-il sur la torture « Raslan » ?",
+                                )
+                              : t(
+                                  "Par exemple : Qui a vu la personne pour la dernière fois, et où ?",
+                                )
                       }
                     />
                     <div className="ask-options" ref={askOptions}>
                       <SearchKindPicker
-                        value={searchKind}
-                        onChange={setSearchKind}
-                        disabled={searching}
+                        value={searchTool}
+                        onChange={setSearchTool}
+                        disabled={searching || surveyRun.running}
                       />
                       <span className="ask-divider" aria-hidden="true" />
-                      {exactKind ? (
+                      {survey ? null : exactKind ? (
                         <label className="ask-toggle">
                           <input
                             type="checkbox"
@@ -1150,91 +1142,165 @@ export default function App() {
                           {t("Recherche rapide")}
                         </label>
                       )}
-                      {documentPicker(searching)}
-                      <details className="ask-popover">
-                        <summary>
-                          <SlidersHorizontal size={15} aria-hidden="true" />
-                          <span>
-                            {exactKind
-                              ? `${resultCount} ${t("par page")}`
-                              : `${candidateCount} ${t("examinés")}, ${resultCount} ${t("affichés")}`}
-                          </span>
-                          <span className="sr-only">
-                            {t("Réglages avancés")}
-                          </span>
-                        </summary>
-                        <div className="ask-popover-panel search-advanced">
-                          {!exactKind && (
+                      {documentPicker(searching || surveyRun.running)}
+                      {!survey && (
+                        <details className="ask-popover">
+                          <summary>
+                            <SlidersHorizontal size={15} aria-hidden="true" />
+                            <span>
+                              {exactKind
+                                ? `${resultCount} ${t("par page")}`
+                                : `${candidateCount} ${t("examinés")}, ${resultCount} ${t("affichés")}`}
+                            </span>
+                            <span className="sr-only">
+                              {t("Réglages avancés")}
+                            </span>
+                          </summary>
+                          <div className="ask-popover-panel search-advanced">
+                            {!exactKind && (
+                              <div className="ask-slider">
+                                <label htmlFor="candidate-count">
+                                  {t("Passages examinés")}
+                                  <output htmlFor="candidate-count">
+                                    {candidateCount}
+                                  </output>
+                                </label>
+                                <input
+                                  id="candidate-count"
+                                  type="range"
+                                  min={1}
+                                  max={100}
+                                  step={1}
+                                  value={candidateCount}
+                                  disabled={searching}
+                                  onChange={(e) =>
+                                    setCandidateCount(Number(e.target.value))
+                                  }
+                                />
+                                <small>
+                                  {t(
+                                    "Plus il y en a, plus la recherche est complète, mais longue.",
+                                  )}
+                                </small>
+                              </div>
+                            )}
                             <div className="ask-slider">
-                              <label htmlFor="candidate-count">
-                                {t("Passages examinés")}
-                                <output htmlFor="candidate-count">
-                                  {candidateCount}
+                              <label htmlFor="result-count">
+                                {exactKind
+                                  ? t("Passages par page")
+                                  : t("Passages affichés")}
+                                <output htmlFor="result-count">
+                                  {resultCount}
                                 </output>
                               </label>
                               <input
-                                id="candidate-count"
+                                id="result-count"
                                 type="range"
                                 min={1}
                                 max={100}
                                 step={1}
-                                value={candidateCount}
+                                value={resultCount}
                                 disabled={searching}
                                 onChange={(e) =>
-                                  setCandidateCount(Number(e.target.value))
+                                  setResultCount(Number(e.target.value))
                                 }
                               />
                               <small>
-                                {t(
-                                  "Plus il y en a, plus la recherche est complète, mais longue.",
-                                )}
+                                {t("Nombre de passages présentés à la fin.")}
                               </small>
                             </div>
-                          )}
-                          <div className="ask-slider">
-                            <label htmlFor="result-count">
-                              {exactKind
-                                ? t("Passages par page")
-                                : t("Passages affichés")}
-                              <output htmlFor="result-count">
-                                {resultCount}
-                              </output>
-                            </label>
-                            <input
-                              id="result-count"
-                              type="range"
-                              min={1}
-                              max={100}
-                              step={1}
-                              value={resultCount}
-                              disabled={searching}
-                              onChange={(e) =>
-                                setResultCount(Number(e.target.value))
-                              }
-                            />
-                            <small>
-                              {t("Nombre de passages présentés à la fin.")}
-                            </small>
+                            {!exactKind && (
+                              <label className="ask-check">
+                                <input
+                                  id="diversify-documents"
+                                  type="checkbox"
+                                  checked={diversify}
+                                  disabled={searching}
+                                  onChange={(e) =>
+                                    setDiversify(e.target.checked)
+                                  }
+                                />
+                                {t("Varier les pièces dans les résultats")}
+                              </label>
+                            )}
                           </div>
-                          {!exactKind && (
-                            <label className="ask-check">
-                              <input
-                                id="diversify-documents"
-                                type="checkbox"
-                                checked={diversify}
-                                disabled={searching}
-                                onChange={(e) => setDiversify(e.target.checked)}
-                              />
-                              {t("Varier les pièces dans les résultats")}
-                            </label>
-                          )}
-                        </div>
-                      </details>
+                        </details>
+                      )}
                     </div>
+                    {survey && (
+                      <>
+                        <div className="analysis-file-picker">
+                          <input
+                            id="analysis-files"
+                            className="sr-only"
+                            type="file"
+                            multiple
+                            accept=".pdf,.txt,.md,text/plain"
+                            disabled={surveyRun.running}
+                            onChange={(e) => {
+                              const selected = Array.from(
+                                e.currentTarget.files ?? [],
+                              );
+                              surveyRun.setFiles((old) => [
+                                ...old,
+                                ...selected,
+                              ]);
+                              e.currentTarget.value = "";
+                            }}
+                          />
+                          <label
+                            htmlFor="analysis-files"
+                            className="button button-outline"
+                            aria-disabled={surveyRun.running}
+                          >
+                            <FilePlus2 size={15} aria-hidden="true" />
+                            {t("Ajouter un fichier hors dossier")}
+                          </label>
+                          <small>
+                            {t(
+                              "Il sera analysé pour cette question seulement, sans être ajouté au dossier.",
+                            )}
+                          </small>
+                        </div>
+                        {surveyRun.files.length > 0 && (
+                          <ul className="analysis-files">
+                            {surveyRun.files.map((file, index) => (
+                              <li key={index}>
+                                <bdi>{file.name}</bdi>{" "}
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  disabled={surveyRun.running}
+                                  onClick={() =>
+                                    surveyRun.setFiles((old) =>
+                                      old.filter(
+                                        (_, position) => position !== index,
+                                      ),
+                                    )
+                                  }
+                                >
+                                  <X size={14} aria-hidden="true" />
+                                  {t("Retirer")}
+                                </Button>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    )}
                     <div className="ask-footer">
-                      <p className="ask-hint">{t(kindHint)}</p>
+                      <div className="ask-hint">
+                        <p>{t(kindHint)}</p>
+                        {survey && surveyEmpty && (
+                          <p role="status">
+                            {t(
+                              "Cochez les pièces à lire en entier ou ajoutez un fichier.",
+                            )}
+                          </p>
+                        )}
+                      </div>
                       <div className="ask-submit">
-                        {!searching && (
+                        {!searching && !surveyRun.running && (
                           <span className="ask-shortcut" aria-hidden="true">
                             <kbd>Ctrl</kbd> <kbd>{t("Entrée")}</kbd>
                           </span>
@@ -1249,24 +1315,44 @@ export default function App() {
                             {t("Annuler")}
                           </Button>
                         )}
-                        <Button
-                          type="submit"
-                          className="ask-go"
-                          disabled={!question.trim() || searching}
-                        >
-                          {searching ? (
-                            <LoaderCircle
-                              size={17}
-                              className="spin"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <Search size={17} aria-hidden="true" />
-                          )}
-                          {searching
-                            ? `${t("Recherche en cours…")} ${elapsed} s`
-                            : t("Rechercher")}
-                        </Button>
+                        {survey && surveyRun.running ? (
+                          <Button
+                            type="button"
+                            className="ask-go"
+                            onClick={surveyRun.stop}
+                          >
+                            <Square size={15} aria-hidden="true" />
+                            {t("Arrêter le relevé")}
+                          </Button>
+                        ) : (
+                          <Button
+                            ref={submitButton}
+                            type="submit"
+                            className="ask-go"
+                            disabled={
+                              !question.trim() ||
+                              searching ||
+                              (survey && surveyEmpty)
+                            }
+                          >
+                            {survey ? (
+                              <BookOpenCheck size={17} aria-hidden="true" />
+                            ) : searching ? (
+                              <LoaderCircle
+                                size={17}
+                                className="spin"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Search size={17} aria-hidden="true" />
+                            )}
+                            {survey
+                              ? t("Lancer le relevé")
+                              : searching
+                                ? `${t("Recherche en cours…")} ${elapsed} s`
+                                : t("Rechercher")}
+                          </Button>
+                        )}
                       </div>
                     </div>
                     {searching && !quick && !exactKind && elapsed >= 40 && (
@@ -1298,7 +1384,7 @@ export default function App() {
                       )}
                     </p>
                   )}
-                  {!analysis && !searching && !guideSeen && (
+                  {!survey && !analysis && !searching && !guideSeen && (
                     <aside
                       className="guide-card"
                       aria-label={t("Premiers pas")}
@@ -1337,10 +1423,22 @@ export default function App() {
                       </div>
                     </aside>
                   )}
-                  {searching && !analysis && (
+                  {!survey && searching && !analysis && (
                     <SearchProgress quick={quick || exactKind} />
                   )}
-                  {analysis && (
+                  {survey && (
+                    <SurveyResults
+                      results={surveyRun.results}
+                      submitted={surveyRun.submitted}
+                      running={surveyRun.running}
+                      stopped={surveyRun.stopped}
+                      summary={surveyRun.summary}
+                      workspace={active.archived ? undefined : notebook}
+                      onOpen={setSelection}
+                      onResume={(index) => void surveyRun.resume(index)}
+                    />
+                  )}
+                  {!survey && analysis && (
                     <SearchResults
                       analysis={analysis}
                       submitted={submitted}
@@ -1358,6 +1456,7 @@ export default function App() {
                       onUnpin={(hit) => void unpinHit(hit)}
                       onExactPage={(offset) => void exactPage(offset)}
                       onRetryWithoutQuotes={searchWithoutQuotes}
+                      onSurvey={prepareSurvey}
                     />
                   )}
                 </>

@@ -26,7 +26,8 @@ from web.folders import normalize_folder
 from web.service import WebService
 from web.chronology import register_routes as register_chronology_routes
 from web.names import register_routes as register_names_routes
-from web.document_analysis import Resume, check_resume, dossier_sources, stream_analysis, uploaded_source
+from web.document_analysis import (Resume, analysis_client, check_resume, dossier_sources, stream_analysis,
+                                   summarize_findings, uploaded_source)
 from web.management import ImportInProgressError
 from web.general import GeneralQuestionError
 from prompt_languages import DocumentLanguage
@@ -165,6 +166,28 @@ class ExcerptTranslationRequest(BaseModel):
         if not value.strip():
             raise ValueError('L’extrait est vide.')
         return value
+
+
+class SummaryFinding(BaseModel):
+    ref: int = Field(ge=1)
+    document: str = Field(max_length=300)
+    relevance: Literal['direct', 'related']
+    description: str = Field(min_length=1, max_length=1000)
+    quote: str = Field(max_length=5000)
+
+
+class SummaryRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=2000)
+    language: DocumentLanguage = 'en'
+    findings: list[SummaryFinding] = Field(min_length=1, max_length=2000)
+
+    @model_validator(mode='after')
+    def refs_unique(self):
+        if len({item.ref for item in self.findings}) != len(self.findings):
+            raise ValueError('Les renvois des constats doivent être uniques.')
+        if not self.question.strip():
+            raise ValueError('La question est vide.')
+        return self
 
 
 class DossierName(BaseModel):
@@ -374,7 +397,6 @@ def create_app(factory=WebService):
         dossier_id: str | None = Form(None),
         document_id: str | None = Form(None),
         file: UploadFile | None = File(None),
-        mode: Literal['full', 'quick'] = Form('full'),
         resume: str | None = Form(None, max_length=1_000_000),
     ):
         service = request.app.state.service
@@ -385,10 +407,6 @@ def create_app(factory=WebService):
             ):
                 raise HTTPException(422, 'Indiquez une question et une seule source.')
             # Sans index, aucune section ne peut être choisie : un dépôt direct est lu en entier.
-            if mode == 'quick' and file is not None:
-                raise HTTPException(422, 'Le mode rapide exige une pièce indexée du dossier.')
-            if mode == 'quick' and resume is not None:
-                raise HTTPException(422, 'Une reprise se fait en mode complet.')
             try:
                 resumed = Resume.model_validate_json(resume) if resume is not None else None
             except ValueError as exc:
@@ -419,9 +437,22 @@ def create_app(factory=WebService):
                 raise HTTPException(422, str(exc)) from exc
 
         stream = stream_analysis(service, dossier_id if indexed else None, document_id, sources,
-                                 question, language, local_source, original, mode, resumed)
+                                 question, language, local_source, original, resumed)
         return StreamingResponse(stream, media_type='application/x-ndjson',
                                  headers={'X-Accel-Buffering': 'no'})
+
+    @app.post('/api/document-analysis/summary')
+    async def document_analysis_summary(body: SummaryRequest, request: Request):
+        # Requête interactive, comme la lecture : elle ne cède pas la place à la préparation du dossier.
+        client = analysis_client(request.app.state.service.llm)
+        try:
+            summary = await summarize_findings(client, body.question, body.language,
+                                               [item.model_dump() for item in body.findings],
+                                               stopped=request.is_disconnected)
+        except (GenerationError, ValueError):
+            raise HTTPException(502, 'Synthèse indisponible.') from None
+        # Client parti entre deux étapes : personne ne lira la réponse.
+        return summary if summary is not None else Response(status_code=204)
 
     @app.post('/api/dossiers/{dossier_id}/general/questions')
     def general_question(dossier_id: str, body: GeneralQuestion, request: Request):

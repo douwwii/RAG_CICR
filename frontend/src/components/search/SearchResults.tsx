@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowRight, Eye, LoaderCircle } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Eye, LoaderCircle } from "lucide-react";
 import { useLanguage } from "../../i18n";
 import { usePersistentState } from "../../hooks/usePersistentState";
 import { Button } from "../ui/button";
@@ -204,6 +204,7 @@ export function SearchResults({
   onUnpin,
   onExactPage,
   onRetryWithoutQuotes,
+  onSurvey,
 }: {
   analysis: SearchResponse;
   submitted: string;
@@ -221,6 +222,8 @@ export function SearchResults({
   onUnpin: (hit: Hit) => void;
   onExactPage: (offset: number) => void;
   onRetryWithoutQuotes: () => void;
+  /** Prépare un relevé complet sur les pièces trouvées, sans le lancer. */
+  onSurvey: (documentIds: string[]) => void;
 }) {
   const { t } = useLanguage();
   const [order, setOrder] = usePersistentState<Order>(
@@ -296,18 +299,26 @@ export function SearchResults({
               {hit.ocr_unreviewed && (
                 <span
                   className="ocr-unreviewed"
-                  title={t("Texte lu par OCR et pas encore relu : comparez-le au scan avant de le citer.")}
+                  title={t(
+                    "Texte lu par OCR et pas encore relu : comparez-le au scan avant de le citer.",
+                  )}
                 >
                   {t("OCR non relu")}
                 </span>
               )}
               {hit.audio_ms !== undefined && (
-                <span className="passage-page" title={t("Passage audio")} dir="ltr">
+                <span
+                  className="passage-page"
+                  title={t("Passage audio")}
+                  dir="ltr"
+                >
                   {audioTime(hit.audio_ms)}
                 </span>
               )}
               {hit.audio_unreviewed && (
-                <span className="ocr-unreviewed">{t("Transcription non relue")}</span>
+                <span className="ocr-unreviewed">
+                  {t("Transcription non relue")}
+                </span>
               )}
             </div>
             {hit.content_kind === "image_description" ? (
@@ -479,6 +490,24 @@ export function SearchResults({
         <ol className="wake wake-flat">
           {ranked.map((item) => passage(item, true))}
         </ol>
+      )}
+      {groups.length > 0 && !archived && (
+        <div className="results-survey">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={searching}
+            onClick={() => onSurvey(groups.map((group) => group.document_id))}
+          >
+            <BookOpenCheck size={15} aria-hidden="true" />
+            {t("Lire ces pièces en entier")} ({groups.length})
+          </Button>
+          <small>
+            {t(
+              "Prépare un relevé complet sur ces pièces, avec la même question. Rien n’est lancé avant votre accord.",
+            )}
+          </small>
+        </div>
       )}
       {isExactSummary(analysis.exact) && (
         <ExactPager
